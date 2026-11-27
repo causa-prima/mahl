@@ -62,7 +62,7 @@ user-invocable: true
      liegt jener dann ohnehin offen vor mir und kostet deutlich weniger? Typisch bei denselben
      Artefakten. Nicht bei bloß ähnlichem Thema, nicht bei einer Vorfrage. Sonst `keiner`.
      **Impact/Häufigkeit ehrlich wählen** – sie entscheiden nicht nur die Reihenfolge, sondern ob
-     der Drain überhaupt eine Session beansprucht. `GERING` zählt 0 („keine Folge", nicht „wenig")
+     der Drain überhaupt eine Session beansprucht. `GERING` zählt 0 (höchstens ein Umweg von Minuten je Vorfall, keine Qualitätsfolge)
      und wird nie einzeln behandelt: Hochstufen aus Höflichkeit kauft dem Projekt eine Session ab,
      Abstufen aus Bequemlichkeit versenkt den Eintrag.
      KEINE Lösung jetzt umsetzen, wenn sie aufgeschoben/nicht-trivial ist – die Retro evaluiert
@@ -77,9 +77,10 @@ user-invocable: true
    ```
    Bestehende Einträge nachlesen: `python3 -m prozesscode.lessons get LL-SNNN-N`.
 
-   **Vor MITTEL oder GERING die Gegenfrage aus [„Impact richtig bemessen"](../../../docs/kaizen/process.md#KPR-impact-kategorien)
-   stellen:** Hätte die Klasse, unbemerkt, eine User-Entscheidung, ein Gate oder einen Datenbestand
-   verfälscht? Dann HOCH – die Einstufung beim Erfassen fällt erfahrungsgemäß zu niedrig aus.
+   **Impact nach [KPR-impact-kategorien](../../../docs/kaizen/process.md#KPR-impact-kategorien)
+   bemessen:** was im Fall tatsächlich angerichtet war, nicht der schlimmste Fall der Klasse. HOCH
+   heißt: ein inhaltlich falsches Ergebnis wurde umgesetzt, committet oder einer Entscheidung
+   zugrunde gelegt – ein falscher Vorschlag, den der User vor der Umsetzung kippt, ist MITTEL.
 
    **`--cm-bezug` ist für KRITISCH und HOCH Pflicht**, bei MITTEL/GERING optional – gibt es dort
    einen Bezug, gern eintragen; sonst weglassen. Zulässig ist eine in `countermeasures.md`

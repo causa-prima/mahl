@@ -65,6 +65,7 @@ def test_registry_covers_every_registered_check():
         "check-dangling-refs",
         "check-anchors",
         "check-ordinale",
+        "check-edit-leerraum",
     }
 
 

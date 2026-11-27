@@ -43,6 +43,14 @@ def test_exempts_volatile_trackers():
     assert not hook.is_protected("docs/AGENT_MEMORY.md")
 
 
+def test_exempts_temporary_retro_handlist_but_not_its_neighbours():
+    """Die Handliste ist Arbeitsmaterial der ersten Retro und wird danach gelöscht – selbst
+    volatil. Das Konzept und der Entwurf daneben bleiben geschützt."""
+    assert not hook.is_protected("docs/kaizen/handliste_erste_retro.md")
+    assert hook.is_protected("docs/kaizen/entwurf_retro_ablauf.md")
+    assert hook.is_protected("docs/kaizen/konzept_kaizen_neu.md")
+
+
 def test_exempts_archive_and_kaizen_skill():
     assert not hook.is_protected("docs/kaizen/archive/observations_archive.md")
     assert not hook.is_protected(".claude/skills/kaizen/references/lessons_learned_template.md")

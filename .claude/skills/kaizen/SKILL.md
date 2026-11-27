@@ -10,6 +10,10 @@ user-invocable: true
 
 # Kaizen-Retro
 
+> **Erste Retro nach dem neuen Kaizen-Modell:** Sie läuft **nicht** nach dem Ablauf unten, sondern
+> nach [docs/kaizen/entwurf_retro_ablauf.md](../../../docs/kaizen/entwurf_retro_ablauf.md) – mit der
+> Handliste daneben. Dieser Hinweis fällt weg, sobald der Entwurf in diesen Skill übergegangen ist.
+
 Definitionen für [Impact](../../../docs/kaizen/process.md#KPR-impact-kategorien), [Kategorien](../../../docs/kaizen/process.md#KPR-bereichs-kategorien), [Kontext-Tags](../../../docs/kaizen/process.md#KPR-kontext-tags), [BEWÄHRT](../../../docs/kaizen/process.md#KPR-bewaehrt)- und [Obsolet-Kriterien](../../../docs/kaizen/process.md#KPR-obsolet)
 
 **Ablauf** – in dieser Reihenfolge abarbeiten:
@@ -54,7 +58,7 @@ Präsentiere Kandidaten als Tabelle:
 
 Falls keine Kandidaten gefunden: kurz melden ("Kein Noise gefunden – Preprocessing-CM wirkt.") und direkt mit [User-/Meta-Beobachtungen abfragen](#KZN-user-beobachtungen) weitermachen.
 
-**Impact-Sanity-Check (gleicher Durchgang, nur aktuelle Periode):** Prüfe zusätzlich jeden Eintrag der **aktuellen** Periode gegen die `process.md`-Impact-Definition – Jenga-Score und Pattern-Cluster ([Retro-Report](#KZN-retro-report)) sind impact-gewichtet, ein Fehl-Rating verzerrt sie. Achte gezielt auf die drei häufigen Fehler (s. `process.md`, „Impact richtig bemessen"): **Neuheit ≠ Impact** („schon durch ein Prinzip abgedeckt" ist kein GERING-Grund), **Klasse ≠ Einzelfall** (bemessen wird die Problem-Klasse falls unbemerkt, nicht der zufällig abgefangene Fall), **„schnell bemerkt" ist kein Kriterium**. Präsentiere grobe Fehl-Ratings (v.a. GERING/HOCH-Grenzfälle) als Tabelle (Eintrag | Ist | Vorschlag | Grund) und korrigiere **nur nach User-Freigabe**, **vor** [Retro-Report](#KZN-retro-report). Bei mehreren unsicheren Grenzfällen optional auf einen **blinden Multi-Rater-Durchgang** eskalieren: mehrere Subagenten raten ein tag-entferntes Sample unabhängig neu; hohe Inter-Rater-Übereinstimmung + systematische Abweichung vom Ist = echtes Fehl-Rating (nicht bloß subjektive Streuung).
+**Impact-Sanity-Check (gleicher Durchgang, nur aktuelle Periode):** Prüfe zusätzlich jeden Eintrag der **aktuellen** Periode gegen die `process.md`-Impact-Definition – Jenga-Score und Pattern-Cluster ([Retro-Report](#KZN-retro-report)) sind impact-gewichtet, ein Fehl-Rating verzerrt sie. Die Prüfung läuft **in beide Richtungen** – ein zu hohes Rating ist genauso ein Fehl-Rating wie ein zu niedriges. Grund: Die frühere, nur nach oben gerichtete Prüfung ließ den HOCH-Anteil bis S154 auf 75–91 % steigen ([Begründung](../../../docs/kaizen/process.md#KPR-impact-warum)). Präsentiere Fehl-Ratings als Tabelle (Eintrag | Ist | Vorschlag | Grund) und korrigiere **nur nach User-Freigabe**, **vor** [Retro-Report](#KZN-retro-report). Bei mehreren unsicheren Grenzfällen optional auf einen **blinden Multi-Rater-Durchgang** eskalieren: mehrere Opus-Subagenten raten ein tag-entferntes Sample unabhängig neu, der Auftrag fragt nur nach Stufe und Kurzbegründung (keine Frage nach Unklarheiten); hohe Übereinstimmung + systematische Abweichung vom Ist = echtes Fehl-Rating.
 
 ---
 

@@ -434,6 +434,61 @@ def test_abbruch_ohne_ausgabe_vollstaendige_meldung(tmp_path, monkeypatch, capsy
         f"{_HINT}\n")
 
 
+# Schluss einer echten Ausgabe von mutmut 3.8.x (S155), Filter auf ein Modul ohne Funktion
+# (prozesscode._mutmut_ausnahmen enthält nur eine Tabelle).
+_FILTER_LEER = """\
+    assert filtered_mutants, f"Filtered for specific mutants, but nothing matches\\n\\nFilter: {mutant_names}"
+           ^^^^^^^^^^^^^^^^
+AssertionError: Filtered for specific mutants, but nothing matches
+
+Filter: ('prozesscode.a.*',)
+"""
+
+
+@pytest.mark.aufrufpfad("mutmut-run")
+def test_modul_ohne_funktion_ist_nichts_zu_pruefen_statt_abbruch(tmp_path, monkeypatch, capsys):
+    """S155: Die Abbruch-Meldung schickte auf die Suche nach einem Testfehler, den es nicht gab –
+    das Modul hatte schlicht keine mutierbare Funktion."""
+    # Given – das Modul existiert, mutmut findet nichts darin
+    lauf = subprocess.CompletedProcess([], 1, stdout="", stderr=_FILTER_LEER)
+    # When
+    code, ausschnitte = _lauf_mit(monkeypatch, tmp_path, [], "--mutate", "prozesscode.a",
+                                  "--ratchet", lauf=lauf, quelle="TABELLE = {}\n")
+    # Then
+    assert code == 0
+    assert ausschnitte == []
+    assert capsys.readouterr().out == (
+        mr._KEINE_MUTANTEN.format(namensraum="prozesscode.a") + "\n" + _HINT + "\n")
+
+
+@pytest.mark.aufrufpfad("mutmut-run")
+def test_filter_auf_ein_fehlendes_modul_bleibt_ein_fehler(tmp_path, monkeypatch, capsys):
+    """Gegenprobe: Dieselbe mutmut-Ausgabe bei einem vertippten Namen darf nicht grün werden."""
+    lauf = subprocess.CompletedProcess([], 1, stdout="", stderr=_FILTER_LEER)
+    code, _ = _lauf_mit(monkeypatch, tmp_path, [], "--mutate", "prozesscode.vertippt",
+                        lauf=lauf, quelle="TABELLE = {}\n")
+    assert code == 1
+    assert capsys.readouterr().out == (
+        mr._FILTER_TRIFFT_NICHTS.format(namensraum="prozesscode.vertippt") + "\n" + _HINT + "\n")
+
+
+@pytest.mark.aufrufpfad("mutmut-run")
+def test_modul_ohne_funktion_mit_verbose_zeigt_die_echte_ausgabe(tmp_path, monkeypatch, capsys):
+    lauf = subprocess.CompletedProcess([], 1, stdout="", stderr=_FILTER_LEER)
+    _lauf_mit(monkeypatch, tmp_path, [], "--mutate", "prozesscode.a", "--verbose",
+              lauf=lauf, quelle="TABELLE = {}\n")
+    assert capsys.readouterr().out == (
+        _FILTER_LEER.rstrip() + "\n" + mr._KEINE_MUTANTEN.format(namensraum="prozesscode.a") + "\n")
+
+
+@pytest.mark.aufrufpfad("mutmut-run")
+def test_dieselbe_ausgabe_ohne_filter_ist_ein_gewoehnlicher_abbruch(tmp_path, monkeypatch, capsys):
+    lauf = subprocess.CompletedProcess([], 1, stdout="", stderr=_FILTER_LEER)
+    code, _ = _lauf_mit(monkeypatch, tmp_path, [], lauf=lauf, quelle="TABELLE = {}\n")
+    assert code == 1
+    assert capsys.readouterr().out.startswith("✗ mutmut ist abgebrochen (Exit 1)")
+
+
 @pytest.mark.aufrufpfad("mutmut-run")
 def test_abbruch_mit_verbose_zeigt_die_echte_ausgabe(tmp_path, monkeypatch, capsys):
     lauf = subprocess.CompletedProcess([], 1, stdout=_ABBRUCH_SAMMELN, stderr="")

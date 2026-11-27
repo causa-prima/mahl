@@ -29,7 +29,7 @@ from dataclasses import dataclass, field
 
 from ._cli import Parser
 from . import kontext_tags
-from .kaizen_constants import IMPACT_WEIGHTS
+from .kaizen_constants import FINDING_PREFIX_RE, IMPACT_WEIGHTS
 from ._util import REPO_ROOT
 
 try:
@@ -120,11 +120,7 @@ class Countermeasure:
 # Parser
 # ---------------------------------------------------------------------------
 SESSION_RE = re.compile(r"^##\s+Session\s+(\d+)\s+[–\-]\s+(\d{4}-\d{2}-\d{2})")
-FINDING_RE = re.compile(
-    r"^\s*-\s+\*\*\[(?P<impact>KRITISCH|HOCH|MITTEL|GERING)\]\s*"
-    r"\[(?P<kategorie>[\w-]+)\]\s*"
-    r"\[(?P<kontext>[\w/-]+)\]\s*(?P<titel>.+?)\*\*\s*$"
-)
+FINDING_RE = re.compile(FINDING_PREFIX_RE + r"\s*(?P<titel>.+?)\*\*\s*$")
 WAS_RE   = re.compile(r"^\s+Was:\s+(.+)")
 WARUM_RE = re.compile(r"^\s+Warum:\s+(.+)")
 

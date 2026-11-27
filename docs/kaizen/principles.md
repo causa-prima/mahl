@@ -122,9 +122,9 @@ Größe berichtet („Die berichtete Größe ist die gemessene").
   **Rechnen ist keine Messung.** Wer zitierte Zahlen addiert, teilt oder ins Verhältnis setzt, hat
   gerechnet, nicht erhoben: Das Ergebnis ist abgeleitet, erbt jeden Fehler der Quelle und muss so
   genannt werden.
-  **Eine Vorschrift beschreibt nicht die Praxis.** Was ein Skill, eine Guideline oder ein
-  Prozessdoc anordnet, sagt nichts darüber, ob es befolgt wird. Bevor Kosten oder Nutzen einer
-  Regel beziffert werden: am Bestand prüfen, ob sie greift.
+  **Eine Vorschrift beschreibt nicht die Praxis.** Was ein Skill, eine Guideline, eine ADR oder ein
+  Prozessdoc anordnet, sagt nichts darüber, ob es befolgt – oder schon gebaut – wird. Bevor Kosten
+  oder Nutzen einer Regel beziffert werden: am Bestand prüfen, ob sie greift.
   **Redaktionsarbeit fühlt sich nicht wie eine Behauptung an.** Beim Doku-Schreiben, Zustand-Ablegen
   und Platzieren springt der Selbst-Check nicht an, obwohl jeder dokumentierte Befehl eine
   Behauptung ist und jede Ablage eine über ihre Wiedervorlage. Drei Fragen: Befehl in dieser

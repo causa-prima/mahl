@@ -20,6 +20,13 @@ def test_finding_re_parses_hyphen_kontext():
     assert m.group("kontext") == "Mutation-Testing"
 
 
+def test_finding_re_entfernt_leerraum_um_den_kontext():
+    line = "- **[MITTEL] [QUALITÄT] [ C#-Code ] Titel**\n"
+    m = js.FINDING_RE.match(line)
+    assert m is not None
+    assert m.group("kontext") == "C#-Code"
+
+
 def test_finding_re_parses_plain_kontext():
     line = "- **[GERING] [PROZESS] [Gherkin] Titel**\n"
     m = js.FINDING_RE.match(line)
@@ -115,3 +122,15 @@ def test_exit_code_is_nonzero_when_the_input_file_is_missing(tmp_path):
     """Gegenprobe: Der echte Fehlerfall muss weiterhin ≠ 0 liefern."""
     sys.argv = ["jenga_score.py", "--file", str(tmp_path / "fehlt.md")]
     assert js.main() != 0
+
+
+# --- Kontext-Tag mit Sonderzeichen ------------------------------------------
+# `C#-Code` ist ein offizieller Kontext-Tag (process.md). Das Muster ließ kein '#' zu, das
+# Finding fiel still aus dem Score; gefunden in S155, weil nichts fehlschlug.
+def test_finding_mit_kontext_csharp_code_zaehlt_im_score(tmp_path, capsys):
+    # Given – eine Session (−5) und ein HOCH-Finding (−10)
+    finding = "- **[HOCH] [QUALITÄT] [C#-Code] LL-S200-1 – Titel**\n"
+    # When
+    _lauf(tmp_path, finding)
+    # Then
+    assert "Jenga-Score: 85 / 100" in capsys.readouterr().out

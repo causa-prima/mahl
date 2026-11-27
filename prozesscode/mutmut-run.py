@@ -121,6 +121,17 @@ _ABBRUCH = (
     "  Häufig ein Fehler im Testcode, der nur im Mutantenbaum auftritt (Import, Pfad).\n"
     "  Nennt sie eine Datei, die es im Repo nicht mehr gibt: --frisch (s. raeume_baum)."
 )
+# mutmut bricht mit dieser Assertion ab, wenn der Filter keinen Mutanten trifft – bei einem Modul
+# ohne Funktion genauso wie bei einem vertippten Namen. Unterschieden wird an der Datei (S155).
+_NICHTS_GETROFFEN = "Filtered for specific mutants, but nothing matches"
+_KEINE_MUTANTEN = (
+    "○ Keine Mutanten in {namensraum} – das Modul enthält keine Funktion, die mutmut mutieren\n"
+    "  könnte (etwa nur eine Tabelle). Nichts zu prüfen; die Sperrklinke ist damit erfüllt."
+)
+_FILTER_TRIFFT_NICHTS = (
+    "✗ Der Filter trifft nichts: {namensraum} gibt es nicht als Modul – Namensraum vertippt?\n"
+    "  Form: prozesscode.<modul> bzw. prozesscode.hooks.<name> (Datei ohne .py)."
+)
 _SPEICHER_VOLL = (
     "\n  SIGKILL: vermutlich die Speichergrenze der Gruppe (SPEICHERGRENZE, MemoryMax=12G).\n"
     "  Prüfen: dmesg | grep -E 'Out of memory|oom-kill'. Nicht die Grenze anheben, sondern\n"
@@ -555,6 +566,11 @@ def main(argv: list[str] | None = None) -> int:
     # Bricht der Lauf ab (kaputte Suite, fehlende Stats, Absturz), sagt jede Zahl danach
     # nichts: Die Ergebnisse im Baum stammen aus einem früheren Lauf. Erkannt am Exit-Code –
     # mutmut endet nur in seinen Abbruchpfaden mit ≠ 0, ihre Texte wechseln je Version.
+    if lauf.returncode != 0 and args.mutate and _NICHTS_GETROFFEN in lauf_ausgabe:
+        datei = ROOT / (args.mutate.replace(".", "/") + ".py")
+        vorlage = _KEINE_MUTANTEN if datei.is_file() else _FILTER_TRIFFT_NICHTS
+        emit(verbose=args.verbose, output=lauf_ausgabe, verdict=vorlage.format(namensraum=args.mutate))
+        return 0 if datei.is_file() else 1
     if lauf.returncode != 0:
         zeilen = lauf_ausgabe.strip().splitlines()
         verdikt = _ABBRUCH.format(code=lauf.returncode,

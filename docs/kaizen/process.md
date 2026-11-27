@@ -84,7 +84,7 @@ Offene OBS (Status `NEU`) werden **kontinuierlich pro Session** abgebaut, **nich
 | **HOCH (3)** | 3 | 6 | 12 |
 | **KRITISCH (9)** | 9 | 18 | 36 |
 
-**GERING = 0**, weil die Impact-Rubrik GERING als „*keine* Qualitäts- oder Prozessfolge" definiert – nicht als „wenig". Was folgenlos ist, bleibt es auch gehäuft, und darf in einer Cluster-Summe nichts beitragen; fünf folgenlose Einträge sind zusammen immer noch folgenlos. Die Impact-Stufen springen um Faktor 3 (qualitativ verschieden, nicht linear), die Häufigkeit verdoppelt je Stufe. Eine naheliegende lineare Skala (1–4 × 1–3) scheitert daran, dass `GERING × dauerhaft` dann gleichauf mit `HOCH × gelegentlich` läge – ein folgenloses Dauerärgernis so schwer wie ein seltener schwerer Befund.
+**GERING = 0**, weil die [Impact-Rubrik](#KPR-impact-kategorien) GERING als „kein falsches Ergebnis, keine Ablaufabweichung, höchstens ein Umweg von Minuten" definiert – also *ohne* Qualitäts- oder Prozessfolge, nicht als „wenig". Was folgenlos ist, bleibt es auch gehäuft, und darf in einer Cluster-Summe nichts beitragen; fünf folgenlose Einträge sind zusammen immer noch folgenlos. Die Impact-Stufen springen um Faktor 3 (qualitativ verschieden, nicht linear), die Häufigkeit verdoppelt je Stufe. Eine naheliegende lineare Skala (1–4 × 1–3) scheitert daran, dass `GERING × dauerhaft` dann gleichauf mit `HOCH × gelegentlich` läge – ein folgenloses Dauerärgernis so schwer wie ein seltener schwerer Befund.
 
 **Behandlungswürdig ab Score 2** = `MITTEL × häufig`: die kleinste Kombination, in der beide Dimensionen über der Bagatellstufe liegen. Darunter kostet die Einzelbehandlung mehr, als sie einbringt – solche Einträge verlassen den Pool über die Alters-Lane, nicht die Wert-Lane.
 
@@ -258,24 +258,59 @@ die Agenda läuft weiter. Ein Totalausfall wäre von „nichts zu tun" ununtersc
 <a id="KPR-impact-kategorien"></a>
 ## Impact-Kategorien
 
+Bemessen wird, was in diesem Fall tatsächlich angerichtet war, als der Fehler auffiel – nicht, was
+schlimmstenfalls hätte passieren können.
+
+**Falsches Ergebnis** heißt inhaltlich falsch: eine falsche Aussage, fehlerhafter Code oder Test, ein
+widersprüchlicher Text. Unnötige, aber korrekte Arbeit ist kein falsches Ergebnis, sondern ein Umweg.
+
+**Vorgesehene Prüfung** ist die erste Prüfung, deren Zweck genau diese Art Fehler ist. Fängt erst
+eine spätere Prüfung den Fehler, ist er an der vorgesehenen vorbeigekommen.
+
 | Impact | Definition | Sofortreaktion | Maßnahmen-Anspruch |
 |---------|-----------|----------------|-------------------|
-| **KRITISCH** | Verursacht signifikanten Rework oder Qualitätsverlust; darf unter keinen Umständen wiederholt werden | **Andon-Cord:** Arbeit sofort stoppen, Ursache analysieren, Gegenmaßnahme definieren – erst dann weitermachen | Poka-yoke **Pflicht** – schwächere Maßnahmen reichen nicht |
-| **HOCH** | Verzögert die Arbeit spürbar (Stunden Fehlsuche) **oder** gefährdet Qualität/Korrektheit (False-Green das echte Regression maskiert, Datenintegrität, falsche User-Entscheidung) | In derselben Session: Eintrag in `lessons_learned.md` + `countermeasures.md` | Poka-yoke anstreben wenn verhältnismäßig; sonst expliziter Schritt in Guideline oder Skill |
-| **MITTEL** | Spürbare, aber begrenzte Prozess-/Qualitätsreibung mit engem Blast-Radius (vermeidbare Nacharbeit, mehrrundige Korrektur) | Eintrag in `lessons_learned.md` | Poka-yoke anstreben wenn einfach umsetzbar; sonst Eintrag in `principles.md` wenn wiederholt |
-| **GERING** | Rein stilistisch/präferenzbedingt/kosmetisch – **keine** Qualitäts- oder Prozessfolge | Eintrag in `lessons_learned.md` | Keine Maßnahme nötig |
+| **KRITISCH** | Der Schaden reichte über die Session hinaus: Nacharbeit über mehr als eine Session, oder ein falsches Ergebnis wurde in späteren Sessions weiterverwendet. | **Andon-Cord:** Arbeit sofort stoppen, Ursache analysieren, Gegenmaßnahme definieren – erst dann weitermachen | Poka-yoke **Pflicht** – schwächere Maßnahmen reichen nicht |
+| **HOCH** | Ein falsches Ergebnis wurde umgesetzt, committet oder einer Entscheidung zugrunde gelegt, ohne dass die vorgesehene Prüfung es gefangen hat – gleich, wer es danach fand. | In derselben Session: Eintrag in `lessons_learned.md` + `countermeasures.md` | Poka-yoke anstreben wenn verhältnismäßig; sonst expliziter Schritt in Guideline oder Skill |
+| **MITTEL** | Ein falsches Ergebnis wurde gefangen, bevor es umgesetzt, committet oder einer Entscheidung zugrunde gelegt wurde – durch die vorgesehene Prüfung, die eigene Kontrolle oder die Durchsicht des Users bei einer Vorlage. Ebenso: eine Abweichung vom vorgesehenen Ablauf ohne falsches Ergebnis, oder ein Umweg, der deutlich mehr als Minuten kostete. | Eintrag in `lessons_learned.md` | Poka-yoke anstreben wenn einfach umsetzbar; sonst Eintrag in `principles.md` wenn wiederholt |
+| **GERING** | Kein falsches Ergebnis, keine Ablaufabweichung; ein Umweg von Minuten. | Eintrag in `lessons_learned.md` | Keine Maßnahme nötig |
 
-**Impact richtig bemessen (drei häufige Fehler):**
-- **Schaden, nicht Neuheit:** Impact misst den potenziellen Schaden – **nicht**, ob bereits ein Prinzip/eine Gegenmaßnahme existiert. „Schon abgedeckt" ist **kein** Grund für GERING.
-- **Klasse, nicht Einzelfall:** Bemessen wird die Problem-**Klasse**, falls sie **unbemerkt** bliebe – nicht der zufällig abgefangene Einzelfall (LLs werden ohnehin auf Klassen-Ebene formuliert).
-- **„Schnell bemerkt" ist kein Impact-Kriterium:** Ein still-grüner/maskierter Fehler ist gerade *nicht* schnell bemerkt; „bemerkt" ≠ „geringer Schaden".
+Bei Beobachtungen (OBS), die vorausschauend eine Reibung beschreiben, gilt dieselbe Skala für den
+Schaden, den ein Vorfall erwartbar anrichtet.
 
-**Gegenfrage vor MITTEL oder GERING:** *Hätte die Klasse, unbemerkt, eine User-Entscheidung, ein
-Gate oder einen Guard oder einen Datenbestand verfälscht?* Ja → HOCH. Grund: Die Einstufung beim
-Erfassen fällt systematisch zu niedrig aus – sie entsteht in derselben Session, in der der Fall
-gerade aufgefallen und behoben ist, und bemisst dann den Einzelfall statt der Klasse. In einem
-blinden Durchgang mit drei Bewertern lagen 9 von 19 Einträgen eine Stufe zu niedrig, keiner zu hoch.
-Eine zu niedrige Einstufung umgeht zudem die Pflicht zum `CM-Bezug`, die erst ab HOCH greift.
+<a id="KPR-impact-warum"></a>
+### Warum die Rubrik so knapp ist (S155)
+
+**Drift.** Die Vorgängerin bemaß die Fehlerklasse „falls unbemerkt" und kannte nur eine Gegenfrage
+nach oben. Retros stuften daraufhin 37 von 113 niedrig erfassten Einträgen hoch und einen herab; der
+HOCH-Anteil stieg von 6 % (S085–094) auf 75–91 % (ab S140), GERING kam ab S107 nicht mehr vor – die
+Stufe unterschied nichts mehr (geprüft: Git-Historie von `lessons_learned.md` und Archiv, S155).
+
+**Erst ausgebaut, dann zurückgebaut.** Der erste Reparaturversuch fügte nach jeder Bewerterrunde
+Regeln für die gemeldeten Unklarheiten hinzu (305 → 724 Wörter); jede Runde meldete neue. Die Ursache
+lag im Auftrag – er fragte nach Unklarheiten und bekam sie –, nicht in der Rubrik. Die jetzige
+Fassung entstand umgekehrt: minimal beginnen, eine Regel nur aufnehmen, wenn mehrere Einträge
+**echte** Uneinigkeit zeigen, und am Zweck der Stufen messen (Jenga-Takt, Maßnahmen-Pflicht,
+Muster-Abgleich, OBS-Score), nicht an der Einigkeit allein.
+
+**Belegt** an 137 blind gestellten Einträgen (S085–S144, geschichtet in Entwicklungs-, Test- und
+Reserveset), bewertet von Opus – dem Modell, das in der Praxis einstuft:
+- Übereinstimmung (Krippendorffs α, ordinal): 0,90 auf dem Entwicklungs-, 0,91 auf dem zurückgehaltenen
+  Testset – kein Abfall, also nicht auf die Entwicklungsfälle zugeschnitten. Mit sichtbarem Ist-Tag und
+  als Retro-Sanity-Check gerahmt vergaben die Bewerter nicht mehr HOCH als blind.
+- Die Regel „Vorgesehene Prüfung" kam als einzige nachträglich hinzu (mehrere Einträge uneinig, ob eine
+  spätere Prüfung als Fang zählt). Gegenprobe ohne sie: α 0,74 statt 0,875 bei der Neubewertung
+  S133–S154, 0,84 statt 0,86 auf dem Reserveset – sie bleibt.
+- Verteilung: HOCH 26 % statt 46 % (Entwicklungs- und Testset), bei S133–S154 33 % statt 77 %;
+  KRITISCH tragen nur Fälle, die tatsächlich über Sessions wirkten. Einträge S133–S154 sind danach neu
+  eingestuft (32 von 57 geändert).
+
+Zwei Läufe desselben Modells stimmen fast immer überein – hohe Einigkeit allein belegt deshalb nicht,
+dass eine Fassung trifft. Ein schwächeres Modell (Sonnet) wich deutlich stärker ab; es stuft in der
+Praxis nicht ein und zählt nicht.
+
+**Konsequenz für Änderungen:** Eine neue Regel braucht mehrere Einträge mit echter Uneinigkeit
+unter der geltenden Fassung, nicht eine gemeldete Unklarheit. Bewerter-Aufträge fragen nur nach
+Stufe und Begründung – nie nach Unklarheiten oder Verbesserungen, sonst liefern sie welche.
 
 ---
 

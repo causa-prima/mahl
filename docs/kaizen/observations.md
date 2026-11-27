@@ -21,7 +21,8 @@ Eintrag-Format:
   - Impact: KRITISCH | HOCH | MITTEL | GERING    Häufigkeit: gelegentlich | häufig | dauerhaft
             (Score = Impact × Häufigkeit steuert Priorität UND ob der Drain die Session
              beansprucht. Skala und Herleitung: [„Score und Behandlungswürdigkeit"](process.md#KPR-score).
-             GERING zählt 0 – die Rubrik definiert es als „keine Folge", nicht als „wenig".)
+             GERING zählt 0 – die Rubrik definiert es als „höchstens ein Umweg von Minuten je
+             Vorfall, ohne Qualitätsfolge", nicht als „wenig".)
   - Kategorie: PROZESS | AGENT | QUALITÄT | TOOLING    Kontext: <Kontext-Tag wie in lessons_learned>
   - Beobachtung: <was ist nicht ideal / was fiel auf – Ist-Zustand und Schaden, ohne Ursache/Lösung>
   - Vorprägung: (optional) <was die Bewertung prägen würde: genannte Lösungen, vermutete Ursachen, Analogieschlüsse>
@@ -377,3 +378,37 @@ Drain-Mechanismus (Wert-/Alters-/Wiedervorlage-Lane), Quer-Bewegung LL↔OBS: do
 - Aufschubgrund: User – Designfrage: ob die Pflichtlektüre per Hook eingespielt, per Gate geprüft oder gekürzt wird, entscheidet der Drain
 - Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
 - Bezug: OBS-S151-4
+
+## OBS-S155-1 – Drift der Impact-Verteilung bleibt ohne manuelle Git-Analyse unsichtbar
+- Quelle: User + Orchestrator
+- Status: NEU
+- Impact: MITTEL    Häufigkeit: dauerhaft
+- Kategorie: TOOLING    Kontext: Hook/Script
+- Beobachtung: Wie sich die Impact-Stufen der LLs über die Retro-Perioden verteilen, zeigt kein Werkzeug. Der HOCH-Anteil stieg von 6 % (S085–094) auf 75–91 % (ab S140), GERING kam ab S107 nicht mehr vor – über rund 50 Sessions, ohne dass es auffiel. Aufgedeckt hat es erst in S155 ein Eindruck des Users („in den Retros wird immer hochgestuft“), belegt per manueller Auswertung der Git-Historie von lessons_learned.md und des Archivs. Eine Retro sieht nur die eigene Periode; ein Trend über Perioden hinweg ist so nicht erkennbar, und eine Selbstauskunft der Retro über ihre Umstufungen wäre ein schwacher Ersatz.
+- Vorprägung: In S155 erwogen: retro_report.py zeigt die Impact-Verteilung je Periode (Tabelle wie in der S155-Analyse); als Selbstbericht verworfen: die Retro zählt ihre Hoch-/Herabstufungen selbst.
+- Zusammen-erledigen: keiner
+- Aufschubgrund: User – in der Retro S155 entschieden: als OBS in den Drain, keine Voraussetzung für diese Retro
+- Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
+
+## OBS-S155-2 – Regel- und Anweisungsbestand belegt Agenten-Kontext ohne nachgewiesene Wirkung
+- Quelle: User + Orchestrator
+- Status: NEU
+- Impact: MITTEL    Häufigkeit: dauerhaft
+- Kategorie: PROZESS    Kontext: Doku
+- Beobachtung: principles.md, Skills und Guidelines enthalten viele Regeln, die bei jedem Session-Start oder Skill-Aufruf in den Kontext geladen werden. Für einen Teil davon ist nicht belegt, dass sie das Verhalten des Agenten ändern; manche beschreiben möglicherweise, was ein Agent ohnehin tut. Jede solche Regel kostet Kontext und konkurriert um Aufmerksamkeit mit den Regeln, die tragen. Zugleich erschwert die Breite des Bestands die Ursachenanalyse: Wenn fast jeder Fall von irgendeinem allgemeinen Prinzip abgedeckt ist, wird die Unterscheidung zwischen fehlender und nicht angewendeter Regel unscharf.
+- Vorprägung: Vom User in der Konzeptdiskussion zur Kaizen-Neuordnung angeregt: wenig tragende Regeln entfernen, die 'in der DNA des Agenten' sind. Mögliche Messgrößen aus derselben Diskussion: Regeln, auf die über mehrere Perioden kein LL und keine CM Bezug nahm; der Anteil 'im Kontext, nicht angewendet' im geplanten Ursachen-Feld der LL. Impact/Häufigkeit vorläufig nach alter Skala gesetzt, bis die OBS-Skala neu definiert ist.
+- Zusammen-erledigen: keiner
+- Aufschubgrund: User – in der Konzeptdiskussion zur Kaizen-Neuordnung ausdrücklich als OBS für später festgelegt
+- Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
+
+## OBS-S155-3 – Wirkung eines Modellwechsels auf Regeln und Workflows bleibt unbeobachtet
+- Quelle: User
+- Status: NEU
+- Impact: MITTEL    Häufigkeit: gelegentlich
+- Kategorie: PROZESS    Kontext: Doku
+- Beobachtung: Skills, Regeln, Guidelines, Agenten-Aufträge und die Bewertungen in Retro und Drain sind auf das Verhalten des Modells abgestimmt, mit dem sie entstanden. Das Modell wechselt: In den Session-Logs steht bis 2026-09-10 claude-opus-5, ab 2026-09-24 claude-opus-5-5 (geprüft: Modell-Feld je Nachricht in den Logs). Mit einem Wechsel kann sich ändern, welche Regeln überhaupt nötig sind (manche befolgt ein neueres Modell ohnehin), welche Fehler neu auftreten und wie Einstufungen ausfallen. Heute hält kein Eintrag fest, mit welchem Modell ein Ergebnis entstand, und ein Wechsel ist nirgends Anlass, etwas zu prüfen. Damit ist nicht unterscheidbar, ob eine Verschiebung – bei Einstufungen, Fehlerhäufigkeit oder der Wirkung einer Regel – am Prozess liegt oder am Modell. Für die Einstufung der Retro regelt das neue Kaizen-Konzept die Messung; alle übrigen Workflows sind offen.
+- Vorprägung: Der User nannte blinde Mehrfachbewertungen auch als Vergleich zwischen Modellversionen. Hängt eng mit der Neubewertung des Regelbestands zusammen, die ebenfalls vom Modell abhängt.
+- Zusammen-erledigen: keiner
+- Aufschubgrund: User – der User sieht den Punkt über die Retro hinaus als Beobachtung vor (S155); für die Einstufung in der Retro ist er im Konzept geregelt
+- Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
+- Bezug: OBS-S155-2

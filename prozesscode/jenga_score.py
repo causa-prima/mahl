@@ -17,7 +17,7 @@ import sys
 from collections import defaultdict
 
 from ._cli import Parser
-from .kaizen_constants import IMPACT_WEIGHTS
+from .kaizen_constants import FINDING_PREFIX_RE, IMPACT_WEIGHTS
 from ._util import REPO_ROOT
 
 DEFAULT_FILE = os.path.join(REPO_ROOT, "docs", "kaizen", "lessons_learned.md")
@@ -25,11 +25,9 @@ SESSION_DEDUCTION = 5
 START_SCORE = 100
 
 # Passt auf: - **[IMPACT] [KATEGORIE] [KONTEXT] Kurztitel**
-FINDING_RE = re.compile(
-    r"^\s*-\s+\*\*\[(?P<impact>KRITISCH|HOCH|MITTEL|GERING)\]\s*"
-    r"\[(?P<kategorie>\w+(?:-\w+)*)\]\s*"
-    r"\[(?P<kontext>[\w/-]+)\]"
-)
+# Zählt jeden Kontext-Tag mit, auch einen ungültigen: Die Tag-Prüfung liegt bewusst nur in
+# retro_report.unbekannte_tags – ein Score, der Einträge verwirft, verliert sie still.
+FINDING_RE = re.compile(FINDING_PREFIX_RE)
 SESSION_RE = re.compile(r"^##\s+Session\s+\d+")
 # Der Datei-Header dokumentiert das Eintrags-Format mit einem Beispiel-Finding.
 # Ohne dieses Strippen zählt es als echter Eintrag mit (Periodenstart 90 statt 100).

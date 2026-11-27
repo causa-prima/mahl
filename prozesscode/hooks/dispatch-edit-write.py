@@ -50,6 +50,7 @@ CHECKS = [
     "check-dangling-refs",
     "check-anchors",
     "check-ordinale",
+    "check-edit-leerraum",
 ]
 
 

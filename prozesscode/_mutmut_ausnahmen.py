@@ -17,4 +17,9 @@ Hier statt in `conftest.py`, weil beide Seiten dieselbe Quelle brauchen – der 
 keinen Testcode importieren.
 """
 
-UNTER_MUTMUT_UEBERSPRUNGEN: dict[str, str] = {}
+UNTER_MUTMUT_UEBERSPRUNGEN: dict[str, str] = {
+    "tests/test_nullbedingte_assertion.py::test_der_bestand_der_csharp_tests_ist_frei": (
+        "liest den C#-Testbestand unter Server.Tests/, den also_copy nicht mitnimmt (dort lägen "
+        "auch bin/ und obj/); er schützt vor Fehlalarmen, die Mutanten töten die übrigen Tests"
+    ),
+}

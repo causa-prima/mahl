@@ -134,6 +134,11 @@
     "getoetet": 1176,
     "messung": "mutmut 3.8.1, Wertung 3"
   },
+  "prozesscode.hooks.check-belege": {
+    "beurteilbar": 245,
+    "getoetet": 245,
+    "messung": "mutmut 3.8.1, Wertung 3"
+  },
   "prozesscode.hooks.check-code-quality-blocking": {
     "beurteilbar": 15,
     "getoetet": 15,
@@ -157,6 +162,11 @@
   "prozesscode.hooks.check-e2e-scenario-ref": {
     "beurteilbar": 116,
     "getoetet": 113,
+    "messung": "mutmut 3.8.1, Wertung 3"
+  },
+  "prozesscode.hooks.check-edit-leerraum": {
+    "beurteilbar": 29,
+    "getoetet": 29,
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.hooks.check-feature-plan": {
@@ -227,6 +237,11 @@
   "prozesscode.hooks.checks.mengenangaben": {
     "beurteilbar": 129,
     "getoetet": 107,
+    "messung": "mutmut 3.8.1, Wertung 3"
+  },
+  "prozesscode.hooks.checks.nullbedingte_assertion": {
+    "beurteilbar": 17,
+    "getoetet": 17,
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.hooks.checks.primitives": {
@@ -300,8 +315,8 @@
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.mutmut-run": {
-    "beurteilbar": 688,
-    "getoetet": 630,
+    "beurteilbar": 718,
+    "getoetet": 660,
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.next_run": {

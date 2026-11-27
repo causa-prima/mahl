@@ -4,7 +4,7 @@ import sys
 
 from .checks.common import parse_input, BLOCKING_DISCUSSION_NOTE
 from .checks import guard_log, rop, throw_check, immutability_strict, immutability, constructors
-from .checks import unsichtbare_zeichen
+from .checks import nullbedingte_assertion, unsichtbare_zeichen
 from .checks.primitives import check_blocking as primitives_blocking
 
 CHECKS = [
@@ -15,6 +15,7 @@ CHECKS = [
     constructors.check,
     primitives_blocking,
     unsichtbare_zeichen.check,
+    nullbedingte_assertion.check,
 ]
 
 _TRENNER = "\n" + "─" * 60 + "\n"

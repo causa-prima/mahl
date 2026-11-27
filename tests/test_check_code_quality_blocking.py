@@ -30,6 +30,13 @@ def test_unsichtbares_zeichen_in_einem_test_blockt():
     assert grund and "U+200B" in grund
 
 
+def test_nullbedingte_kette_bis_should_in_einem_csharp_test_blockt():
+    """Aufrufpfad für checks/nullbedingte_assertion: registriert und über check() erreichbar."""
+    grund = hook.check(_write("Server.Tests/SpaHostingTests.cs",
+                              "x.ContentType?.MediaType.Should().Be(\"text/html\");\n"))
+    assert grund and "CGC-null-conditional-assertion" in grund
+
+
 def test_derselbe_code_im_test_passiert():
     """Gegenprobe: Tests sind ausgenommen – der Block oben liegt an der Regel, nicht am Text."""
     assert hook.check(_write("Server.Tests/BeispielTests.cs",

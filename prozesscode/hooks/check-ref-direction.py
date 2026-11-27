@@ -37,6 +37,9 @@ _EXEMPT_FILES = frozenset({
     "docs/tech-debt.md",
     "docs/open-questions.md",
     "docs/AGENT_MEMORY.md",
+    # Temporär (S155): Arbeitsmaterial der ersten Retro nach dem neuen Kaizen-Modell, mit der
+    # Retro verbraucht und gelöscht – dann fällt auch dieser Eintrag weg.
+    "docs/kaizen/handliste_erste_retro.md",
 })
 _EXEMPT_PREFIXES = ("docs/kaizen/archive/", ".claude/skills/kaizen/")
 

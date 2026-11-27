@@ -423,13 +423,14 @@ Review-Runden mit frischen Agenten pro Runde. Max. 3 Runden.
    (Verstehen braucht viele Schritte). Grund: Stimmt der User einem „vermerken" zu, entsteht der
    Aufschubgrund „User" von selbst – die Pflichtprüfung beim Erfassen würde so umgangen; von
    sieben zum Vermerken empfohlenen Punkten waren einmal sechs danach in Minuten behoben.
-   **Bestehende Entscheidung zuerst:** Ändert eine Empfehlung Produkt-Konfiguration (Build-/Test-
-   Kette wie `stryker-config.json`, `playwright.config.ts`, `Directory.Build.props`) oder eine
-   Querschnittsregel, vorher `python3 -m prozesscode.decisions list --tag <dimension>` zur
-   betroffenen Dimension; eine gefundene ADR steht mit Kurztitel und Kernargument (nach
-   `decisions get`) in der Vorlage. Grund: Der ADR-Scan des [Architektur-Checks](#IMP-adr-check)
-   erreicht Entscheidungen, die erst hier entstehen, nicht – eine Anhebung der Stryker-Stufe wurde
-   einmal empfohlen und entschieden, ohne dass die ADR zur selben Frage samt Revisit-Trigger vorlag.
+   **Bestehende Regelung zuerst:** Betrifft eine Empfehlung Konfiguration (Build-/Test-Kette,
+   Lint), Struktur oder eine Querschnittsregel, steht beim Punkt „Bestehende Regelung: <Fundstelle>
+   (geprüft)" oder „keine gefunden (gesucht in: …)". Gesucht wird in den ADRs (`python3 -m
+   prozesscode.decisions list --tag <dimension>`, Treffer per `decisions get`), im zuständigen
+   Guideline-Abschnitt und in der Werkzeug-Konfiguration. Grund: Der ADR-Scan des
+   [Architektur-Checks](#IMP-adr-check) erreicht Fragen, die erst hier entstehen, nicht – dreimal
+   ging eine Empfehlung an den User, die eine ADR, eine Guideline-Lockerung oder eine Lint-Regel
+   schon beantwortete.
    Die Grundlagen der Vorlage tragen „(geprüft: <Quelle>)" oder „(ungeprüft)" wie in der
    [Belegpflicht](#IMP-beleg-pflicht) – eine Kausalaussage („X kam nur wegen Y durch") gilt erst als
    geprüft, wenn gemessen ist, dass der Fall ohne Y anders verlaufen wäre.

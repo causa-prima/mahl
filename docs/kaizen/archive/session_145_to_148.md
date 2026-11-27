@@ -70,7 +70,7 @@ KRITISCH-Findings werden sofort behandelt (Andon-Cord) – hier trotzdem dokumen
 
 ## Session 146 – 2026-11-05
 
-- **[MITTEL] [QUALITÄT] [Testing] LL-S146-1 – Ein Test schickte über einen Mutanten SIGHUP an mutmut**
+- **[HOCH] [QUALITÄT] [Testing] LL-S146-1 – Ein Test schickte über einen Mutanten SIGHUP an mutmut**
   Quelle: Orchestrator
   Was: Der Sperrklinken-Volllauf brach zweimal an derselben Stelle (Mutant 4195 von 21513) mit Exit -1 ab, rund 10 Minuten je Versuch. Ursache: Ein in S146 von einem Subagenten geschriebener Test (test_dotnet_stryker, Lock-Test) trug os.getppid() als 'lebenden fremden Prozess' in den Lock ein. mutmut mutierte in _run_lock._pid_alive os.kill(pid, 0) zu os.kill(pid, 1) – SIGHUP an den Elternprozess, unter mutmut also an mutmut selbst. Behoben: PID 1 (init), wie der bestehende Lock-Test; als normaler User ist ein Signal an init wirkungslos (PermissionError, gilt als lebend).
   Warum: Ein Test, der einen echten Prozess außerhalb seiner selbst als Ziel einer Signal-Funktion nutzt, ist harmlos, solange der Code das Signal 0 schickt. Mutation verwandelt die Signalnummer in ein echtes Signal; welcher Prozess es empfängt, entscheidet dann der Test. Beim Schreiben denkt niemand an den Mutanten, beim Review auch nicht.
@@ -108,7 +108,7 @@ KRITISCH-Findings werden sofort behandelt (Andon-Cord) – hier trotzdem dokumen
   Regel: Bevor eine Kausalaussage ('X kam nur wegen Y durch') in eine User-Entscheidung geht: messen, ob der Fall ohne Y anders verlaufen wäre (hier: Laufzeit gegen Limit) – sonst als ungeprüft kennzeichnen.
   CM-Bezug: CM-S064-1
 
-- **[HOCH] [QUALITÄT] [TDD] LL-S148-2 – Unsichtbares Zeichen als Escape geschrieben, obwohl die Guideline das Auflösen beschreibt**
+- **[MITTEL] [QUALITÄT] [TDD] LL-S148-2 – Unsichtbares Zeichen als Escape geschrieben, obwohl die Guideline das Auflösen beschreibt**
   Quelle: Orchestrator
   Was: Im E2E-Test zu „Ein Schrittfeld nur aus Leerzeichen ohne Breite wird übergangen“ schrieb ich '\u200B\u200B'. Die Werkzeugkette löste es beim Edit zum unsichtbaren Literal auf. Drei Review-Agenten meldeten es; ein Editor, der unsichtbare Zeichen entfernt, hätte den Test still in einen Leer-String-Test verwandelt, der die Normalisierung nicht mehr prüft.
   Warum: CGG-naming beschreibt genau diesen Fall (Codepunkt-Ausdruck, nie Literal oder \u-Escape, weil die Werkzeugkette den Escape auflöst). Die Regel war bekannt, wurde beim Schreiben des E2E-Tests aber nicht angewandt – kein Hook prüft Spec-Dateien auf unsichtbare Zeichen.
@@ -135,7 +135,7 @@ KRITISCH-Findings werden sofort behandelt (Andon-Cord) – hier trotzdem dokumen
   Warum: Die Übergangsregel lebte nur im OBS-Text; nichts legte sie beim Spawn vor – weder Skill noch Agent-Definition noch Hook. Erinnerung war der einzige Träger.
   Regel: Eine Übergangsregel, die bei einer wiederkehrenden Handlung gelten soll, gehört an die Stelle, die bei dieser Handlung gelesen wird (Skill-Schritt, Agent-Definition), nicht nur in den Tracker-Eintrag.
 
-- **[HOCH] [PROZESS] [Kommunikation] LL-S148-6 – Konfig-Empfehlung ohne ADR-Suche: bestehende Entscheidung erst beim Ersetzen gefunden**
+- **[MITTEL] [PROZESS] [Kommunikation] LL-S148-6 – Konfig-Empfehlung ohne ADR-Suche: bestehende Entscheidung erst beim Ersetzen gefunden**
   Quelle: Orchestrator
   Was: In der Abschluss-Triage von US-602 run-10 empfahl ich zweimal, die Stryker-Mutationsstufe anzuheben (Messlauf, dann Complete), und der User entschied danach. ADR-S092-1 „Stryker Mutation-Level ‚Standard‘ beibehalten“ hatte genau diese Frage entschieden und trug einen Revisit-Trigger; gefunden habe ich sie erst beim Schreiben der neuen ADR. Die Entscheidung hielt (Trigger eingetreten, Kostenargument durch Messung widerlegt), aber der User entschied ohne die bestehende Begründung zu kennen.
   Warum: Der ADR-Scan ist im Architektur-Check verankert (CM-S107-2); Entscheidungen, die erst in der Triage entstehen – hier eine Build-/Test-Konfiguration –, durchlaufen keinen solchen Schritt. Die Recherche richtete sich auf die Stryker-Doku, nicht auf den eigenen Bestand.
@@ -149,14 +149,14 @@ KRITISCH-Findings werden sofort behandelt (Andon-Cord) – hier trotzdem dokumen
   Regel: Stützt sich ein Test-Batch auf eine Aussage über Werkzeugverhalten (Matcher-Optionen, Vergleichssemantik), wird sie vor der Freigabe per Gegenprobe belegt oder vom Subagenten belegt eingefordert – nicht als Planungsdetail durchgewunken.
   CM-Bezug: CM-S064-1
 
-- **[HOCH] [PROZESS] [Kommunikation] LL-S148-8 – ADR eine Aussage zugeschrieben, die nur in einem Code-Kommentar steht**
+- **[MITTEL] [PROZESS] [Kommunikation] LL-S148-8 – ADR eine Aussage zugeschrieben, die nur in einem Code-Kommentar steht**
   Quelle: Orchestrator
   Was: In US-602 run-11 begründete ich gegenüber dem Backend-Subagenten die Entscheidung zur Key-Reihenfolge mit „ADR-S135-3: die Fehlerreihenfolge der Keys ist unerheblich". Der Satz steht in einem Code-Kommentar an ToValues, nicht in ADR-S135-3. Der Subagent übernahm den Verweis in den Kommentar des Test-Helfers; erst beim Freigabe-Review fiel es mir auf, die Korrektur kostete eine weitere Runde Nachricht und Änderung.
   Warum: Ich zitierte aus dem Gedächtnis des Code-Kommentars, der selbst auf ADRs verweist, und schrieb die Aussage der nächstliegenden ADR zu, ohne den ADR-Text abzurufen. Ein falsches Zitat in einer Anweisung an einen Subagenten wird von ihm als Beleg weitergetragen.
   Regel: Wer eine ADR als Beleg für eine Aussage nennt, ruft ihren Text vorher ab (decisions get) – besonders in Anweisungen an Subagenten, die das Zitat in Code oder Doku übernehmen.
   CM-Bezug: CM-S064-1
 
-- **[MITTEL] [PROZESS] [Testing] LL-S148-9 – Zwei parallele Fix-Subagenten fuhren E2E gleichzeitig – der zweite brach am belegten Port ab**
+- **[GERING] [PROZESS] [Testing] LL-S148-9 – Zwei parallele Fix-Subagenten fuhren E2E gleichzeitig – der zweite brach am belegten Port ab**
   Quelle: Orchestrator
   Was: In Review-Runde 1 von US-602 run-11 startete ich Frontend- und Backend-Fix-Subagenten parallel und trug beiden einen Playwright-Lauf auf. Der Frontend-Subagent brach zweimal mit „http://localhost:5059 … is already used" ab, ohne Ergebnis; ich fuhr den Lauf danach selbst.
   Warum: Parallelität spart Zeit, und ich habe beim Auftrag nicht bedacht, dass die E2E-Suite einen festen Port und eine gemeinsame DB belegt; implementing-scenario kannte bisher nur den sequentiellen Fall (Frontend, dann Backend).

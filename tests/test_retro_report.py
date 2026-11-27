@@ -5,7 +5,9 @@ from pathlib import Path
 
 import pytest
 
+from prozesscode import jenga_score as js
 from prozesscode import retro_report as rr
+from prozesscode._util import REPO_ROOT
 
 
 def _cm(impact="HOCH", kategorie="AGENT", kontexte=None, status="AKTIV", cm_id=""):
@@ -76,6 +78,69 @@ def test_finding_re_parses_slash_kontext():
     m = rr.FINDING_RE.match(line)
     assert m is not None
     assert m.group("kontext") == "Bash/Permission"
+
+
+# --- Kontext-Tag mit Sonderzeichen ------------------------------------------
+# Das Muster ließ kein '#' zu: Einträge mit dem offiziellen Tag `C#-Code` fielen still aus dem
+# Bericht. Ob ein Tag gültig ist, entscheidet unbekannte_tags – das Muster darf ihn deshalb
+# nicht vorher verschlucken, sonst erreicht die Prüfung ihn nie.
+def _datei_mit_finding(tmp_path, kontext: str) -> str:
+    datei = tmp_path / "lessons_learned.md"
+    datei.write_text(
+        "# Lessons Learned\n\n## Session 200 – 2026-01-01\n\n"
+        "- **[HOCH] [TOOLING] [Hook/Script] LL-S200-1 – Erster**\n"
+        "  Was: a\n"
+        f"- **[MITTEL] [QUALITÄT] [{kontext}] LL-S200-2 – Zweiter**\n"
+        "  Was: b\n",
+        encoding="utf-8",
+    )
+    return str(datei)
+
+
+def test_parse_file_liest_finding_mit_kontext_csharp_code(tmp_path):
+    # When
+    sessions = rr.parse_file(_datei_mit_finding(tmp_path, "C#-Code"))
+    # Then
+    assert [(f.kontext, f.titel) for f in sessions[0].findings] == [
+        ("Hook/Script", "LL-S200-1 – Erster"),
+        ("C#-Code", "LL-S200-2 – Zweiter"),
+    ]
+
+
+def test_finding_re_entfernt_leerraum_um_den_kontext():
+    line = "- **[MITTEL] [QUALITÄT] [ C#-Code ] Titel**\n"
+    m = rr.FINDING_RE.match(line)
+    assert m is not None
+    assert (m.group("kontext"), m.group("titel")) == ("C#-Code", "Titel")
+
+
+def test_kontext_in_unerwarteter_schreibweise_erreicht_die_tag_pruefung(tmp_path):
+    # liest die echte Tag-Liste aus process.md – bricht, falls `Hook Script` dort je erlaubt wird
+    # Given
+    sessions = rr.parse_file(_datei_mit_finding(tmp_path, "Hook Script"))
+    # When
+    treffer = rr.unbekannte_tags(sessions, [])
+    # Then
+    assert [tag for _, tag in treffer] == ["Hook Script"]
+
+
+def _bestandsdateien() -> list[Path]:
+    kaizen = Path(REPO_ROOT) / "docs" / "kaizen"
+    return [kaizen / "lessons_learned.md", *sorted((kaizen / "archive").glob("session_*.md"))]
+
+
+@pytest.mark.parametrize("datei", _bestandsdateien(), ids=lambda p: p.name)
+def test_beide_parser_lesen_jeden_eintrag_des_echten_bestands(datei):
+    """Gegen den echten Bestand, nicht gegen eine Fixture: Ein Eintrag, an dem ein Muster
+    scheitert, fällt sonst still aus Score und Bericht (S155: `C#-Code`, 11 statt 12)."""
+    # Given
+    erwartet = sum(1 for z in datei.read_text(encoding="utf-8").splitlines()
+                   if z.startswith("- **["))
+    # When
+    im_bericht = sum(len(s.findings) for s in rr.parse_file(str(datei)))
+    im_score = len(js.parse(str(datei))[1])
+    # Then
+    assert (im_bericht, im_score) == (erwartet, erwartet)
 
 
 # --- load_cm: Fließtext-Format (OBS-S085-14) ---------------------------------
