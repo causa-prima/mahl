@@ -107,10 +107,11 @@ Lokale Skills und Docs gewinnen bei Konflikten mit globalen Skills – insbesond
 
 ---
 
+<a id="CLA-entscheidungsfreiheit"></a>
 ## Entscheidungsfreiheit
 
 **Technische Details** (Validierungsregeln, Error Codes, Schema-Details, UI-Details) → **selbst entscheiden & in `docs/history/adr.md` dokumentieren**
 
-**Business-Logic, Architektur-Änderungen, unklare Requirements** → **nachfragen**
+**Business-Logic, Architektur-Änderungen, unklare Requirements** → **nachfragen** – eine Architektur-Vorlage vorher gegenlesen lassen ([Gegenleser](.claude/agents/gegenleser.md#GGL-aufruf))
 
 Faustregel: Hat die Entscheidung Business-Impact? Nein → entscheide selbst. Ja → frage nach.

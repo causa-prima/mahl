@@ -432,7 +432,10 @@ Review-Runden mit frischen Agenten pro Runde. Max. 3 Runden.
    Guideline-Abschnitt und in der Werkzeug-Konfiguration. Grund: Der ADR-Scan des
    [Architektur-Checks](#IMP-adr-check) erreicht Fragen, die erst hier entstehen, nicht – dreimal
    ging eine Empfehlung an den User, die eine ADR, eine Guideline-Lockerung oder eine Lint-Regel
-   schon beantwortete.
+   schon beantwortete. Ändert ein Punkt einen Guard, die Build-/Test-Kette oder eine
+   Querschnittsregel, liest vor der Vorlage der Agent `gegenleser` gegen
+   ([Für den Aufrufer](../../agents/gegenleser.md#GGL-aufruf)); die übrige Triage bewusst nicht
+   ([Begründung](../../agents/gegenleser.md#GGL-nicht)).
    Die Grundlagen der Vorlage tragen „(geprüft: <Quelle>)" oder „(ungeprüft)" wie in der
    [Belegpflicht](#IMP-beleg-pflicht) – eine Kausalaussage („X kam nur wegen Y durch") gilt erst als
    geprüft, wenn gemessen ist, dass der Fall ohne Y anders verlaufen wäre.

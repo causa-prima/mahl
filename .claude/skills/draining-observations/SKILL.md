@@ -57,7 +57,9 @@ zusammengehörige, dann die nächsten) und nur **wenige auf einmal** – schon w
 sind für den User kognitiv anstrengend (Kontext-Switch), erst recht wenn über sie in mehreren Runden
 diskutiert wird. **Kein Item nur per ID vorlegen** – Kurztitel und ein paar erklärende Sätze gehören
 dazu ([`principles.md`, Kommunikation](../../../docs/kaizen/principles.md#KPI-kommunikation)); den
-Volltext hast du, der User hätte ihn zu suchen. Für jedes Item:
+Volltext hast du, der User hätte ihn zu suchen. **Jeden Block vor der Vorlage gegenlesen lassen**
+(Vorentscheidungen samt Kandidaten) – Agent `gegenleser`, wie oft und wie:
+[Für den Aufrufer](../../agents/gegenleser.md#GGL-aufruf). Für jedes Item:
 
 0. **Tracker-Check – Prozess oder Produkt?** In einem Satz vorab. Betrifft der Eintrag das **Produkt**
    (Code samt Build-/Test-Kette), endet die Behandlung hier: Er **zieht um** – nach `tech-debt.md`,

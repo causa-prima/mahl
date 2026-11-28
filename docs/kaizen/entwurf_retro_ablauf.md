@@ -169,7 +169,9 @@ Eine Vorlage, gegliedert wie die Reihenfolge oben. Je Vorschlag: **Problem, Waru
 Vorschlag, Alternativen (verworfen und warum)** und die **Abwägung** (Gewicht, erwartete
 Wirksamkeit, Kosten). Guard- und Gate-Vorschläge zusätzlich mit Prüfstelle und nachverfolgtem Weg
 des zu fangenden Falls, belegt. Jede Sachaussage mit „(geprüft: <Quelle>)" oder „(ungeprüft)". Keine
-Tracker-ID ohne Kurztitel. Umgesetzt wird nur Freigegebenes.
+Tracker-ID ohne Kurztitel. Vor der Vorlage liest der Agent `gegenleser` sie gegen
+([Für den Aufrufer](../../.claude/agents/gegenleser.md#GGL-aufruf)).
+Umgesetzt wird nur Freigegebenes.
 
 <a id="ERA-abschluss"></a>
 ## Umsetzen, archivieren, Abweichungen festhalten

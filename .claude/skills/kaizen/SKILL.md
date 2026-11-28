@@ -255,6 +255,9 @@ Folge gab der User in einer Retro einen Guard frei, dessen Prüfstelle der gemei
 erreicht hätte – einmal bei einer Prüfung gegen einen Freigabe-Anker, den ein Review-Fix gar
 nicht durchläuft.
 
+**Vor der Vorlage gegenlesen lassen** – Agent `gegenleser`; wie oft, Aufruf und Umgang mit den
+Befunden: [Für den Aufrufer](../../agents/gegenleser.md#GGL-aufruf).
+
 ```
 ## Neue/aktualisierte Maßnahmen (aus dem Retro-Report)
 | Problem | Warum jetzt | Wohin | Vorschlag | Alternativen (verworfen) |
