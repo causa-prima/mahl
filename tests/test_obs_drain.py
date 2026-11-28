@@ -214,6 +214,34 @@ def test_trigger_silent_with_few_old_entries():
     assert od.triggers(entries, cur=100) is False
 
 
+def test_trigger_fires_exactly_at_value_threshold():
+    entries = parse(make("OBS-S090-1", impact="KRITISCH", freq="gelegentlich"))  # 9 = Schwelle
+    assert od.triggers(entries, cur=95) is True
+
+
+def test_trigger_fires_exactly_at_age_count_threshold():
+    entries = parse(*[make(f"OBS-S08{i}-1", impact="GERING") for i in range(0, 4)])  # 4 = Schwelle
+    assert od.triggers(entries, cur=100) is True
+
+
+def test_trigger_age_counts_only_beyond_alt_ab():
+    # Alter genau ALT_AB (100 − 85 = 15) zählt noch nicht als alt.
+    entries = parse(*[make(f"OBS-S085-{i}", impact="GERING") for i in range(1, 5)])
+    assert od.triggers(entries, cur=100) is False
+
+
+def test_trigger_fires_on_due_wiedervorlage():
+    # Die Wiedervorlage ist zugesagt: Am Termin muss sie vorgelegt werden. Hinge sie an den
+    # beiden anderen Auslösern, käme sie nur, wenn der Drain ohnehin dran ist.
+    entries = parse(make("OBS-S085-3", status="IN BEOBACHTUNG bis S096", impact="GERING"))
+    assert od.triggers(entries, cur=96) is True
+
+
+def test_trigger_silent_on_wiedervorlage_not_yet_due():
+    entries = parse(make("OBS-S085-3", status="IN BEOBACHTUNG bis S099", impact="GERING"))
+    assert od.triggers(entries, cur=96) is False
+
+
 def test_colocation_same_file():
     entries = parse(
         make("OBS-S090-1", files="`docs/x.md`"),

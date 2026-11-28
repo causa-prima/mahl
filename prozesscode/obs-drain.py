@@ -133,16 +133,17 @@ def compute(entries, cur=None):
 
 
 def triggers(entries, cur) -> bool:
-    """Beansprucht der Drain diese Session? Zwei Lanes, zwei Auslöser (ODER-verknüpft).
+    """Beansprucht der Drain diese Session? Drei Lanes, drei Auslöser (ODER-verknüpft).
 
     Der Alters-Auslöser ist kein Beiwerk: Ohne ihn hinge die Alters-Lane am Wert-Trigger und
     käme genau dann nie zum Zug, wenn sie am nötigsten ist – wenn nur noch Bagatellen übrig sind.
+    Dasselbe gilt für die Wiedervorlage: Sie ist zum Termin zugesagt, also löst sie selbst aus.
     Kalibrierung und Herleitung: process.md, „Lanes und Trigger".
     """
     drainable = [e for e in entries if e["status"].upper().startswith("NEU")]
     top = sum(unit_score(u) for u in wert_einheiten(drainable)[:TOP_N])
     alt = sum(1 for e in drainable if _alter(cur, e) > ALT_AB)
-    return top >= TRIGGER_WERT or alt >= TRIGGER_ALT
+    return top >= TRIGGER_WERT or alt >= TRIGGER_ALT or bool(due_parked(entries, cur))
 
 
 def due_parked(entries, cur):

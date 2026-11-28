@@ -109,9 +109,10 @@ Beim Aufgreifen ist die Zusammengehörigkeit am Volltext zu prüfen und ein nich
 - **Wiedervorlage-Lane:** fällige geparkte Items (s. „Drei Ausgänge"), garantiert und außerhalb des Budgets.
 *(Offene Fragen hingen bis S116 als vierte Lane hier mit dran; seit S117 sind sie ein eigenes Modul der Session-Agenda – s. unten.)*
 
-**Trigger – wann beansprucht der Drain die Session?** Zwei Lanes, zwei Auslöser, ODER-verknüpft (`obs-drain.triggers()`):
+**Trigger – wann beansprucht der Drain die Session?** Drei Lanes, drei Auslöser, ODER-verknüpft (`obs-drain.triggers()`):
 1. **Wert:** Summe der **Top-5**-Einheiten ≥ **9**. Die Kappung bei 5 ist die gemessene Kapazität einer Drain-Session (S109…S121: 7/5/5/5/3/1/3): Was mehr wert ist, als eine Session abarbeiten kann, darf nicht mittriggern – sonst löst eine lange Liste Bagatellen dieselbe Summe aus wie ein schwerer Befund. Die **9** = `KRITISCH × gelegentlich`, der kleinste Einzelbefund, der eine Session allein rechtfertigt. Gedeckelt ist nur die Trigger-*Frage*, nicht der Satz.
 2. **Alter:** ≥ **4** Einträge über `ALT_AB`. Ohne eigenen Auslöser hinge die Alters-Lane am Wert-Trigger und käme genau dann nie zum Zug, wenn sie am nötigsten ist – wenn nur noch Bagatellen übrig sind.
+3. **Wiedervorlage:** mindestens eine fällige Wiedervorlage. Sie ist zum Termin zugesagt; hinge sie an den beiden anderen Auslösern, erschiene sie nur, wenn der Drain ohnehin dran ist, und sonst bloß in der nachrangigen Kurzzeile der Agenda.
 
 **Warum nicht die Backlog-Größe** (bis S121: `B ≥ 13`): Sie misst Menge statt Wert, und sie ist selbsterhaltend – jede Drain-Session erzeugt neue Einträge und hält B damit über der Schwelle. Zwischen S112 und S121 kam so zehn Sessions lang keine Feature-Arbeit mehr dran.
 
