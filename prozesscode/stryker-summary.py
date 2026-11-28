@@ -32,24 +32,25 @@ from ._stryker_report import (
 
 MAX_REPORT_AGE_MINUTES = 5
 
+KEIN_VERZEICHNIS = "Kein {base_dir}-Verzeichnis gefunden."
+KEIN_REPORT = "Kein Report gefunden."
+VERALTET = ("⚠️  Neuester Report ist {alter:.0f} Minuten alt – kein aktueller Stryker-Lauf?\n"
+            "   Report: {report}")
+
 
 def find_latest_report(base_dir: str = "StrykerOutput/Backend") -> Path:
     output_dir = Path(__file__).parent.parent / base_dir
     if not output_dir.exists():
-        print(f"Kein {base_dir}-Verzeichnis gefunden.", file=sys.stderr)
+        print(KEIN_VERZEICHNIS.format(base_dir=base_dir), file=sys.stderr)
         sys.exit(1)
     reports = sorted(output_dir.glob("*/reports/mutation-report.json"), reverse=True)
     if not reports:
-        print("Kein Report gefunden.", file=sys.stderr)
+        print(KEIN_REPORT, file=sys.stderr)
         sys.exit(1)
     latest = reports[0]
     age_minutes = (time.time() - os.path.getmtime(latest)) / 60
     if age_minutes > MAX_REPORT_AGE_MINUTES:
-        print(
-            f"⚠️  Neuester Report ist {age_minutes:.0f} Minuten alt – kein aktueller Stryker-Lauf?\n"
-            f"   Report: {latest}",
-            file=sys.stderr,
-        )
+        print(VERALTET.format(alter=age_minutes, report=latest), file=sys.stderr)
         sys.exit(1)
     return latest
 

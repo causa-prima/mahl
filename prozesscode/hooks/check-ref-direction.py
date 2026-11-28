@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """PreToolUse-Poka-Yoke (blockierend): Referenz-Richtung volatil → stabil (OBS-S095-3).
 
+Schutzziel: Ein stabiles Dokument verweist nicht auf eine volatile ID, die beim Erledigen oder
+Archivieren verschwindet. Eine selbst volatile Datei kommt in die Ausnahmeliste, statt den Hook
+zu umgehen.
+
 Setzt das principles.md-Prinzip „Referenzen laufen von volatil → stabil, nie umgekehrt"
 syntaktisch durch: Eine **stabile** Datei darf kein **volatiles** ID-Schema
 (`OBS-`/`OQ-`/`LL-`/`TD-S…`) referenzieren – solche IDs verschwinden beim Erledigen/Archivieren
@@ -37,9 +41,6 @@ _EXEMPT_FILES = frozenset({
     "docs/tech-debt.md",
     "docs/open-questions.md",
     "docs/AGENT_MEMORY.md",
-    # Temporär (S155): Arbeitsmaterial der ersten Retro nach dem neuen Kaizen-Modell, mit der
-    # Retro verbraucht und gelöscht – dann fällt auch dieser Eintrag weg.
-    "docs/kaizen/handliste_erste_retro.md",
 })
 _EXEMPT_PREFIXES = ("docs/kaizen/archive/", ".claude/skills/kaizen/")
 

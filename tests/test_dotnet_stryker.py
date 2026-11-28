@@ -16,6 +16,9 @@ import pytest
 from conftest import cli_aufruf
 
 ds = import_module("prozesscode.dotnet-stryker")
+grenzen = import_module("prozesscode._stryker_grenzen")
+_STRYKER = ["dotnet", "stryker", "--concurrency", str(grenzen.PARALLELITAET_BACKEND)]
+_STRYKER_TEXT = " ".join(_STRYKER)
 
 _STRYKER_AUSGABE = (Path(__file__).parent / "fixtures" / "dotnet_stryker_out.txt").read_bytes()
 # Schlusszeile eines Laufs unter der Break-Schwelle, wörtlich aus einer echten Wrapper-Ausgabe.
@@ -42,7 +45,7 @@ class StrykerAttrappe:
 
     def __call__(self, argumente, **kw):
         self.aufrufe.append((list(argumente), kw))
-        if argumente[:2] != ["dotnet", "stryker"]:
+        if "stryker" not in argumente:
             return subprocess.CompletedProcess(argumente, self.summary_exit)
         os.write(kw["stdout"].fileno(), self.ausgabe)
         if self.legt_report_an:
@@ -69,7 +72,7 @@ def stryker(tmp_path, monkeypatch) -> StrykerAttrappe:
     return attrappe
 
 
-def _kopf(stryker: StrykerAttrappe, befehl: str = "dotnet stryker") -> str:
+def _kopf(stryker: StrykerAttrappe, befehl: str = _STRYKER_TEXT) -> str:
     tmp_datei = stryker.wurzel / ".claude" / "tmp" / "stryker_out.txt"
     return f"Starte: {befehl}\nLive-Output (Fortschritt während des Laufs) → {tmp_datei}\n"
 
@@ -99,7 +102,7 @@ def test_stryker_laeuft_im_repo_root_und_schreibt_stdout_und_stderr_in_die_live_
     cli_aufruf(monkeypatch, ds)
 
     argumente, kw = stryker.aufrufe[0]
-    assert argumente == ["dotnet", "stryker"]
+    assert argumente == [*grenzen.SPEICHERGRENZE, *_STRYKER]
     assert kw["cwd"] == str(stryker.wurzel)
     assert kw["stderr"] is subprocess.STDOUT
     live = stryker.wurzel / ".claude" / "tmp" / "stryker_out.txt"
@@ -217,7 +220,8 @@ def test_mutate_wird_gegen_server_geprueft_und_weitergereicht(stryker, monkeypat
 
     cli_aufruf(monkeypatch, ds, "--mutate", "Domain/Foo.cs")
 
-    assert stryker.aufrufe[0][0] == ["dotnet", "stryker", "--mutate", "Domain/Foo.cs"]
+    assert stryker.aufrufe[0][0] == [*grenzen.SPEICHERGRENZE, *_STRYKER,
+                                     "--mutate", "Domain/Foo.cs"]
 
 
 def test_repo_root_relatives_mutate_bricht_vor_dem_lauf_mit_vorschlag_ab(

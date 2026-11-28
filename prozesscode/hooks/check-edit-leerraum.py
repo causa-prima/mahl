@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """PreToolUse-Check (über dispatch-edit-write): Edit, dessen `new_string` auf Leerraum endet.
 
+Schutzziel: Ein Edit verklebt nicht still zwei Tokens, weil Claude Code Leerraum am Ende von
+`new_string` verwirft.
+
 Warum (LL-S154-4): Claude Code schreibt Leerzeichen und Tabs am Zeilenende von `new_string` nicht
 in die Datei; `old_string` vergleicht dagegen exakt (gemessen 2.1.332 und in S155, auch mit Tab).
 Am Ende von `new_string` stößt der Text dann an das Folgende: Aus `"ShoppingListItems" (` wurde

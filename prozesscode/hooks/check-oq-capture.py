@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """PreToolUse-Poka-Yoke (blockierend): ein `**Fällig:**` bei offenen Fragen muss auswertbar sein.
 
+Schutzziel: Keine offene Frage bleibt ungestellt, weil ihre Fälligkeit nicht auswertbar ist.
+
 Seit S119 (Beschluss E4 aus S118) liest `open_questions.py` das Feld nach derselben
 Anker-Grammatik wie Tech-Debt (`prozesscode/td_anchors.py`). Ohne Schreibzeit-Prüfung
 fiele ein Vertipper (`Phase-V1` statt `Phase:V1`) erst beim nächsten Session-Start auf – und

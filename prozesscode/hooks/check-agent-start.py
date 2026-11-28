@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Auditoren starten ohne `name` – sonst verliert der Bash-Hook ihre Nur-Lese-Sperre.
 
+Schutzziel: Die Nur-Lese-Sperre der Auditoren fällt nicht durch eine Startform weg, die der
+Bash-Hook nicht erkennt. Abgefangen wird das Versehen beim Start, keine Umgehung mit Absicht.
+
 Der Bash-Hook erkennt Auditoren am Feld `agent_type` seiner Eingabe (AUDITOREN in
 `check-bash-permission.py`). Bei einem Agenten, der mit `name` gestartet wurde, steht dort aber
 der Name statt des Typs – live gemessen: ein `code-quality-auditor` namens `cq-probe`

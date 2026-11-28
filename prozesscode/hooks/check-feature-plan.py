@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """PreToolUse-Poka-Yoke (blockierend): Bauplan der Feature-Dateien (ADR-S131-1).
 
+Schutzziel: Kein Lauf wird still nie fällig, weil der Bauplan der Feature-Dateien nach einem Edit
+nicht mehr auflösbar ist.
+
 Prüft bei jedem Edit an `**/*.feature`, dass der Lauf-Bauplan auflösbar bleibt:
 - jeder Lauf trägt eine Phase (Datei-Direktive `# @phase:` oder `· Phase:<P>` am Run-Tag),
 - jede `braucht:`-Kante zeigt auf einen existierenden Lauf,

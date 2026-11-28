@@ -9,7 +9,8 @@ Abweichungen und Lücken dieses Entwurfs festgehalten, dann geht er in den Skill
 
 **Handliste statt Code:** `retro_report.py` und `jenga_score.py` kennen die neuen Merkmale noch
 nicht. Die Einstufung der Datenbasis und des Quer-Blick-Fensters steht deshalb von Hand in der
-[Handliste](handliste_erste_retro.md) (Art, Stufe, `seit`, Gefunden durch, Ursache, Beleg,
+Handliste, seit der ersten Retro archiviert als `docs/kaizen/archive/einstufung_s133_bis_s155.md`
+(Art, Stufe, `seit`, Gefunden durch, Ursache, Beleg,
 Behandlung). Werkzeuge, die unverändert gelten, werden genutzt (`guard-stats`, `coverage-run`,
 `cm list|get`, `git`). Einträge **ab S155** stehen noch nicht in der Handliste: Sie werden zuerst
 nach der [Rubrik](#ERA-rubrik) eingestuft (Ursache am Session-Log, Behandlung wie unten) und
@@ -58,16 +59,15 @@ wieder passierte; diese hier, ob überhaupt gehandelt wurde):
   IM KONTEXT, NICHT ANGEWENDET kein weiterer Text zur selben Regel)?
 
 Ergebnis: Liste der Lücken (fehlend, nicht auffindbar, nicht eingedämmt, unpassend zur Ursache).
-Für die erste Retro steht der Stand je Defekt in der Handliste, Abschnitt
-[Behandlung](handliste_erste_retro.md#HER-behandlung) – dort prüfen, nicht neu erheben.
+Für die erste Retro steht der Stand je Defekt in der Handliste, Abschnitt „Behandlung" – dort
+prüfen, nicht neu erheben.
 
 <a id="ERA-wirksamkeit"></a>
 ## Wirksamkeit der Maßnahmen
 
 1. **Rückfälle vermerken**, die noch an keiner Maßnahme stehen. Rückfall ist jedes Eintreten der
    Situation, die eine Maßnahme verhindern soll – gleich ob mit Schaden und ob als LL oder OBS
-   erfasst. Offene Vermerke der ersten Retro: Handliste, Abschnitt
-   [Rückfälle](handliste_erste_retro.md#HER-rueckfaelle).
+   erfasst. Offene Vermerke der ersten Retro: Handliste, Abschnitt „Rückfälle".
 2. **Je Rückfall eine Reaktion nennen:** verschärfen (andere Form, nach der Abwägung aus
    [Wahl der Maßnahme](konzept_kaizen_neu.md#KKZ-massnahme)) oder begründet beibehalten. Ein
    Vermerk ohne Reaktion genügt nicht. Fällt eine Maßnahme nach einem Formwechsel wieder zurück,
@@ -82,7 +82,7 @@ Für die erste Retro steht der Stand je Defekt in der Handliste, Abschnitt
 ## Quer-Blick
 
 Fenster: die Defekte der Datenbasis **und** der drei vorigen Datenbasen (Handliste, Abschnitt
-[Fenster](handliste_erste_retro.md#HER-fenster)). Gesucht wird, was der Einzelfall nicht zeigt:
+„Fenster"). Gesucht wird, was der Einzelfall nicht zeigt:
 
 - **Nach Ursache gruppieren**, dann innerhalb jeder Gruppe nach Tätigkeit (Triage-Vorlage, Auftrag an
   Subagenten, Test-Review, Guard-Änderung, Erklärung an den User …). Eine Klasse ist eine Gruppe
@@ -96,8 +96,7 @@ Jede Klasse, die zu einem Vorschlag wird, geht durch die Schritte der Abwägung 
 [Wahl der Maßnahme](konzept_kaizen_neu.md#KKZ-massnahme), in deren Reihenfolge: braucht es eine
 Maßnahme (Gewicht, Wiederkehr)? Welche Form (Wirksamkeit, Kosten, Einschränkung durch die Ursache)?
 Bei einer Anweisung: wie allgemein, und lässt sich eine bestehende Regel erweitern? Bereits beim Erfassen
-erkannte Klassen der ersten Retro: Handliste, Abschnitt
-[Klassen](handliste_erste_retro.md#HER-klassen).
+erkannte Klassen der ersten Retro: Handliste, Abschnitt „Beim Erfassen erkannte Klassen".
 
 <a id="ERA-nicht-defekte"></a>
 ## Nicht-Defekte der Datenbasis (nur erste Retro)
@@ -140,9 +139,8 @@ Methode: [Messung der Einstufung](konzept_kaizen_neu.md#KKZ-messung). Konkret:
 - **`seit ?`** zählen; jedes braucht eine Begründung.
 - Modellversion der Bewerter und des Erfassers festhalten.
 
-Für die erste Retro ist die Stichprobe in S155 schon gemessen (Handliste, Abschnitt
-[Messung](handliste_erste_retro.md#HER-messung)); hier genügt es, die Einträge ab S155 blind
-nachzubewerten.
+Für die erste Retro ist die Stichprobe in S155 schon gemessen (Handliste, Abschnitt „Messung der
+Einstufung in S155"); hier genügt es, die Einträge ab S155 blind nachzubewerten.
 
 <a id="ERA-aufraeumen"></a>
 ## Regelbestand aufräumen
@@ -162,7 +160,7 @@ nachzubewerten.
    Einzelfälle wiederholen, zu einer größeren Regel machen, deren Lücken bewusst akzeptiert werden.
 3. **Regeln ohne nachgewiesene Wirkung prüfen:** Gibt es Belege, dass die Regel einen Fehler
    verhindert hat, oder fiel sie trotz Kontext zurück? Kandidaten der ersten Retro: Handliste,
-   Abschnitt [Aufräumen](handliste_erste_retro.md#HER-aufraeumen).
+   Abschnitt „Kandidaten zum Aufräumen".
 
 <a id="ERA-vorlage"></a>
 ## Vorlage und Freigabe
@@ -242,3 +240,47 @@ Einträge, n_c = Anzahl des Werts c):
 Beispiel S155 (Art, 36 Einträge × 3 Bewerter, n = 108; DEFEKT 84, UMWEG 16, ABWEICHUNG 8; ein
 Eintrag mit UMWEG/ABWEICHUNG/ABWEICHUNG → 4 geordnete Paare / 2 = 2): D_o = 2/108,
 D_e = 4288/11556, α ≈ 0,95.
+
+---
+
+<a id="ERA-erfahrungen"></a>
+## Erfahrungen der ersten Retro (S156)
+
+Input für die Überführung in den Skill. Orchestrator und Bewerter: `claude-opus-5-5`.
+
+- **Die Liste offener Rückfälle war unvollständig.** Die Handliste nannte vier; die CM-Bezug-Felder
+  der Periode nannten sechs weitere, die an keiner Maßnahme standen (geprüft: grep je LL-ID in
+  `countermeasures.md`, 0 Treffer bei allen 16 Einträgen) – darunter einer, dessen Text den
+  Vermerk behauptete. Für den Skill: Der Schritt Wirksamkeit beginnt mechanisch mit „jede ID der
+  Datenbasis gegen `countermeasures.md`", nicht mit einer vorab erstellten Liste.
+- **Die inhaltliche Behandlungsprüfung fand eine widerlegte Begründung.** „Übertrag auf Stryker:
+  begründet keine (keine Abstürze)" stand gegen eine vorhandene OBS mit zwei Abbrüchen wegen
+  Speicherknappheit. Für den Skill: Ein „begründet keine" wird gegen OBS und LL zum selben
+  Werkzeug oder Mechanismus gehalten.
+- **Die Ursache am Log zu prüfen lohnt auch bei „Lücke".** Ein als Lücke erfasster Eintrag aus S155
+  hatte die zuständige Regel nachweislich geladen (Guideline-Abschnitt nach dem letzten Compact).
+- **„Nicht-Defekte" als eigener Abschnitt der Vorlage war zu viel.** Der User konnte damit nichts
+  anfangen; es waren nur Ablage-Entscheidungen ohne Wahl. In der Vorlage genügt eine Zeile (neu
+  erfasste oder ergänzte OBS); der Schritt entfällt nach der ersten Retro ohnehin.
+- **Die Handliste wurde archiviert statt gelöscht.** Ihre Einstufung von 57 Einträgen ist Eingang
+  für die Überführungsstufe „Archiv-Einträge alt → neu" und für das Quer-Blick-Fenster der nächsten
+  Retros; ersatzlos gelöscht wäre sie neu zu erheben (rund zehn Aufrufe je Ursache). Verschoben nach
+  `docs/kaizen/archive/einstufung_s133_bis_s155.md`; die Hook-Ausnahme entfällt trotzdem, das
+  Archiv ist ausgenommen. Anker-Links ins Archiv trägt der Anker-Index nicht (Archiv bewusst nicht
+  indexiert) – Verweise darauf stehen im Klartext.
+- **Gegenproben am Prozess-Code verunreinigen `guard-stats`.** S156: sechs Auslösungen der
+  C#-Teilchecks stammen aus der Live-Gegenprobe der fünf nie gefeuerten Checks (alle sprangen an;
+  je eine bei constructors, immutability, primitives, rop, throw_check und eine bei
+  immutability_strict, geprüft: `guard-stats`).
+  Für den Skill: in der nächsten Retro wie die S155-Proben von `check-belege` abziehen.
+- **Die Blindrunde über vier Einträge trägt kein Alpha** (α ≈ 0,45 bei n = 12, eine Uneinigkeit
+  genügt). Bei kleinem n nur die Einzelfälle lesen; über die strittige Einstufung entschied die
+  Vorlage.
+- **Eine Behauptung des alten Skills ist am Code nicht belegt.** „Ohne Nachtrag zählt
+  `retro_report.py` den Rückfall nicht" (Skill `kaizen`, CM-Review): `load_cm` liest von einer
+  Maßnahme nur Kopf, Metadaten und Problem, nach Fall-IDs im Text sucht es nicht (geprüft:
+  `retro_report.py`, `load_cm` und Regexe). Den Nachtrag braucht die Rückfallprüfung der Retro,
+  nicht das Werkzeug – bei der Überführung so formulieren.
+- **Eine Maßnahme mit Pilot statt direktem Einbau.** Für den Gegenleser-Subagenten (nächste Stufe
+  einer Maßnahme) fehlte im Entwurf die Form „erst an Fällen mit bekannter Antwort messen, dann
+  einbauen"; sie entstand in der Vorlage im Gespräch mit dem User.

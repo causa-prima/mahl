@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """PreToolUse-Poka-Yoke (blockierend): jeder TD-Eintrag schuldet eine Fälligkeit.
 
+Schutzziel: Keine technische Schuld liegt ohne Termin, der sie wieder vorlegt.
+
 Ein Eintrag in `docs/tech-debt.md` muss `**Fällig:**`, `**Problem:**` und `**Behebung:**`
 tragen. Die frühere Vorlage kannte statt der ersten beiden ein kombiniertes
 `**Behebung/Trigger:** <geplante Behebung ODER auslösende Bedingung>` – das „oder" ließ

@@ -2,6 +2,9 @@
 """PreToolUse-Poka-Yoke (blockierend): kein toter Abschnitts-Verweis, kein gelöschter Anker
 mit verbliebenen Verweisen.
 
+Schutzziel: Kein Verweis zwischen Projektdokumenten zeigt ins Leere – weder ein neuer Verweis
+ohne Ziel noch einer, dessen Anker beim Umbau verschwindet.
+
 Warum (OBS-S112-7): Verweise zwischen Projektdokumenten standen als Prosa – „§2",
 „Sektion Security", „Schritt 4". Kein Werkzeug konnte prüfen, ob das Ziel existiert, und weil
 sie auf Nummern zeigten, mussten die Nummern stabil bleiben (daher Einschübe wie `4b`/`4c`).

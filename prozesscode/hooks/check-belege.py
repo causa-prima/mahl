@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """PreToolUse-Hook für Agent und SendMessage: „(geprüft: …)" gegen den Session-Verlauf prüfen.
 
+Schutzziel: Ein Subagent bekommt kein „geprüft", hinter dem im Verlauf keine Lektüre steht. Das
+fängt das gewohnheitsmäßig angehängte Kennzeichen, nicht jede ungeprüfte Aussage.
+
 Warum (LL-S153-1): Die Belegpflicht für Nachrichten an Subagenten (Skill implementing-scenario,
 Anker IMP-beleg-pflicht) wurde befolgt, das Kennzeichen war aber falsch – „(geprüft: Datei
 gelesen)", gelesen waren nur das Testinventar und ein Diff-Ausschnitt. Eine Anweisung mehr hätte

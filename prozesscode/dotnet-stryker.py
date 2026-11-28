@@ -22,6 +22,7 @@ from pathlib import Path
 
 from ._cli import Parser
 from ._run_lock import RunLock
+from ._stryker_grenzen import PARALLELITAET_BACKEND, begrenzt, mit_parallelitaet
 from ._stryker_target import resolve_mutate
 from ._wrapper_output import error_lines
 
@@ -72,7 +73,7 @@ def main() -> None:
                              "mit Status, StatusReason, Zeile, Spalte")
     args = parser.parse_args()
 
-    stryker_args = ["dotnet", "stryker"]
+    stryker_args = mit_parallelitaet(["dotnet", "stryker"], PARALLELITAET_BACKEND)
     if args.mutate:
         for pattern in resolve_mutate(",".join(args.mutate), _PROJECT_DIR, _REPO_ROOT):
             stryker_args += ["--mutate", pattern]
@@ -88,7 +89,8 @@ def main() -> None:
     before = _snapshot_run_dirs()
     # Binär: Stryker schreibt über den Dateideskriptor, eine Textkodierung griffe hier nie.
     with RunLock(_TMP_FILE), open(_TMP_FILE, "wb") as out:
-        result = subprocess.run(stryker_args, cwd=str(_REPO_ROOT), stdout=out, stderr=subprocess.STDOUT)
+        result = subprocess.run(begrenzt(stryker_args), cwd=str(_REPO_ROOT), stdout=out,
+                                stderr=subprocess.STDOUT)
 
     # Rohoutput nur zeigen, wenn er zur Analyse gebraucht wird: bei Erfolg trägt er nichts bei,
     # was die Auswertung unten nicht besser sagt. Datei bewusst NICHT löschen – sie ist der

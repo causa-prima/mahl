@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """PreToolUse-Pflichtfeld (blockierend): Ein neuer Komponenten-/Integrationstest nennt seine Spec.
 
+Schutzziel: Kein neuer Test entsteht ohne die Spec, die ihn fordert – vor allem nicht über den
+Review-Fix-Pfad, an der Test-Freigabe vorbei. Ob die Spec den Fall inhaltlich deckt, bleibt ein
+Urteil des Test-Reviews.
+
 Warum (CM-S070-1, Review-Fix-Pfad): In einem Review-Fix entstanden Tests für Verhalten, das
 kein Szenario-Beispiel nannte – einer davon eine Verhaltensänderung. Die Regel
 „Szenario vor dem Fix" stand im Skill und wurde übergangen. Der Test-Freigabe-Audit sieht so

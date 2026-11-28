@@ -19,6 +19,11 @@
     "getoetet": 325,
     "messung": "mutmut 3.8.1, Wertung 3"
   },
+  "prozesscode._stryker_grenzen": {
+    "beurteilbar": 3,
+    "getoetet": 3,
+    "messung": "mutmut 3.8.1, Wertung 3"
+  },
   "prozesscode._stryker_report": {
     "beurteilbar": 235,
     "getoetet": 234,
@@ -85,8 +90,8 @@
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.dotnet-stryker": {
-    "beurteilbar": 163,
-    "getoetet": 137,
+    "beurteilbar": 168,
+    "getoetet": 142,
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.dotnet-test": {
@@ -410,13 +415,13 @@
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.stryker-frontend": {
-    "beurteilbar": 186,
-    "getoetet": 164,
+    "beurteilbar": 191,
+    "getoetet": 169,
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.stryker-summary": {
-    "beurteilbar": 246,
-    "getoetet": 45,
+    "beurteilbar": 248,
+    "getoetet": 90,
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.td": {

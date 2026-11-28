@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""PostToolUse-Dispatcher (nicht-blockierend): Heuristische Hinweise und Test-Pattern-Checks."""
+"""PostToolUse-Dispatcher (nicht-blockierend): Heuristische Hinweise und Test-Pattern-Checks.
+
+Schutzziel: Befunde, die ein Urteil brauchen (Lint, Test-Muster, rote Werkzeug-Suite), erscheinen
+gleich nach dem Edit statt erst im Gate. Ein Hinweis, keine Sperre.
+"""
 import sys
 
 from .checks.common import parse_input

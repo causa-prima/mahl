@@ -208,11 +208,17 @@ def stryker_lauf(tmp_path, monkeypatch):
     aufrufe = []
 
     def fake_run(argumente, **_kw):
-        aufrufe.append(list(argumente))
+        # Die Speichergruppe davor prüfen die Tests der Wrapper; hier zählt der Stryker-Aufruf.
+        aufrufe.append(list(argumente)[len(_GRENZEN.SPEICHERGRENZE):])
         return subprocess.CompletedProcess(argumente, 1)
 
     monkeypatch.setattr(subprocess, "run", fake_run)
     return aufrufe
+
+
+_GRENZEN = import_module("prozesscode._stryker_grenzen")
+_PARALLEL_FRONTEND = ["--concurrency", str(_GRENZEN.PARALLELITAET_FRONTEND)]
+_PARALLEL_BACKEND = ["--concurrency", str(_GRENZEN.PARALLELITAET_BACKEND)]
 
 
 def _stryker_modul(name, tmp_path, monkeypatch):
@@ -230,7 +236,8 @@ def test_stryker_frontend_uebergibt_mutate_als_eine_kommaliste(
     monkeypatch.setattr(modul, "_STRYKER_TMP", tmp_path / "stryker-tmp")
     monkeypatch.setattr(modul, "_STRYKER_SRC", tmp_path / "keine-reports")
     code = cli_aufruf(monkeypatch, modul, "--mutate", "src/a.ts,src/b.tsx")
-    assert stryker_lauf[0] == ["npx", "stryker", "run", "--mutate", "src/a.ts,src/b.tsx"]
+    assert stryker_lauf[0] == ["npx", "stryker", "run", *_PARALLEL_FRONTEND,
+                               "--mutate", "src/a.ts,src/b.tsx"]
     assert code == 1
     assert "keinen Report" in capsys.readouterr().err
 
@@ -243,7 +250,8 @@ def test_stryker_frontend_wiederholtes_mutate_flag_verliert_kein_muster(
     monkeypatch.setattr(modul, "_STRYKER_TMP", tmp_path / "stryker-tmp")
     monkeypatch.setattr(modul, "_STRYKER_SRC", tmp_path / "keine-reports")
     cli_aufruf(monkeypatch, modul, "--mutate", "src/a.ts", "--mutate", "src/b.tsx,src/c.ts")
-    assert stryker_lauf[0] == ["npx", "stryker", "run", "--mutate", "src/a.ts,src/b.tsx,src/c.ts"]
+    assert stryker_lauf[0] == ["npx", "stryker", "run", *_PARALLEL_FRONTEND,
+                               "--mutate", "src/a.ts,src/b.tsx,src/c.ts"]
 
 
 @pytest.mark.aufrufpfad("dotnet-stryker")
@@ -253,7 +261,7 @@ def test_dotnet_stryker_wiederholtes_mutate_flag_verliert_kein_muster(
     monkeypatch.setattr(modul, "_snapshot_run_dirs", lambda: set())
     monkeypatch.setattr(modul, "_move_new_run", lambda _vorher: None)
     cli_aufruf(monkeypatch, modul, "--mutate", "Domain/A.cs", "--mutate", "Domain/B.cs")
-    assert stryker_lauf[0] == ["dotnet", "stryker", "--mutate", "Domain/A.cs",
+    assert stryker_lauf[0] == ["dotnet", "stryker", *_PARALLEL_BACKEND, "--mutate", "Domain/A.cs",
                                "--mutate", "Domain/B.cs"]
 
 
@@ -264,7 +272,7 @@ def test_dotnet_stryker_uebergibt_mutate_je_datei_als_eigenes_flag(
     monkeypatch.setattr(modul, "_snapshot_run_dirs", lambda: set())
     monkeypatch.setattr(modul, "_move_new_run", lambda _vorher: None)
     code = cli_aufruf(monkeypatch, modul, "--mutate", "Domain/A.cs,Domain/B.cs")
-    assert stryker_lauf[0] == ["dotnet", "stryker", "--mutate", "Domain/A.cs",
+    assert stryker_lauf[0] == ["dotnet", "stryker", *_PARALLEL_BACKEND, "--mutate", "Domain/A.cs",
                                "--mutate", "Domain/B.cs"]
     assert code == 1
     assert "keinen neuen Report" in capsys.readouterr().err

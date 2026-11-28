@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """PreToolUse-Poka-Yoke: keine neue selbstvergebene Gliederungsnummer.
 
+Schutzziel: Neben dem Anker entsteht keine zweite, ungeprüfte Adresse, die beim Umsortieren still
+falsch wird.
+
 Warum (S124): Die Anker-Migration (OBS-S112-7) ersetzte „Schritt 5" flächendeckend durch Namen,
 weil die Nummer eine **zweite, ungeprüfte Adresse** neben dem Anker ist – sie wird bei
 Umsortierung still falsch. Zwei bereits tote Verweise lagen im Bestand („kaizen Schritt 5" für

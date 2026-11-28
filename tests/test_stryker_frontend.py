@@ -17,6 +17,9 @@ import pytest
 from conftest import cli_aufruf
 
 modul = import_module("prozesscode.stryker-frontend")
+grenzen = import_module("prozesscode._stryker_grenzen")
+_STRYKER = ["npx", "stryker", "run", "--concurrency", str(grenzen.PARALLELITAET_FRONTEND)]
+_STRYKER_TEXT = " ".join(_STRYKER)
 
 _ECHTE_AUSGABE = (Path(__file__).parent / "fixtures" / "stryker_frontend_lauf_gruen.txt").read_bytes()
 _ZEITSTEMPEL = "2026-11-05.09-39-27"
@@ -72,7 +75,7 @@ class _Prozesse:
 
     def __call__(self, argumente, **kw):
         self.aufrufe.append((list(argumente), kw))
-        if argumente[0] != "npx":
+        if "stryker" not in argumente:
             return subprocess.CompletedProcess(argumente, self.summary_exit)
         self.lock_im_lauf = Path(f"{self.pfade.tmp_file}.lock").exists()
         self.sandbox_im_lauf = self.pfade.sandbox.exists()
@@ -97,7 +100,7 @@ def _lauf(monkeypatch, pfade, *argumente, **prozess):
     return cli_aufruf(monkeypatch, modul, *argumente), prozesse
 
 
-def _kopf(pfade, stryker_aufruf="npx stryker run"):
+def _kopf(pfade, stryker_aufruf=_STRYKER_TEXT):
     return (f"Starte: {stryker_aufruf}\n"
             f"Live-Output (Fortschritt während des Laufs) → {pfade.tmp_file}\n")
 
@@ -117,7 +120,7 @@ def test_gruener_lauf_zeigt_nur_start_und_ablage_und_endet_mit_null(monkeypatch,
     assert ausgabe.err == ""
     assert code == 0
     stryker, summary = prozesse.aufrufe
-    assert stryker == (["npx", "stryker", "run"],
+    assert stryker == ([*grenzen.SPEICHERGRENZE, *_STRYKER],
                        {"cwd": str(umgebung.client), "stdout": stryker[1]["stdout"],
                         "stderr": subprocess.STDOUT})
     assert summary == ([sys.executable, "-m", "prozesscode.stryker-summary",
@@ -166,10 +169,10 @@ def test_vorhandener_zielordner_wird_ueberschrieben_statt_abzubrechen(monkeypatc
 def test_mutate_wird_gegen_client_geprueft_und_weitergereicht(monkeypatch, capsys, umgebung):
     prozesse = _ersetze_prozesse(monkeypatch, umgebung)
     code = cli_aufruf(monkeypatch, modul, "--mutate", "src/pages/IngredientsPage.tsx")
-    assert prozesse.aufrufe[0][0] == ["npx", "stryker", "run", "--mutate",
+    assert prozesse.aufrufe[0][0] == [*grenzen.SPEICHERGRENZE, *_STRYKER, "--mutate",
                                       "src/pages/IngredientsPage.tsx"]
     assert capsys.readouterr().out.startswith(
-        _kopf(umgebung, "npx stryker run --mutate src/pages/IngredientsPage.tsx"))
+        _kopf(umgebung, " ".join(_STRYKER) + " --mutate src/pages/IngredientsPage.tsx"))
     assert code == 0
 
 

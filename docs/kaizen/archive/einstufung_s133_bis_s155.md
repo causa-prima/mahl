@@ -1,9 +1,10 @@
-# Handliste für die erste Retro nach dem neuen Modell (S155)
+# Einstufung S133–S155 nach dem neuen Kaizen-Modell (Handliste der ersten Retro)
 
-**Status:** Arbeitsmaterial, erstellt in S155. Ersetzt für die erste Retro, was später Werkzeuge
-liefern sollen (Einstufung je Eintrag, Behandlungsstand, Fenster). Wird mit der Retro verbraucht
-und danach gelöscht; was bleiben soll, geht in Archiv, Maßnahmen oder Konzept. Ablauf:
-[Entwurf Retro-Ablauf](entwurf_retro_ablauf.md).
+**Status:** Archiv, read-only. Erstellt in S155 als Handliste für die erste Retro nach dem neuen
+Modell, in der Retro S156 um die Einträge aus S155 ergänzt und hierher verschoben statt gelöscht:
+Die Einstufung (Ursachen teils am Log belegt) ist Eingangsmaterial für die Überführungsstufe
+„Archiv-Einträge alt → neu" und für das Quer-Blick-Fenster der nächsten Retros. Behandlungs- und
+Rückfall-Stand sind der Stand vor der Retro S156; was sie entschied, steht an den Maßnahmen.
 
 **Wie die Einstufung entstand:** Art, Stufe, `seit` und Gefunden durch vom Orchestrator (Modell
 `claude-opus-5-5`), dann von je drei blinden Opus-Bewertern nachbewertet (Ergebnis unter
@@ -16,7 +17,7 @@ IMK = im Kontext, nicht angewendet; NIK = nicht im Kontext.
 ---
 
 <a id="HER-datenbasis"></a>
-## Datenbasis: S148–S154
+## Datenbasis: S148–S155
 
 17 Defekte (7 DR, 10 G), 1 Umweg, 3 Abweichungen. Der User fand 6 der 17 Defekte. Quelle der
 Einträge: `docs/kaizen/archive/session_145_to_148.md` (S148) und `docs/kaizen/lessons_learned.md`
@@ -45,12 +46,20 @@ Einträge: `docs/kaizen/archive/session_145_to_148.md` (S148) und `docs/kaizen/l
 | LL-S154-2 | Subagent legte PLANUNG und Test-Review zusammen | A | – | – | – | – |
 | LL-S154-3 | Mehrdeutiger Fix-Auftrag ließ den Subagenten die Test-Freigabe überspringen | A | – | – | – | – |
 | LL-S154-4 | Edit verwarf ein Leerzeichen am Ende von new_string | D | G | selbst | Werkzeug | gemessen S154 und S155 |
+| LL-S155-1 | Schlüsse in der Konzeptarbeit ohne Prüfung gegen den eigenen Stand an den User gegeben | D | DR S155 | User | IMK | Prinzip |
+| LL-S155-2 | Maßnahmen vorgeschlagen, ohne vorher zu fragen, ob es überhaupt eine braucht | U | – | – | – | Blind 2× U, 1× D; Retro S156: U (Defekt-Definition eng halten) |
+| LL-S155-3 | Sperre eines Hooks umgangen statt ihren Grund geprüft | D | DR S155 | User | IMK | Meldung des Hooks lag beim Block vor |
+| LL-S155-4 | Guard auf eine angenommene Form seiner Eingabe gebaut | D | G | selbst | IMK | Log 4a7c88b2: `doc get CGP-echtes-artefakt` Z. 5765 nach Compact Z. 4860, Guard-Write Z. 5848 |
+
+**Nachtrag S155 (Retro S156):** Mit S155 20 Defekte (9 DR, 11 G), davon 8 vom User gefunden;
+Blindrunde mit drei Opus-Bewertern, Art 3 von 4 einig (α ≈ 0,45 bei n = 12, zu klein für eine
+Aussage), Stufe und Gefunden durch bei den Defekten einig.
 
 <a id="HER-behandlung"></a>
 ## Behandlung der Defekte S148–S154
 
 Stand nach der Nachbehandlung in S155. Die Retro prüft jede Zeile inhaltlich
-([Behandlung geprüft](entwurf_retro_ablauf.md#ERA-behandlung)).
+(Schritt „Behandlung geprüft" des Retro-Ablaufs).
 
 | Eintrag | Folgen eingedämmt | Behandelt |
 |---|---|---|
@@ -104,7 +113,7 @@ Vorarbeit für den Quer-Blick, nicht abschließend:
 - Belegpflicht in implementing-scenario (`IMP-beleg-pflicht`): rund 1100 Zeichen in einem Punkt;
   LL-S153-1 geschah, während sie im Kontext war. Seit S155 erzwingt der Hook den prüfbaren Teil –
   der Text kann vermutlich kürzer werden.
-- Netto-Zuwachs seit der letzten Retro nach [Regelbestand aufräumen](entwurf_retro_ablauf.md#ERA-aufraeumen)
+- Netto-Zuwachs seit der letzten Retro nach dem Schritt „Regelbestand aufräumen" des Retro-Ablaufs
   erheben; die letzte Retro ist die mit dem Archiv `session_145_to_148.md`.
 
 <a id="HER-fenster"></a>
@@ -160,7 +169,7 @@ fand 14 der 28 Defekte.
   17 Defekten einig, Art in 20 von 21. Bei der Ursache schlossen die Bewerter aus dem Text auf Lücke,
   sobald keine Regel genannt war; die Log-Prüfung warf danach vier von sieben Ursachen-Schätzungen
   um (auch die des Orchestrators). Folge: Ursache wird am Log belegt, nicht blind bewertet.
-- **Blindrunde zu S133–S147** (36 Einträge, Rubrik ohne Ursache, siehe [Anhang des Entwurfs](entwurf_retro_ablauf.md#ERA-rubrik)): Art 35
+- **Blindrunde zu S133–S147** (36 Einträge, Rubrik ohne Ursache, Rubrik im Anhang des Retro-Ablaufs): Art 35
   von 36 einig (α ≈ 0,95, von Hand gerechnet), Stufe und Gefunden durch einstimmig. Gegen den
   Orchestrator eine Abweichung (LL-S143-2, übernommen).
 - **Vorbehalt:** Alle Bewerter waren Instanzen desselben Modells (`claude-opus-5-5`). Einigkeit belegt

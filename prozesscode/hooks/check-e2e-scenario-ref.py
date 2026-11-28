@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """PreToolUse-Poka-Yoke (blockierend): E2E-Szenario-Verweise (ADR-S041-7).
 
+Schutzziel: E2E-Tests und Feature-Szenarien bleiben titelgleich, damit kein Test auf ein
+Szenario verweist, das es nicht (mehr) gibt.
+
 Hält Feature-Szenario-Titel und E2E-`// Szenario:`-Kommentare titelgleich, damit next_run.py
 nie auf ein nicht existierendes Szenario zeigt. Beide Richtungen:
 - Edit an `Client/e2e/**/*.spec.ts`: jeder Testfall braucht einen `// Szenario:`-Kommentar (Präsenz),

@@ -24,6 +24,7 @@ from pathlib import Path
 
 from ._cli import Parser
 from ._run_lock import RunLock
+from ._stryker_grenzen import PARALLELITAET_FRONTEND, begrenzt, mit_parallelitaet
 from ._stryker_target import resolve_mutate
 from ._wrapper_output import error_lines
 
@@ -63,7 +64,7 @@ def main() -> None:
                         help="Alle nicht-getöteten Mutanten anzeigen (via stryker-summary.py)")
     args = parser.parse_args()
 
-    stryker_args = ["npx", "stryker", "run"]
+    stryker_args = mit_parallelitaet(["npx", "stryker", "run"], PARALLELITAET_FRONTEND)
     if args.mutate:
         # StrykerJS parst --mutate selbst als Kommaliste (createSplitter(',') in stryker-cli.js);
         # ein zweites --mutate-Flag würde das erste überschreiben → EIN Argument übergeben.
@@ -85,7 +86,8 @@ def main() -> None:
         # weg; ein Rest poisont den nächsten Lauf (ENOENT beim copyfile) und verfälscht ESLint.
         # Im Lock ausgeführt → kein Wettlauf mit einem Parallellauf (den weist der Lock ohnehin ab).
         shutil.rmtree(_STRYKER_TMP, ignore_errors=True)
-        result = subprocess.run(stryker_args, cwd=str(_CLIENT_DIR), stdout=out, stderr=subprocess.STDOUT)
+        result = subprocess.run(begrenzt(stryker_args), cwd=str(_CLIENT_DIR), stdout=out,
+                                stderr=subprocess.STDOUT)
 
     # Rohoutput nur zeigen, wenn er zur Analyse gebraucht wird: bei Erfolg trägt er nichts bei,
     # was die Auswertung unten nicht besser sagt. Datei bewusst NICHT löschen – sie ist der

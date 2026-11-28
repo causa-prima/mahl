@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Knüpft und erinnert an offene Rückgaben – ein Einstieg für drei Hook-Ereignisse.
 
+Schutzziel: Kein Ergebnis eines Hintergrund-Agenten oder -Befehls geht unverarbeitet verloren,
+auch nicht über einen Compact hinweg. Eine Erinnerung, keine Sperre.
+
 - **PostToolUse** (Agent, Bash): Startete etwas im Hintergrund, entsteht ein Eintrag, und der
   Kontext nennt den Befehl zum Abhaken – gebraucht wird er beim Verarbeiten, nicht erst beim Stop.
 - **Stop:** Ist ein Eintrag fertig, aber nicht abgehakt, blockt der Hook das Turn-Ende EINMAL

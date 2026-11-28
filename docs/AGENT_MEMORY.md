@@ -49,6 +49,8 @@ Auswahl. TD-Einträge mit
 
 ## Nächste Prioritäten
 
+- **Gegenleser-Subagent: Pilot an drei Vorlagen mit bekanntem Defekt** — `Fällig: jetzt` · Quelle: `python3 -m prozesscode.cm get CM-S095-2` (Nachtrag S156: Ausgestaltung und Pilot) · Done: Opus-Gegenleser in beiden Prompt-Varianten (nur Auszüge / Auszüge plus Verweise mit Lese-Budget) an den Vorlagen zu LL-S155-1, LL-S151-4, LL-S140-2 gelaufen, Trefferquote und Token dem User vorgelegt, Variante und Einbau in die Skills entschieden.
+- **Überführung der Kaizen-Neuordnung** — `Fällig: jetzt` · Quelle: `docs/kaizen/konzept_kaizen_neu.md#KKZ-ueberfuehrung`, Erfahrungen der ersten Retro in `docs/kaizen/entwurf_retro_ablauf.md#ERA-erfahrungen` · Done: alle Stufen dort erledigt, Konzept gelöscht.
 - **Mutanten sichten, Stufe 2: schreibende Tracker-Werkzeuge** — `Fällig: S147` · Quelle: `docs/guidelines/coding-guideline-python.md#CGP-mutanten-sichten`; Module `obs`, `td`, `oq`, `lessons`, `decisions`, `tracker`, `tracker_preview`, `obs_entry`, `td_entry`, `oq_entry`, `lessons_entry`, `tracker_entry` · Done: Je Modul überlebt kein Mutant mit Folge mehr (`mutmut-run --mutate prozesscode.<modul> --ratchet`), offene sind begründet.
 - **Mutanten sichten, Stufe 3: Produktcode-Guards** — `Fällig: S148` · Quelle: wie Stufe 2; Module `hooks.checks.immutability`, `immutability_strict`, `rop`, `throw_check`, `constructors`, `primitives`, `test_patterns`, `common` · Done: wie Stufe 2.
 - **Mutanten sichten, Stufe 4: Berichte und übrige Werkzeuge** — `Fällig: S149` · Quelle: wie Stufe 2; alle Module, die in `prozesscode/mutation-baseline.json` danach noch unter 90 % stehen (u. a. `retro_report`, `session-agenda`, `read-breakdown`, `tool-usage`, `jenga_score`, `guard-stats`) · Done: wie Stufe 2.

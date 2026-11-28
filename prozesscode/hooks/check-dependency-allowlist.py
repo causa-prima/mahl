@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """PreToolUse-Hook: Dependency-Dateien vor unkontrollierten Änderungen schützen.
 
+Schutzziel: Kein Paket kommt ohne Freigabe des Users ins Projekt – auch nicht versehentlich über
+eine Build-Datei, die MSBuild in jedes Projekt importiert.
+
 Blockiert Edit/Write auf:
 - jedes package.json
 - jede *.csproj

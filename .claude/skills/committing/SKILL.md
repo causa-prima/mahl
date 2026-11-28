@@ -42,7 +42,10 @@ Datei für Datei aus dem Gedächtnis. Vier Fragen, Befunde sofort beheben und ne
   ausgeführt oder gemessen wurde?
 - **Knapp genug?** Jede neue oder erweiterte Passage in Doku, Skill oder Tracker im Zusammenhang
   ihres Abschnitts lesen, nicht nur im Diff – Kürzbares zeigt sich erst neben den Nachbarn, etwa
-  ein Nachtrag, doppelt so lang wie die übrigen derselben Maßnahme. Wer kürzt, listet vorher und
+  ein Nachtrag, doppelt so lang wie die übrigen derselben Maßnahme. Ein Nachtrag an einen
+  Tracker-Eintrag bringt ihn auf den aktuellen Stand, statt Geschichte anzuhängen: Fall-ID und
+  Reaktion bleiben (die Rückfallprüfung der Retro liest sie), Überholtes im Eintrag wird
+  ersetzt, die Herleitung gehört in die Commit-Nachricht. Wer kürzt, listet vorher und
   nachher die normativen Aussagen (muss, darf, nie, nur) und gleicht sie ab: Beim Verdichten
   wird leicht aus einer Erlaubnis ein Verbot. Verschärft für die Dateien, die jeder Session-Start
   vollständig lädt (`principles.md`, `AGENTS.md`) – dort kostet jede Zeile dauerhaft.

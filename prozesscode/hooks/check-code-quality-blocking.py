@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""PostToolUse-Dispatcher (blockierend): Eindeutige Guideline-Verletzungen."""
+"""PreToolUse-Dispatcher (blockierend, über dispatch-edit-write): Eindeutige Guideline-Verletzungen.
+
+Schutzziel: Was nach den Coding-Guidelines ohne Ermessen falsch ist, bleibt nicht im Code. Was
+ein Urteil braucht, gehört in den nicht-blockierenden Dispatcher oder ins Review.
+"""
 import sys
 
 from .checks.common import parse_input, BLOCKING_DISCUSSION_NOTE

@@ -301,7 +301,7 @@ Drain-Mechanismus (Wert-/Alters-/Wiedervorlage-Lane), Quer-Bewegung LL↔OBS: do
 - Status: NEU
 - Impact: GERING    Häufigkeit: gelegentlich
 - Kategorie: AGENT    Kontext: TDD
-- Beobachtung: US-803 run-4 (2026-11-23): Beide Schicht-Subagenten legten PLANUNG und RED in einen Return zusammen, statt nach der PLANUNG auf die Antwort des Orchestrators zu warten, wie die Agent-Definition (backend-layer-implementer.md, Schritt PLANUNG) verlangt. Der Frontend-Subagent übersprang sie, „weil das Spec alles festlegt“. Der Backend-Subagent begründete es zweimal damit, dass SubagentHandback den Lauf beende und die Vorgabe deshalb nicht einhaltbar sei. Das widerspricht dem belegten Ablauf: Nach dem Return setzt SendMessage den Subagenten mit vollem Kontext fort, so lief in derselben Session das Test-Review mehrfach (geprüft: Skill implementing-scenario, Hinweis „Getestet ohne Agent-Teams“, und diese Session). Hier ohne Folgen, weil keine Rückfragen offen waren; bei offenen Entscheidungen entstünde RED auf ungeklärter Grundlage.
+- Beobachtung: US-803 run-4 (2026-11-23): Beide Schicht-Subagenten legten PLANUNG und RED in einen Return zusammen, statt nach der PLANUNG auf die Antwort des Orchestrators zu warten, wie die Agent-Definition (backend-layer-implementer.md, Schritt PLANUNG) verlangt. Der Frontend-Subagent übersprang sie, „weil das Spec alles festlegt“. Der Backend-Subagent begründete es zweimal damit, dass SubagentHandback den Lauf beende und die Vorgabe deshalb nicht einhaltbar sei. Das widerspricht dem belegten Ablauf: Nach dem Return setzt SendMessage den Subagenten mit vollem Kontext fort, so lief in derselben Session das Test-Review mehrfach (geprüft: Skill implementing-scenario, Hinweis „Getestet ohne Agent-Teams“, und diese Session). Hier ohne Folgen, weil keine Rückfragen offen waren; bei offenen Entscheidungen entstünde RED auf ungeklärter Grundlage. Erneut in S154 (US-201 run-1, LL-S154-2): Der Frontend-Subagent legte PLANUNG, RED-Batch und TEST-REVIEW-Signal in einen Return und entschied die offenen Punkte selbst, mit derselben Begründung (der Rückkanal beende den Lauf). Folge dort gering, das Test-Review fing den einen Fehler. Damit zwei Sessions in Folge (S153, S154).
 - Zusammen-erledigen: keiner
 - Aufschubgrund: User – in der Abschluss-Triage von run-4 als OBS zu erfassen entschieden
 - Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
@@ -412,3 +412,43 @@ Drain-Mechanismus (Wert-/Alters-/Wiedervorlage-Lane), Quer-Bewegung LL↔OBS: do
 - Aufschubgrund: User – der User sieht den Punkt über die Retro hinaus als Beobachtung vor (S155); für die Einstufung in der Retro ist er im Konzept geregelt
 - Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
 - Bezug: OBS-S155-2
+
+## OBS-S156-1 – Hinweis an den Agenten, wenn in großem Kontext ein Compact absehbar wird
+- Quelle: User
+- Status: NEU
+- Impact: MITTEL    Häufigkeit: häufig
+- Kategorie: TOOLING    Kontext: Sonstiges
+- Beobachtung: Idee des Users aus der Retro S156: Mit den neuen Möglichkeiten von Mods (Claude-Code-Erweiterungen) könnte der Agent in Sessions mit großem Kontext erfahren, dass ein Compact einzuplanen ist, statt dass er ihn ungeplant trifft. Offen laut User: wie genau, mit welchen Grenzen, und was es kostet – die Kosten kennt er nicht, und sie unterscheiden sich je Modell und ändern sich mit neuen Modellen. Belege zum Thema: S155 hatte fünf Compacts (Session-Log 4a7c88b2, Z. 1504 bis 4860, geprüft); ein Compact ist ein belegter Weg zur Ursache ‚nicht im Kontext‘ – bei LL-S147-2 ging die Full-State-Regel durch einen Compact verloren (Log 9fd1a54c: Compact Z. 2111, Vorgabe Z. 2934, laut Handliste der ersten Retro).
+- Zusammen-erledigen: keiner
+- Aufschubgrund: User – Idee noch nicht durchdacht, Kosten unbekannt (User, Retro S156)
+- Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
+
+## OBS-S156-2 – Maßnahmen-Einträge in countermeasures.md wachsen zu Changelogs
+- Quelle: Orchestrator
+- Status: NEU
+- Impact: GERING    Häufigkeit: dauerhaft
+- Kategorie: PROZESS    Kontext: Doku
+- Beobachtung: countermeasures.md hat rund 150 KB (geprüft: wc -c, Retro S156). Einzelne AKTIV-Einträge tragen jeden Rückfall seit ihrer Entstehung als eigenen Nachtrag mit Begründung, CM-S064-1 etwa über 7.000 Zeichen. Wer einen Eintrag per cm get liest, um über die nächste Reaktion zu entscheiden, liest die ganze Geschichte mit; der aktuelle Stand (Form, Kriterium, letzte Reaktion) ist darin schwer zu finden. Die Datei wird nicht injiziert, die Kosten fallen also je Abruf an, nicht je Session. Teil-Nachsorge S156 (Vorschlag des Users): Die Gesamtprüfung im Skill committing (Punkt „Knapp genug?“) verlangt jetzt, dass ein Nachtrag an einen Tracker-Eintrag diesen auf den aktuellen Stand bringt statt Geschichte anzuhängen. Das ist eine nachgelagerte Prüfung je Commit; die Ursache (Eintragsform, die zum Anhängen einlädt) bleibt offen.
+- Zusammen-erledigen: keiner
+- Aufschubgrund: User – gehört in die Überführung der Kaizen-Neuordnung, nicht in die Retro (Retro S156, vom User nicht widersprochen)
+- Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
+
+## OBS-S156-3 – mutmut zählt Mutanten an Default-Argumenten als überlebt, obwohl ein Test sie tötet
+- Quelle: User + Orchestrator
+- Status: NEU
+- Impact: GERING    Häufigkeit: gelegentlich
+- Kategorie: TOOLING    Kontext: Mutation-Testing
+- Beobachtung: S156, prozesscode.stryker-summary, find_latest_report(base_dir="StrykerOutput/Backend"): Die drei Mutanten am Default-Wert des Parameters überleben laut mutmut in drei Läufen. Der Test test_ohne_pfad_liest_die_auswertung_dort_wo_dotnet_stryker_ablegt ruft die Funktion ohne Argument auf und wird rot, wenn derselbe Mutant von Hand in die Quelle gesetzt wird (geprüft: pytest, 1 failed). Vermutete Ursache (ungeprüft, mutmuts Quelltext nicht gelesen): Die öffentliche Funktion im Mutantenbaum trägt die Original-Signatur mit dem Original-Default (geprüft: mutants/prozesscode/stryker-summary.py, Kopf von find_latest_report) und reicht das Argument gebunden an den Mutanten weiter, dessen eigener Default dann nie greift. Folge, wenn das stimmt: Jeder Default-Argument-Mutant ist ein Schein-Survivor; er drückt den Score und schickt beim Sichten in eine Lücke, die es nicht gibt.
+- Zusammen-erledigen: keiner
+- Aufschubgrund: Recherche – die Ursache liegt in mutmuts Trampolin und braucht das Lesen seines Quelltexts
+- Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
+
+## OBS-S156-4 – Mod tracker-diff liest verkettete Tracker-Befehle als einen und weist sie ab
+- Quelle: Orchestrator
+- Status: NEU
+- Impact: GERING    Häufigkeit: gelegentlich
+- Kategorie: TOOLING    Kontext: Hook/Script
+- Beobachtung: S156: Der Befehl 'python3 -m prozesscode.obs set OBS-S156-2 --beobachtung-anhängen "…" && python3 -m prozesscode.obs add … --beobachtung "…"' wurde von der Mod tracker-diff abgewiesen ('argument --beobachtung: not allowed with argument --beobachtung-anhängen'), obwohl beide Aufrufe einzeln gültig sind und danach einzeln durchliefen. Ursache (geprüft: prozesscode/tracker_preview.py, Funktion mit shlex.split(command)): Die Vorschau zerlegt den ganzen Befehl per shlex, der Verkettungsoperator wird zum gewöhnlichen Wort, und die Argumente beider Aufrufe landen im Parser des ersten. Folge: ein Umweg (einzeln aufrufen), kein falsches Ergebnis.
+- Zusammen-erledigen: keiner
+- Aufschubgrund: User – Umfang: die Behebung berührt den Prüfweg der Vorschau und braucht Tests und Sperrklinke (User, S156)
+- Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten

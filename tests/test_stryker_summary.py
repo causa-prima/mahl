@@ -6,7 +6,11 @@ Der Score muss dem mutation-testing-elements-Standard entsprechen (wie im HTML-R
   score      = detected / (detected + undetected)
 Ignored / CompileError / RuntimeError zählen nicht in den Nenner.
 """
+import os
 from importlib import import_module
+from pathlib import Path
+
+import pytest
 
 
 def _load():
@@ -57,3 +61,69 @@ def test_gate_passes_only_when_no_undetected():
     assert ss.gate_code(ss.compute_metrics(_files("Killed", "Killed"))) == 0
     assert ss.gate_code(ss.compute_metrics(_files("Killed", "Survived"))) == 1
     assert ss.gate_code(ss.compute_metrics(_files("Killed", "NoCoverage"))) == 1
+
+
+# --- find_latest_report: welcher Report ausgewertet wird ------------------------------------
+# `dotnet-stryker` übergibt keinen Pfad, jeder Backend-Lauf geht also hier durch. Die Ordner
+# tragen den Zeitstempel des Laufs in der echten Form (StrykerOutput/Backend/2026-11-28.15-15-31).
+
+_JETZT = 1_800_000_000.0  # feste Uhr: die Altersgrenze wird auf die Sekunde geprüft
+
+
+@pytest.fixture
+def uhr(monkeypatch):
+    monkeypatch.setattr(ss.time, "time", lambda: _JETZT)
+
+
+def _report(wurzel: Path, lauf: str, alter_s: float = 0) -> Path:
+    report = wurzel / lauf / "reports" / "mutation-report.json"
+    report.parent.mkdir(parents=True)
+    report.write_text("{}", encoding="utf-8")
+    os.utime(report, (_JETZT - alter_s, _JETZT - alter_s))
+    return report
+
+
+def test_ohne_pfad_liest_die_auswertung_dort_wo_dotnet_stryker_ablegt(tmp_path, monkeypatch, uhr):
+    """`dotnet-stryker` ruft die Auswertung ohne Pfad auf – der Default muss sein Ablageort sein.
+    Das Repo wird nachgebaut: Die Funktion leitet die Wurzel aus `__file__` ab."""
+    ds = import_module("prozesscode.dotnet-stryker")
+    ablage = tmp_path / ds._BACKEND_OUT.relative_to(ds._REPO_ROOT)
+    report = _report(ablage, "2026-11-28.15-15-31")
+    monkeypatch.setattr(ss, "__file__", str(tmp_path / "prozesscode" / "stryker-summary.py"))
+    assert ss.find_latest_report() == report
+
+
+def test_der_juengste_lauf_gewinnt_nach_ordnername_nicht_nach_aenderungszeit(tmp_path, uhr):
+    juengster = _report(tmp_path, "2026-11-28.15-15-31", alter_s=60)
+    _report(tmp_path, "2026-11-25.20-41-44", alter_s=0)  # zuletzt angefasst, aber älterer Lauf
+    assert ss.find_latest_report(str(tmp_path)) == juengster
+
+
+def test_ein_report_genau_an_der_altersgrenze_gilt_noch(tmp_path, uhr):
+    report = _report(tmp_path, "2026-11-28.15-15-31", alter_s=ss.MAX_REPORT_AGE_MINUTES * 60)
+    assert ss.find_latest_report(str(tmp_path)) == report
+
+
+def test_eine_sekunde_ueber_der_grenze_bricht_ab_statt_einen_alten_lauf_auszuwerten(
+        tmp_path, uhr, capsys):
+    report = _report(tmp_path, "2026-11-28.15-15-31", alter_s=ss.MAX_REPORT_AGE_MINUTES * 60 + 1)
+    with pytest.raises(SystemExit) as ende:
+        ss.find_latest_report(str(tmp_path))
+    assert ende.value.code == 1
+    assert capsys.readouterr().err == (
+        f"⚠️  Neuester Report ist 5 Minuten alt – kein aktueller Stryker-Lauf?\n"
+        f"   Report: {report}\n")
+
+
+@pytest.mark.parametrize("anlegen, meldung", [
+    (False, ss.KEIN_VERZEICHNIS.format(base_dir="{basis}")),
+    (True, ss.KEIN_REPORT),
+])
+def test_ohne_verzeichnis_oder_report_bricht_es_mit_meldung_ab(tmp_path, capsys, anlegen, meldung):
+    basis = tmp_path / "Backend"
+    if anlegen:
+        (basis / "2026-11-28.15-15-31" / "reports").mkdir(parents=True)
+    with pytest.raises(SystemExit) as ende:
+        ss.find_latest_report(str(basis))
+    assert ende.value.code == 1
+    assert capsys.readouterr().err == meldung.format(basis=basis) + "\n"

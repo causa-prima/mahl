@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """PreToolUse-Poka-Yoke (blockierend): kein Aufschub in einer neu erfassten ADR.
 
+Schutzziel: Eine ADR wird nicht versehentlich zum Hybrid mit Aufschub, der nach `tech-debt.md`
+gehört. Bestehende Einträge bleiben frei änderbar; der `adr-ok`-Marker ist der vorgesehene Ausweg.
+
 Eine ADR hält eine **entschiedene** Sache fest, von der nach Behebung oder Ablösung ein
 terminaler Rest bleibt – etwas, das ohne den Eintrag unverständlich wäre. Ein *Aufschub*
 („machen wir später", „vorerst minimal", „bis zur Erweiterung") ist das Gegenteil: Er

@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """PreToolUse-Poka-Yoke (blockierend): keine Lösungskandidaten bei der OBS-Erfassung.
 
+Schutzziel: Eine neu erfasste OBS ankert den frischen Drain-Agenten nicht mit einem schon
+notierten Lösungskandidaten.
+
 Ein **neu** in `docs/kaizen/observations.md` erfasster Eintrag darf im Feld
 `- Entscheidung/Maßnahme:` genau einen von zwei Werten tragen: `offen` oder
 `offen - beim Drain Kandidaten erstellen und bewerten`. Freie Prosa ist bewusst NICHT erlaubt –

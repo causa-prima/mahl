@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """PreToolUse-Dispatcher für den Matcher `Edit|Write` (OBS-S088-1).
 
+Schutzziel: keines eigenen – er verteilt nur. Die Schutzziele stehen in den Checks der
+`CHECKS`-Liste; hier zählt, dass ein Check sich ohne Reload hinzufügen und entfernen lässt.
+
 Warum: Bis S113 stand jeder Check einzeln in `settings.json`. Einen Check
 hinzuzufügen oder zu entfernen erforderte damit eine `settings.json`-Änderung –
 und die greift erst nach einem Claude-Code-Reload. Über diesen Dispatcher ändert

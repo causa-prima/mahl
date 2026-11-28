@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """PreToolUse-Poka-Yoke (blockierend): kein Löschen eines TD-/OQ-Eintrags, auf den noch verwiesen wird.
 
+Schutzziel: Kein Verweis auf eine TD- oder OQ-ID dangelt still, weil ihr Eintrag beim Erledigen
+verschwand.
+
 `check-ref-direction.py` verhindert, dass eine **stabile** Datei eine volatile ID referenziert,
 und lässt bewusste Einzelfälle über den `ref-ok`-Marker durch. Damit war `ref-ok` bisher ein
 **stummes Opt-out**: einmal gesetzt, nie wieder geprüft. Verschwindet der Zieleintrag, dangelt
