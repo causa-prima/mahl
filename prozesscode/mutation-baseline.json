@@ -340,8 +340,8 @@
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.mutmut-run": {
-    "beurteilbar": 718,
-    "getoetet": 660,
+    "beurteilbar": 762,
+    "getoetet": 702,
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.next_run": {

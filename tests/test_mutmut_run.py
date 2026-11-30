@@ -6,6 +6,7 @@ Ausweisung der Ausnahmeliste. Das Lesen der Ergebnisse selbst steht in
 Ein echter Mutationslauf kommt hier nicht vor – er dauert Minuten bis Stunden und liefe
 pytest aus pytest heraus.
 """
+import json
 import shutil
 import subprocess
 import sys
@@ -318,7 +319,107 @@ def test_genau_so_viele_befunde_wie_zeilen_brauchen_keine_sammelzeile():
 def test_die_sammelzeile_nennt_den_rest():
     eintraege = [(f"a.x__mutmut_{i}", "timeout") for i in range(mr.MAX_ZEILEN + 1)]
     _verdikt, details = mr.baue_verdikt(eintraege)
-    assert details[-1] == "  … und 1 weitere"
+    assert details[-1] == ("  … und 1 weitere – alle ohne neuen Lauf: "
+                           "python3 -m prozesscode.mutmut-run --ergebnisse [--mutate …]")
+
+
+def test_ohne_grenze_stehen_alle_befunde_in_der_liste():
+    eintraege = [(f"a.x__mutmut_{i}", "survived") for i in range(mr.MAX_ZEILEN + 5)]
+    _verdikt, details = mr.baue_verdikt(eintraege, grenze=None)
+    assert sum(1 for z in details if "a.x__mutmut_" in z) == mr.MAX_ZEILEN + 5
+    assert not any("weitere" in z for z in details)
+
+
+# --- Ergebnisse des letzten Laufs ansehen -------------------------------------
+def _mutantenbaum(tmp_path, codes: dict[str, int], modul="beispiel"):
+    """Ein `.meta` wie mutmut es schreibt: Exit-Code je Mutant."""
+    pfad = tmp_path / "mutants" / "prozesscode" / f"{modul}.py.meta"
+    pfad.parent.mkdir(parents=True, exist_ok=True)
+    pfad.write_text(json.dumps({"exit_code_by_key": {
+        f"prozesscode.{modul}.{name}": code for name, code in codes.items()}}),
+        encoding="utf-8")
+    return tmp_path
+
+
+@pytest.mark.aufrufpfad("mutmut-run")
+def test_ein_lauf_deckelt_die_liste(tmp_path, monkeypatch, capsys):
+    lauf = subprocess.CompletedProcess([], 0, stdout="", stderr="")
+    binaer = tmp_path / "mutmut"
+    binaer.touch()
+    monkeypatch.setattr(mr, "MUTMUT", binaer)
+    monkeypatch.setattr(mr, "_laufe", lambda *a, **_: lauf)
+    monkeypatch.setattr(mr, "ROOT", _mutantenbaum(
+        tmp_path, {f"x_f__mutmut_{i}": 0 for i in range(mr.MAX_ZEILEN + 1)}))
+    assert mr.main(["--mutate", "prozesscode.beispiel"]) == 1
+    assert "… und 1 weitere" in capsys.readouterr().out
+
+
+@pytest.mark.aufrufpfad("mutmut-run")
+def test_ergebnisse_beschraenkt_sich_auf_den_ausschnitt(tmp_path, monkeypatch, capsys):
+    _mutantenbaum(tmp_path, {"x_f__mutmut_1": 0}, modul="anderes")
+    monkeypatch.setattr(mr, "ROOT", _mutantenbaum(tmp_path, {"x_f__mutmut_1": 0}))
+    mr.main(["--ergebnisse", "--mutate", "prozesscode.beispiel"])
+    ausgabe = capsys.readouterr().out
+    assert "prozesscode.beispiel.x_f__mutmut_1" in ausgabe
+    assert "prozesscode.anderes" not in ausgabe
+
+
+@pytest.mark.aufrufpfad("mutmut-run")
+def test_ergebnisse_ohne_ueberlebende_ist_gruen(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(mr, "ROOT", _mutantenbaum(tmp_path, {"x_f__mutmut_1": 1}))
+    assert mr.main(["--ergebnisse", "--mutate", "prozesscode.beispiel"]) == 0
+    assert capsys.readouterr().out.startswith("✓ mutmut: 1 Mutant bewertet, keiner überlebt")
+
+
+@pytest.mark.aufrufpfad("mutmut-run")
+def test_ergebnisse_ohne_baum_und_ausschnitt(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(mr, "ROOT", tmp_path)
+    assert mr.main(["--ergebnisse"]) == 1
+    assert capsys.readouterr().out.startswith("✗ Kein Ergebnis für den Prozess-Code im")
+
+
+@pytest.mark.aufrufpfad("mutmut-run")
+def test_ergebnisse_listet_alle_befunde_des_letzten_laufs_ohne_neuen_lauf(
+        tmp_path, monkeypatch, capsys):
+    """Die Liste im Verdikt ist gedeckelt; `--verbose` zeigt den Rest nur über einen neuen
+    Lauf (über zehn Minuten bei einem großen Modul)."""
+    anzahl = mr.MAX_ZEILEN + 3
+    monkeypatch.setattr(mr, "ROOT", _mutantenbaum(
+        tmp_path, {f"x_f__mutmut_{i}": 0 for i in range(anzahl)} | {"x_f__mutmut_99": 1}))
+
+    def kein_lauf(*argv, **_):
+        raise AssertionError(f"neuer Lauf gestartet: {argv}")
+
+    monkeypatch.setattr(mr, "_laufe", kein_lauf)
+    assert mr.main(["--ergebnisse", "--mutate", "prozesscode.beispiel"]) == 1
+    ausgabe = capsys.readouterr().out
+    assert all(f"prozesscode.beispiel.x_f__mutmut_{i}\n" in ausgabe for i in range(anzahl))
+    assert "weitere" not in ausgabe
+    assert f"{anzahl + 1} Mutanten bewertet, {anzahl} überlebt" in ausgabe
+    assert "Stand des letzten Laufs" in ausgabe
+
+
+@pytest.mark.aufrufpfad("mutmut-run")
+def test_ergebnisse_ohne_bewertung_nennt_den_geraeumten_baum(tmp_path, monkeypatch, capsys):
+    """Jeder Lauf mit `--frisch` räumt die Ergebnisse aller übrigen Module, ihre Mutanten
+    stehen danach als nicht bewertet da. Die Meldung für einen Filter ohne Treffer riete
+    dann zur falschen Namensform."""
+    monkeypatch.setattr(mr, "ROOT", _mutantenbaum(tmp_path, {"x_f__mutmut_1": None}))
+    assert mr.main(["--ergebnisse", "--mutate", "prozesscode.beispiel"]) == 1
+    ausgabe = capsys.readouterr().out
+    assert ausgabe.startswith("✗ Kein Ergebnis für prozesscode.beispiel")
+    assert "--frisch" in ausgabe
+    assert "__mutmut_" not in ausgabe
+
+
+@pytest.mark.parametrize("dazu", ["--ratchet", "--frisch"])
+def test_ergebnisse_laesst_sich_nicht_mit_einem_lauf_kombinieren(dazu, capsys):
+    """Ohne Lauf hält keine Klinke und räumt kein Baum – still übergangen läse sich das
+    Verdikt, als wäre beides geschehen."""
+    with pytest.raises(SystemExit) as abbruch:
+        mr.main(["--ergebnisse", dazu])
+    assert abbruch.value.code == 2
+    assert f"--ergebnisse startet keinen Lauf – {dazu} entfällt" in capsys.readouterr().err
 
 
 # --- Aufrufpfad: vollständige Ausgabe ----------------------------------------

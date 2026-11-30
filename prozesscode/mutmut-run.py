@@ -7,6 +7,7 @@ Verwendung:
   python3 -m prozesscode.mutmut-run --mutate prozesscode.anchors.pruefe
   python3 -m prozesscode.mutmut-run                 # alles (Stunden – siehe unten)
   python3 -m prozesscode.mutmut-run --verbose
+  python3 -m prozesscode.mutmut-run --ergebnisse --mutate prozesscode.anchors  # kein Lauf
 
 `--mutate` nimmt einen Mutanten-Namensraum, keinen Dateipfad: mutmut adressiert Mutanten
 über den **Modulpfad** (`prozesscode.hooks.check-td-capture.x_pruefe__mutmut_3`). Genau
@@ -81,6 +82,16 @@ SPEICHERGRENZE = ("systemd-run", "--user", "--scope", "--quiet",
                   "-p", "MemoryHigh=10G", "-p", "MemoryMax=12G", "-p", "MemorySwapMax=4G")
 
 MAX_ZEILEN = 15
+_ALLE_ZEIGEN = (" – alle ohne neuen Lauf: python3 -m prozesscode.mutmut-run --ergebnisse "
+                "[--mutate …]")
+_KEIN_ERGEBNIS = (
+    "✗ Kein Ergebnis für {ausschnitt} im Mutantenbaum: Der letzte Lauf galt einem anderen "
+    "Ausschnitt, und ein Lauf mit --frisch räumt die Ergebnisse aller übrigen – oder der "
+    "Ausschnitt trifft nichts. Erst laufen lassen: python3 -m prozesscode.mutmut-run "
+    "--mutate <namensraum>")
+_HILFE_ERGEBNISSE = "Alle Befunde des letzten Laufs zeigen (ungedeckelt), kein Lauf"
+_LETZTER_STAND = ("\n  (Stand des letzten Laufs, kein neuer Lauf – nach einer Änderung an Code "
+                  "oder Tests veraltet)")
 
 # Exit-Code eines Mutantenlaufs → Status. Nachbau von `mutmut.stats.status_by_exit_code`,
 # bewusst hier und nicht importiert: mutmut liegt im venv, die Werkzeuge laufen auch unter dem
@@ -180,9 +191,9 @@ def _ist_mutantenname(ausschnitt: str) -> bool:
     return "__mutmut_" in ausschnitt
 
 
-def baue_verdikt(eintraege: list[tuple[str, str]],
-                 pragmas: int = 0) -> tuple[str, list[str] | None]:
-    """Verdikt und Detailzeilen aus den Ergebnissen.
+def baue_verdikt(eintraege: list[tuple[str, str]], pragmas: int = 0,
+                 grenze: int | None = MAX_ZEILEN) -> tuple[str, list[str] | None]:
+    """Verdikt und Detailzeilen aus den Ergebnissen; `grenze=None` listet alle Befunde.
 
     Nenner ist die Zahl der tatsächlich BEWERTETEN Mutanten – `not checked` lag außerhalb
     des Ausschnitts und ist nicht gemessen worden.
@@ -213,9 +224,9 @@ def baue_verdikt(eintraege: list[tuple[str, str]],
                 f"die Form `<paket>.<modul>.x_<funktion>__mutmut_<n>`; `--mutate` nimmt einen "
                 f"Modul-Namensraum wie `prozesscode.anchors`."), None
 
-    zeilen = [f"  {status:11s} {name}" for name, status in auffaellig][:MAX_ZEILEN]
-    if len(auffaellig) > MAX_ZEILEN:
-        zeilen.append(f"  … und {len(auffaellig) - MAX_ZEILEN} weitere")
+    zeilen = [f"  {status:11s} {name}" for name, status in auffaellig][:grenze]
+    if grenze is not None and len(auffaellig) > grenze:
+        zeilen.append(f"  … und {len(auffaellig) - grenze} weitere{_ALLE_ZEIGEN}")
 
     if not befunde:
         offen = sum(n for k, n in nach_status.items() if k not in BEFUND)
@@ -518,6 +529,13 @@ def _befehl(argv: tuple[str, ...]) -> list[str]:
     return [*praefix, str(MUTMUT), *argv]
 
 
+def _auswerten(ausschnitt: str | None, grenze: int | None = MAX_ZEILEN):
+    """Ergebnisse aus dem Mutantenbaum samt Verdikt und Detailzeilen."""
+    eintraege = lies_ergebnisse(ausschnitt)
+    pragmas = sum(pragma_zeilen(modul) for modul in {n.rsplit(".", 1)[0] for n, _s in eintraege})
+    return eintraege, *baue_verdikt(eintraege, pragmas, grenze)
+
+
 def _laufe(*argv: str) -> subprocess.CompletedProcess:
     return subprocess.run(_befehl(argv), cwd=ROOT, capture_output=True,
                           text=True, timeout=TIMEOUT_S, preexec_fn=_ohne_core_dump)
@@ -534,6 +552,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="mutants/ vorher wegwerfen (nach geänderten oder gelöschten "
                              "Dateien – s. raeume_baum)")
     parser.add_argument("--verbose", action="store_true", help="Vollständige Ausgabe")
+    # Die Liste im Verdikt ist gedeckelt, und jeder andere Aufruf startet einen Lauf.
+    parser.add_argument("--ergebnisse", action="store_true", help=_HILFE_ERGEBNISSE)
     # Der Rohaufruf `mutmut show` ist per Bash-Hook gesperrt (dort zusammen mit run/results);
     # ohne diesen Weg zeigte das Verdikt auf eine Sackgasse.
     parser.add_argument("--show", metavar="MUTANT",
@@ -543,6 +563,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--tests-for", metavar="MUTANT",
                         help="Tests nennen, die mutmut für diesen Mutanten auswählt, kein Lauf")
     args = parser.parse_args(argv)
+
+    if args.ergebnisse:
+        for gesetzt, name in ((args.ratchet, "--ratchet"), (args.frisch, "--frisch")):
+            if gesetzt:
+                parser.error(f"--ergebnisse startet keinen Lauf – {name} entfällt")
+        eintraege, verdikt, details = _auswerten(args.mutate, grenze=None)
+        if all(s == NICHT_BEWERTET for _n, s in eintraege):
+            print(_KEIN_ERGEBNIS.format(ausschnitt=args.mutate or "den Prozess-Code"))
+            return 1
+        print("\n".join([*(details or []), verdikt + _LETZTER_STAND]))
+        return 1 if verdikt.startswith("✗") else 0
 
     if not MUTMUT.is_file():
         print(_FEHLT.format(pfad=MUTMUT))
@@ -580,11 +611,7 @@ def main(argv: list[str] | None = None) -> int:
         emit(verbose=args.verbose, output=lauf_ausgabe, verdict=verdikt)
         return 1
 
-    # `--all true`: ohne die getöteten Mutanten ließe sich der Nenner nicht bilden.
-    eintraege = lies_ergebnisse(args.mutate)
-
-    pragmas = sum(pragma_zeilen(modul) for modul in {n.rsplit(".", 1)[0] for n, _s in eintraege})
-    verdikt, details = baue_verdikt(eintraege, pragmas)
+    eintraege, verdikt, details = _auswerten(args.mutate)
     code = 1 if verdikt.startswith("✗") else 0
 
     if args.ratchet:
