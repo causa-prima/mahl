@@ -61,7 +61,16 @@ def test_trennt_hinweise_durch_eine_linie(monkeypatch, capsys):
     assert capsys.readouterr().err == "erster\n" + "─" * 60 + "\nzweiter\n"
 
 
-@pytest.mark.parametrize("stdin", [json.dumps(EINGABE), "kein JSON"])
+@pytest.mark.parametrize("stdin", [json.dumps(EINGABE), "kein JSON", "[1, 2]"])
 def test_ohne_hinweis_endet_er_mit_exit_0(monkeypatch, stdin):
     """Exit 2 hieße für Claude Code: Hinweis da. Ohne Eingabe gibt es auch keinen."""
     assert _lauf(monkeypatch, [_check("prozesscode.hooks.checks.still")], stdin) == 0
+
+
+def test_unlesbare_eingabe_nennt_den_grund_auf_stderr(monkeypatch, capsys):
+    """Sonst fiele ein kaputter Aufruf durch Claude Code nie auf."""
+    _lauf(monkeypatch, [_check("prozesscode.hooks.checks.still")], "kein JSON")
+    ausgabe = capsys.readouterr()
+    assert ausgabe.out == ""
+    assert ausgabe.err.startswith(dispatcher.JSON_FEHLER)
+    assert len(ausgabe.err) > len(dispatcher.JSON_FEHLER) + 1

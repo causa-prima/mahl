@@ -9,7 +9,7 @@ EINZELN als SessionStart-Hook registriert ist – drei aus `principles.md`, die 
 und die Agenda selbst.
 
 Der Grund ist eine harte Grenze des Runtimes, die er kommentarlos durchsetzt (Einheit,
-Empirie und Quellen an `CAP` unten). Bis S128 lief alles in EINEM Block mit 23.123 units –
+Empirie und Quellen an `CAP` in `_injektion.py`). Bis S128 lief alles in EINEM Block mit 23.123 units –
 die Agenda stand am Ende und kam damit in KEINER Session an, ohne dass es je auffiel. Weil
 der Cap PRO registriertem Command gilt, löst die Aufteilung das.
 
@@ -60,6 +60,7 @@ from importlib import import_module
 from pathlib import Path
 
 from ._cli import Parser
+from ._injektion import CAP, VORSCHAU, u16
 from . import anchors
 from . import open_questions
 from . import ordinale
@@ -89,31 +90,11 @@ class Block:
     beansprucht: bool = False   # beansprucht den Aufgaben-Slot?
 
 
-# Claude Code verwirft Hook-stdout oberhalb dieser Grenze KOMMENTARLOS: Der Text wandert in
-# eine Datei, injiziert wird eine 2.000er-Vorschau, der Hook bekommt Exit 0 und kein Signal.
-# Empirisch bestimmt in anthropics/claude-code#84021 (10.000 kommt durch, 10.001 spillt);
-# gemessen wird JS `.length`, also UTF-16 code units – NICHT Bytes und NICHT Zeichen.
-# Die Grenze ist undokumentiert, nicht konfigurierbar (#50571, #51537) und gilt PRO
-# registriertem Command – daher die Aufteilung auf mehrere SessionStart-Hooks.
-CAP = 10_000
 # Selbstauflage mit Luft: principles.md wächst mit jeder Retro. Wer erst bei CAP nachschneidet,
 # erfährt vom Überlauf durch sein Ausbleiben. 80 % ist eine nachträglich verschobene Latte –
 # bei 70 % riss der größte Block um 38 units, und die Alternative wäre ein Anker mitten in
 # `KPI-kommunikation` gewesen: eine Gliederung, die dem Cap folgt statt dem Inhalt.
 BUDGET = 8_000
-# So viel injiziert der Runtime im Spill-Fall. Alles, was den Ausfall melden soll, muss
-# hierhin passen, sonst verschwindet die Meldung mit dem Rest.
-VORSCHAU = 2_000
-
-
-def u16(text: str) -> int:
-    """Länge in UTF-16 code units – die Einheit, in der der Cap misst.
-
-    Astrale Zeichen (Emoji) zählen zwei. `len()` unterschätzt sie deshalb, `len(encode())`
-    überschätzt jeden Umlaut. Beides führt zu einem Guard, der etwas anderes misst als die
-    Grenze, gegen die er schützt.
-    """
-    return sum(2 if ord(z) > 0xFFFF else 1 for z in text)
 
 
 def _lies(pfad: Path) -> str:

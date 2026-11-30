@@ -9,6 +9,8 @@ BLOCKING_DISCUSSION_NOTE = (
     "bitte Rücksprache mit dem Aufrufer halten."
 )
 
+JSON_FEHLER = "check-code-quality: JSON-Parsing fehlgeschlagen: "
+
 CS_FILE = re.compile(r'\.cs$')
 TS_FILE = re.compile(r'\.(ts|tsx)$')
 
@@ -68,7 +70,7 @@ def parse_input(data: dict | None = None) -> HookInput | None:
         try:
             data = json.load(sys.stdin)
         except Exception as e:
-            print(f"check-code-quality: JSON-Parsing fehlgeschlagen: {e}", file=sys.stderr)
+            print(f"{JSON_FEHLER}{e}", file=sys.stderr)
             return None
 
     tool = data.get("tool_name", "")

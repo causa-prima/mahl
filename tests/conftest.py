@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from prozesscode._mutmut_ausnahmen import UNTER_MUTMUT_UEBERSPRUNGEN
 from prozesscode._run_lock import RunLock
 from prozesscode._util import REPO_ROOT
-from prozesscode.hooks.checks import guard_log
+from prozesscode.hooks.checks import guard_log, pruefpause
 from prozesscode.hooks.checks.common import HookInput, CS_FILE, TS_FILE, TEST_FILE, DOMAIN_EXCLUDED
 
 
@@ -85,6 +85,13 @@ def _kein_echter_lauf_lock(tmp_path_factory, monkeypatch):
         _RUN_LOCK_INIT(self, target, *args, **kwargs)
 
     monkeypatch.setattr(RunLock, "__init__", umgeleitet)
+
+
+@pytest.fixture(autouse=True)
+def _pruefpause_ins_leere(tmp_path_factory, monkeypatch):
+    """Kein Test legt eine echte Prüfpause an: Sie schaltete Suite und Linter der laufenden
+    Session stumm, bis zum nächsten Stop."""
+    monkeypatch.setattr(pruefpause, "VERZEICHNIS", tmp_path_factory.mktemp("pruefpause") / "p")
 
 
 def git_repo(verzeichnis, nachrichten: list[str]):

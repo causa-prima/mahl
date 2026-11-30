@@ -12,22 +12,22 @@ from conftest import make_input
 
 # --- Relevanz: welche Datei löst einen Lauf aus? -----------------------------
 def test_watches_scripts_hooks_and_tests():
-    assert tt._is_watched("prozesscode/qa-check.py")
-    assert tt._is_watched("prozesscode/hooks/check-ref-direction.py")
-    assert tt._is_watched("/home/x/repo/prozesscode/hooks/checks/rop.py")
-    assert tt._is_watched("tests/test_tooling_tests.py")
+    assert tt.betrifft("prozesscode/qa-check.py")
+    assert tt.betrifft("prozesscode/hooks/check-ref-direction.py")
+    assert tt.betrifft("/home/x/repo/prozesscode/hooks/checks/rop.py")
+    assert tt.betrifft("tests/test_tooling_tests.py")
 
 
 def test_ignores_non_python_and_unrelated_paths():
-    assert not tt._is_watched(".claude/skills/kaizen/SKILL.md")
-    assert not tt._is_watched(".claude/settings.json")
-    assert not tt._is_watched("Server/Program.cs")
-    assert not tt._is_watched("Client/src/main.tsx")
+    assert not tt.betrifft(".claude/skills/kaizen/SKILL.md")
+    assert not tt.betrifft(".claude/settings.json")
+    assert not tt.betrifft("Server/Program.cs")
+    assert not tt.betrifft("Client/src/main.tsx")
 
 
 def test_ignores_python_outside_watched_dirs():
     # Ein Python-Script anderswo im Repo bricht diese Suite nicht.
-    assert not tt._is_watched("tools/irgendwas.py")
+    assert not tt.betrifft("tools/irgendwas.py")
 
 
 def test_watches_injection_sources_even_though_they_are_not_python():
@@ -36,14 +36,14 @@ def test_watches_injection_sources_even_though_they_are_not_python():
     Der Cap greift auf den fertigen Block, und wachsen tut der TEXT, nicht das Script.
     Ohne diesen Auslöser liefe die Datei über die Grenze, ohne dass ein Gate anspringt.
     """
-    assert tt._is_watched("docs/kaizen/principles.md")
-    assert tt._is_watched("/home/x/repo/docs/kaizen/principles.md")
+    assert tt.betrifft("docs/kaizen/principles.md")
+    assert tt.betrifft("/home/x/repo/docs/kaizen/principles.md")
 
 
 def test_ignores_unrelated_markdown():
     """Gegenprobe: nicht jedes Markdown zieht die Werkzeug-Suite nach sich."""
-    assert not tt._is_watched("docs/kaizen/lessons_learned.md")
-    assert not tt._is_watched("README.md")
+    assert not tt.betrifft("docs/kaizen/lessons_learned.md")
+    assert not tt.betrifft("README.md")
 
 
 # --- Formatierung: kurz, mit Assertion, gedeckelt ----------------------------

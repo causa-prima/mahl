@@ -688,18 +688,8 @@ def test_die_durchsicht_rangiert_zwischen_retro_und_drain():
 
 # --- Injektions-Blöcke: der 10.000-u16-Cap -----------------------------------
 # Der Runtime verwirft zu große Hook-Ausgaben kommentarlos; Mechanik, Einheit und Quellen
-# stehen an `CAP` in session-agenda.py. Hier wird geprüft, was daraus folgt.
-
-def test_u16_zaehlt_astrale_zeichen_doppelt():
-    """Die Messgröße ist UTF-16 units – sonst misst der Guard etwas anderes als der Cap.
-
-    Gegenprobe zum naheliegenden Fehler, in Zeichen oder Bytes zu messen: 😀 ist EIN
-    Zeichen und VIER UTF-8-Bytes, zählt für den Cap aber ZWEI.
-    """
-    assert agenda.u16("A") == 1
-    assert agenda.u16("ä") == 1          # 2 Bytes, aber 1 unit
-    assert agenda.u16("😀") == 2         # 1 Zeichen, 4 Bytes, aber 2 units
-
+# stehen an `CAP` in _injektion.py (Messgröße u16: tests/test_injektion.py). Hier wird
+# geprüft, was daraus folgt.
 
 def test_jeder_injektionsblock_bleibt_unter_dem_cap():
     """Am ECHTEN Bestand, nicht an Fixtures – der Cap greift auf die reale Ausgabe."""

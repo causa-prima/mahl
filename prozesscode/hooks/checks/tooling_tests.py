@@ -43,7 +43,7 @@ _TIMEOUT_S = 120
 _SUMMARY = re.compile(r'^\d+ failed')
 
 
-def _is_watched(file_path: str) -> bool:
+def betrifft(file_path: str) -> bool:
     """True für Python-Dateien der beobachteten Verzeichnisse und für Injektionsquellen."""
     norm = file_path.replace("\\", "/")
     if any(norm.endswith(quelle) for quelle in _WATCHED_QUELLEN):
@@ -79,7 +79,7 @@ def _format_failures(stdout: str) -> str:
 
 
 def check(inp: HookInput) -> list[str]:
-    if not _is_watched(inp.file_path):
+    if not betrifft(inp.file_path):
         return []
 
     try:

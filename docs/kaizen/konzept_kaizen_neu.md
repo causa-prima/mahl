@@ -485,6 +485,12 @@ einem Modellwechsel?
 - Erweiterung der Subagenten-Rückmeldung, damit der Orchestrator Ursache, `Gefunden durch` und
   die Kontext-Frage beim Erfassen beantworten kann.
 - Schwelle für „stabil" bei der Messung der Einstufung; `studie.py` auf die neuen Merkmale umstellen.
+- Verteilung der Einstufungen über Retro-Perioden sichtbar machen – für die Defekt-Skala und die
+  OBS-Skala, die heute ihre Definition von der LL-Rubrik leiht. Bei Impact stieg der HOCH-Anteil
+  über rund 50 Sessions von 6 % auf 75–91 %, ohne dass es ein Werkzeug zeigte; aufgedeckt erst durch
+  einen Eindruck des Users und eine Auswertung der Git-Historie. Die blinde Nachbewertung
+  misst Übereinstimmung zu einem Zeitpunkt, nicht die Verschiebung über Perioden, und deckt die
+  OBS-Skala nicht ab.
 - Übergang: Archiv-Einträge tragen die alten Tags; Abbildung alt → neu oder bewusster Bruch.
 - Umsetzung in Code (jenga_score, retro_report, LL- und OBS-Parser, obs-drain) und Skills. Dabei
   im LL-Format das Pflichtfeld `Regel:` durch `Behandelt:` ersetzen – ein Pflichtfeld „Regel" legt

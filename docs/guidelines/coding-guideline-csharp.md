@@ -262,6 +262,26 @@ Naive String-Operationen lösen kulturbezogene Analyzer aus – und weil Warnung
 - **Der Analyzer hat recht** – die Operation läuft wirklich zur Laufzeit in .NET: `IndexOf(char)`, `==`, `Contains` in gewöhnlichem Code → **CA1307/MA0006**. Richtige Antwort ist die Korrektur, nicht die Suppression: `Split`, `StringComparison.Ordinal`, `string.Equals(a, b, StringComparison.Ordinal)`.
 - **Der Analyzer irrt** – der Ausdruck wird gar nicht in .NET ausgeführt, sondern übersetzt: `.ToLower()` **in einem EF-Core-LINQ-Prädikat** → **CA1304/CA1311/CA1862/MA0011**. Die Analyzer nehmen `CurrentCulture` zur Laufzeit an, obwohl EF daraus SQL `LOWER()` macht. Hier ist eine Suppression richtig: `#pragma warning disable/restore` **an der Zeile**, mit Begründung – nie ein `disable` ohne `restore` am Dateianfang (das sieht lokal aus, wirkt aber bis Dateiende).
 
+<a id="CGC-analyzer-grenzen"></a>
+### Drei Analyzer-Stellen, die sonst erst der Build-Abbruch erklärt
+
+Alle drei in S157 per Probe-Build nachgestellt (eine Wegwerf-Datei, danach gelöscht):
+
+- **MA0051 (Methode zu lang) schlägt ab 61 Zeilen an** – Standard von Meziantou, im Projekt nicht
+  umkonfiguriert. Das ist der Backstop, nicht das Ziel: Die Richtgröße bleibt ~20 Zeilen
+  ([CGG-komplexitaet](coding-guideline-general.md#CGG-komplexitaet)). Unter 60 heißt nicht kurz genug.
+- **CA1859 (konkreter Typ statt Interface) und der Immutability-Check widersprechen sich nur
+  scheinbar.** CA1859 verlangt für private und interne Rückgabetypen und lokale Variablen den
+  konkreten Typ. Ist der konkrete Typ veränderlich (`List<T>`), blockt der Immutability-Check
+  ([CGC-immutability](#CGC-immutability)). Auflösung ohne Suppression: den konkreten Typ
+  unveränderlich wählen (`ImmutableArray<T>`, `ImmutableList<T>`), dann sind beide erfüllt. (Dass
+  der Check `ImmutableList<T>` durchlässt, ist an seinem Muster in
+  `prozesscode/hooks/checks/immutability.py` gelesen, nicht am Build geprüft.)
+- **S1144 (ungenutztes privates Member) irrt bei einer privaten `Deconstruct`-Erweiterung**, die nur
+  über die Dekonstruktions-Syntax (`var (a, b) = x;`) aufgerufen wird – der Analyzer sieht den
+  impliziten Aufruf nicht. Wie beim irrenden String-Analyzer oben: Suppression an der Zeile, mit
+  Begründung.
+
 <a id="CGC-dependency-rule"></a>
 ### Dependency Rule
 

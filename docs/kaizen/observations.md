@@ -81,26 +81,6 @@ Drain-Mechanismus (Wert-/Alters-/Wiedervorlage-Lane), Quer-Bewegung LL↔OBS: do
 
 ---
 
-## OBS-S141-2 – Analyzer-Kollisionen und -Grenzen im Backend nicht dokumentiert
-- Quelle: Subagent
-- Status: NEU
-- Impact: GERING    Häufigkeit: gelegentlich
-- Kategorie: QUALITÄT    Kontext: C#-Code
-- Beobachtung: Der Backend-Subagent von US-602 run-2 und sein Review-Fix-Nachfolger stießen auf drei Analyzer-Stellen, die keine Guideline erklärt: (1) CA1859 (konkreten Typ statt Interface verwenden) kollidiert mit dem Immutability-Hook, der unveränderliche Schnittstellentypen verlangt; (2) die Grenze von MA0051 (Methode zu lang, 60 Zeilen) steht nirgends, obwohl die Guideline von etwa 20 Zeilen spricht; (3) Sonar S1144 (ungenutztes privates Member) meldet eine Deconstruct-Erweiterung fälschlich als ungenutzt. Jeder Fall kostete Suche, und welche Regel bei (1) gewinnt, ist ungeklärt.
-- Zusammen-erledigen: keiner
-- Aufschubgrund: User – in der Abschluss-Triage von US-602 run-2 als Beobachtung entschieden; die Auflösung braucht Analyse
-- Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
-
-## OBS-S143-2 – Edit-Tool löst \uXXXX in String-Literalen zu rohen unsichtbaren Zeichen auf
-- Quelle: Subagent + Orchestrator
-- Status: NEU
-- Impact: MITTEL    Häufigkeit: gelegentlich
-- Kategorie: TOOLING    Kontext: Sonstiges
-- Beobachtung: In US-602 run-6 (S143) schrieben ein Layer-Subagent und der Orchestrator unabhängig voneinander Escape-Sequenzen wie \u200B, \u00AD, \u2060 und \uFEFF über das Edit-Tool in TypeScript-String-Literale (Komponententests, E2E-Spec). In der Datei landeten jeweils die rohen, unsichtbaren Zeichen. Im Quelltext sah ein Leser leere oder scheinbar gleiche Strings; aufgefallen ist es nur durch Zufall im Test-Review und dann per grep -P auf die Codepunkte. Die Schreibweise \u{200B} blieb erhalten. Kein Check im Repo meldet rohe unsichtbare Zeichen in Quelltext.
-- Zusammen-erledigen: keiner
-- Aufschubgrund: User – in der Abschluss-Triage von US-602 run-6 als Beobachtung entschieden
-- Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
-
 ## OBS-S143-3 – Review-Loop konvergiert nicht: frische Auditoren kehren Entscheidungen früherer Runden um
 - Quelle: Orchestrator
 - Status: NEU
@@ -116,21 +96,11 @@ Drain-Mechanismus (Wert-/Alters-/Wiedervorlage-Lane), Quer-Bewegung LL↔OBS: do
 - Status: NEU
 - Impact: MITTEL    Häufigkeit: gelegentlich
 - Kategorie: TOOLING    Kontext: Mutation-Testing
-- Beobachtung: In S143 riss die Sperrklinke für prozesscode.hooks.check-bash-permission zweimal (98,1 % → 98,1 % VERSCHLECHTERT), obwohl die Änderung nur Modulkonstanten betraf, die mutmut nicht mutiert. Beide Läufe hatten 22 Überlebende wie die Baseline (1171 beurteilbar, 1149 getötet); gesunken war nur der Nenner, weil mehr Mutanten in _maskiere_strings im Timeout endeten und Timeouts als „ohne Aussage“ aus dem Bruch fallen. Dass es dieselben 22 Überlebenden sind, ließ sich nicht prüfen: mutation-baseline.json hält je Modul nur zwei Zahlen. Der Riss wurde auf User-Entscheid als Rauschen hingenommen, die Baseline nicht nachgezogen. Verwandt mit OBS-S143-1 (Stryker), aber ein anderes Werkzeug. Vorlauf: Dieselbe Klasse trat in S139 auf (Commit 4672f72): Timeouts in main verschoben den Nenner, damals mit Exit -24 als getötet gezählt; behoben durch höheres timeout_constant, der Nenner sank von 1228 auf 1170 bei denselben 22 Überlebenden. S143 zeigt, dass Timeouts den Bruch auch danach noch um einzelne Mutanten verschieben.
+- Beobachtung: In S143 riss die Sperrklinke für prozesscode.hooks.check-bash-permission zweimal (98,1 % → 98,1 % VERSCHLECHTERT), obwohl die Änderung nur Modulkonstanten betraf, die mutmut nicht mutiert. Beide Läufe hatten 22 Überlebende wie die Baseline (1171 beurteilbar, 1149 getötet); gesunken war nur der Nenner, weil mehr Mutanten in _maskiere_strings im Timeout endeten und Timeouts als „ohne Aussage“ aus dem Bruch fallen. Dass es dieselben 22 Überlebenden sind, ließ sich nicht prüfen: mutation-baseline.json hält je Modul nur zwei Zahlen. Der Riss wurde auf User-Entscheid als Rauschen hingenommen, die Baseline nicht nachgezogen. Verwandt mit OBS-S143-1 (Stryker), aber ein anderes Werkzeug. Vorlauf: Dieselbe Klasse trat in S139 auf (Commit 4672f72): Timeouts in main verschoben den Nenner, damals mit Exit -24 als getötet gezählt; behoben durch höheres timeout_constant, der Nenner sank von 1228 auf 1170 bei denselben 22 Überlebenden. S143 zeigt, dass Timeouts den Bruch auch danach noch um einzelne Mutanten verschieben. Weiterer Fall S157: Sperrklinke session-agenda gerissen, 1002 → 1003 bewertete Mutanten bei unverändert 530 getöteten (52,9 → 52,8 %), in einer Wiederholung bestätigt, ohne Logikänderung am Modul. Vermutete Ursache (ungeprüft): Die Tests lesen das echte observations.md, dessen Bestand sich in der Session änderte; dadurch erreicht ein Test eine Stelle erstmals. Welcher Mutant neu dazukam, war nicht feststellbar, weil die Baseline nur Zahlen hält – Baseline von Hand nachgezogen.
 - Zusammen-erledigen: keiner
 - Aufschubgrund: User – im Session-Abschluss S143 entschieden: als Rauschen hinnehmen und beobachten
 - Entscheidung/Maßnahme: S146: Teil 'Klinke reißt durch schwankende Timeouts' behoben – Rückschritt gilt seit S146 nur noch, wenn der Bruch sinkt UND die offenen Befunde (überlebt + ohne deckenden Test) steigen; ein neutraler Stand wird fortgeschrieben (mutmut-run.ratchet, Tests in test_mutmut_ratchet). In S146 trat die Klasse erneut auf: x_expand_segment__mutmut_43 kippte je nach Testreihenfolge zwischen getötet (Fehlschlag) und timeout (Endlosschleife), die Schleife ist inzwischen durch einen Ausdruck ersetzt. OFFEN bleibt der zweite Teil: mutation-baseline.json hält je Modul nur zwei Zahlen, sodass 'dieselben 22 Überlebenden' nicht prüfbar ist und ein Tausch (ein Mutant neu getötet, ein anderer neu überlebend) bei gleicher Zahl unbemerkt bleibt – das war vor S146 ebenso. Beim Drain Kandidaten bilden.
 - Bezug: OBS-S143-1
-
-## OBS-S143-5 – Post-Edit-Suite meldet Zwischenstände von Edit-Bündeln als rot
-- Quelle: Orchestrator
-- Status: NEU
-- Impact: GERING    Häufigkeit: häufig
-- Kategorie: TOOLING    Kontext: Hook/Script
-- Beobachtung: Der PostToolUse-Hook check-code-quality-nonblocking fährt nach jedem einzelnen Edit an prozesscode/ oder tests/ die gesamte Werkzeug-Suite (10–45 s) und meldet „Tooling-Tests rot“. Werden mehrere zusammengehörige Edits in einem Zug geschickt (Funktion anlegen, Aufruf umstellen, Import ergänzen), meldet er die Zwischenstände dazwischen als rot – in S143 gut ein Dutzend Mal, jedes Mal Rauschen, das der Agent als solches erkennen und übergehen musste; ruff meldete dabei auch fehlende Imports, die das nächste Edit schon ergänzte. Die Meldung selbst weist auf beabsichtigte RED-Phasen hin, unterscheidet aber nicht zwischen Zwischenstand und Endstand. Weiterer Fall S147 (US-602 run-9): Der ESLint-Teil desselben Hooks meldet bei mehrstufigen Umbauten im Frontend (Hook extrahieren, Aufrufer umstellen) jeden Zwischenstand als Fehler; beide Frontend-Subagenten nannten das in ihrer Rückgabe als Rauschen. Auch beim Orchestrator meldete der Hook in derselben Session ruff F821/F401 zwischen zwei zusammengehörigen Edits (Import und Nutzung in getrennten Edits). Weiterer Fall S153 (US-803 run-3): Der Frontend-Subagent ergänzte einen Test und danach in einem zweiten Edit den Import (`within`); dazwischen meldete der ESLint-Teil 15 Fehler, nach dem zweiten Edit keinen mehr. Er nannte das in seiner Rückgabe als Rauschen. Weiterer Fall S154 (US-803 run-5 samt Umbau TD-S153-1): Der ESLint-Teil meldete beim Frontend-Subagenten und beim Orchestrator nach Einzel-Edits mehrstufiger Umbauten (Hook extrahieren, Aufrufer umstellen, Dateien umbenennen) Fehler, die der nächste Edit derselben Änderung behob – im Lauf dutzendfach; ebenso bei einer Wegwerf-Probe-Spec, die danach gelöscht wurde.
-- Zusammen-erledigen: keiner
-- Aufschubgrund: User – im Session-Abschluss S143 als Beobachtung entschieden
-- Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
 
 ## OBS-S144-2 – Test-Wrapper verschweigen Filter-Fehlgriffe und Testausgaben
 - Quelle: Subagent
@@ -254,27 +224,6 @@ Drain-Mechanismus (Wert-/Alters-/Wiedervorlage-Lane), Quer-Bewegung LL↔OBS: do
 - Aufschubgrund: Recherche – den Bedarf je Worker zu messen braucht mehrere volle mutmut-Läufe mit Speicherprotokoll, je über 10 Minuten
 - Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
 
-## OBS-S151-4 – Layer-Implementer bemerkt Lint-Verbote und Schreibweg erst durch Ablehnung
-- Quelle: Subagent + Orchestrator
-- Status: NEU
-- Impact: GERING    Häufigkeit: gelegentlich
-- Kategorie: AGENT    Kontext: Hook/Script
-- Beobachtung: In S151 (US-602 run-14) meldete der Frontend-Subagent zwei Umwege. (a) Dass das Projekt-ESLint if-Anweisungen (functional/no-conditional-statements) und das Schreiben in Refs (functional/immutable-data) verbietet, bemerkte er erst über die Meldung des Edit-Hooks nach dem Schreiben; nach eigener Aussage hatte er den Abschnitt CGT-verbotene-muster der TS-Guideline nicht gelesen. (b) Er versuchte einmal, eine Datei per Heredoc (cat > Datei <<EOF) zu schreiben; der Bash-Hook lehnte ab. Dieses Verbot steht seit derselben Session ausdrücklich in .claude/agents/frontend-layer-implementer.md (Maßnahme zu OBS-S141-1, dort UMGESETZT). Ein Fall, n=1: Ob die neue Regel übersehen oder nicht befolgt wurde, ist ungeklärt. Beide Umwege kosteten je einen Tool-Aufruf, Folgen am Ergebnis gab es keine.
-- Zusammen-erledigen: OBS-S154-7
-- Aufschubgrund: User – in der Abschluss-Triage von run-14 entschieden; Ursache unklar, ein Fall reicht für eine Maßnahme nicht
-- Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
-- Bezug: OBS-S141-1
-
-## OBS-S153-1 – Langer Befehl eines Subagenten trotz timeout 600000 nach 180 s in den Hintergrund verschoben
-- Quelle: Subagent
-- Status: NEU
-- Impact: GERING    Häufigkeit: gelegentlich
-- Kategorie: TOOLING    Kontext: Hook/Script
-- Beobachtung: Beim Frontend-Layer-Implementer (CROSS-navigation run-4, 2026-11-23) wurde der qa-check-Lauf mit Stryker trotz Bash-Parameter timeout: 600000 nach 180 s in den Hintergrund verschoben (Tool-Meldung „moved to the background after running for 180s“, ohne Pipe gestartet). Die Agent-Definition sieht für lange Läufe den Vordergrund mit timeout 600000 vor, damit das Ergebnis im selben Zug vorliegt. Der Subagent wartete daraufhin auf die Benachrichtigung; der Lauf kam durch, kostete aber eine Unterbrechung. Ob der Harness Befehle von Subagenten grundsätzlich nach 180 s verschiebt oder nur unter bestimmten Bedingungen, ist ungeprüft. Weitere Fälle US-803 run-4 (2026-11-23): bei drei Subagenten (zwei Frontend-, ein Backend-Layer-Implementer) wurde qa-check jeweils nach 180 s in den Hintergrund verschoben, je eine zusätzliche Warte-Unterbrechung. Mein eigener qa-check im Hauptthread lief im Vordergrund durch (rund 3–4 Minuten), ohne Verschiebung (geprüft: Tool-Ausgaben dieser Session). Hinweis: docs/process/claude-code-anknuepfung.md (Zeile „Subagenten“) nennt das Verhalten schon: „Hintergrund-Subagenten schieben Shell-Befehle nach 3 Minuten in den Hintergrund (laut Changelog 2.1.318)“ – die Ursache ist damit wahrscheinlich dokumentiertes Harness-Verhalten (in dieser Session nicht am Changelog nachgeprüft). Weiterer Fall S154 (US-803 run-5, Review-Fix-Subagent): qa-check lief trotz timeout: 600000 nach 180 s in den Hintergrund und wurde dort wegen Speichermangel beendet – also nicht nur eine Warte-Unterbrechung, sondern ein verlorener Lauf. Der Orchestrator fuhr qa-check danach im Vordergrund erfolgreich. Ob der Speichermangel mit dem Hintergrund-Wechsel zusammenhängt oder mit parallel laufenden Prozessen (vgl. OBS-S153-3), ist ungeprüft. Weiterer Fall S154 (US-201 run-2, Frontend-Triage-Subagent): qa-check mit timeout 600000 lief nach 180 s im Hintergrund weiter, zweimal reproduziert (Lauf je rund 3–4 Minuten). Der Subagent beendete den Turn und wartete auf die Benachrichtigung; der Lauf kam durch.
-- Zusammen-erledigen: keiner
-- Aufschubgrund: Recherche – die Ursache verlangt einen eigenen Test des Harness-Verhaltens (Subagent, langer Befehl, verschiedene Timeouts)
-- Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
-
 ## OBS-S153-2 – Primitive-Obsession-Hook warnt bei Guid-Parameter eines Infrastructure-Helfers
 - Quelle: Subagent
 - Status: NEU
@@ -368,38 +317,16 @@ Drain-Mechanismus (Wert-/Alters-/Wiedervorlage-Lane), Quer-Bewegung LL↔OBS: do
 - Aufschubgrund: Recherche – die Ursache blieb nach fünf Prüfungen offen; ohne zweiten Fall gibt es nichts mehr zu vergleichen
 - Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
 
-## OBS-S154-7 – Layer-Implementer lesen die allgemeine Guideline nicht – Verstöße fallen erst im Review auf
-- Quelle: User + Orchestrator
-- Status: NEU
-- Impact: MITTEL    Häufigkeit: dauerhaft
-- Kategorie: AGENT    Kontext: Agent-Prompt
-- Beobachtung: Beide Agent-Definitionen (backend-/frontend-layer-implementer) und write-code verlangen docs/guidelines/coding-guideline-general.md vollständig zu lesen. Gemessen in S154 über alle erhaltenen Session-Logs: 1 von 33 Implementer-Läufen hat die Datei überhaupt geöffnet (Read, doc.py get/toc auf CGG); der Triage-Fix-Subagent dieser Session las keine einzige Guideline. Die Regeln sind trotzdem relevant: Die Auditoren derselben Session meldeten gut 20 verschiedene CGG-Verstöße – Code-Namen abweichend vom Glossar (ShoppingListEntry statt Shopping List Item, takeOver statt Übernehmen), Magic Value 6000 ms, Funktionen mit rund 45 statt ~20 Zeilen, Duplikate, Kommentare als Was statt Warum. Gegenprobe auf die Gegenhypothese „die Reviews finden nicht alles“ (S154, eigene Prüfung des Produktcode-Diffs gegen die projektspezifischen CGG-Regeln): Bis auf einen Grenzfall hatten die Reviews alles gemeldet; der Grenzfall sind Routenpfade als Literale ('/recipes' an 6, '/planned' an 3 Stellen, aus früheren Läufen). Stichprobe einer Session, nicht des Bestands. Folge also kein ausgehebeltes Gate, sondern Kosten: Verstöße entstehen und werden erst im Review gefunden – zusätzliche Runden und Fix-Subagenten. Der \u-Escape-Fall dieser Session (Regel steht in CGG-naming) fing nur der Hook ab.
-- Zusammen-erledigen: OBS-S151-4
-- Aufschubgrund: User – Designfrage: ob die Pflichtlektüre per Hook eingespielt, per Gate geprüft oder gekürzt wird, entscheidet der Drain
-- Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
-- Bezug: OBS-S151-4
-
-## OBS-S155-1 – Drift der Impact-Verteilung bleibt ohne manuelle Git-Analyse unsichtbar
-- Quelle: User + Orchestrator
-- Status: NEU
-- Impact: MITTEL    Häufigkeit: dauerhaft
-- Kategorie: TOOLING    Kontext: Hook/Script
-- Beobachtung: Wie sich die Impact-Stufen der LLs über die Retro-Perioden verteilen, zeigt kein Werkzeug. Der HOCH-Anteil stieg von 6 % (S085–094) auf 75–91 % (ab S140), GERING kam ab S107 nicht mehr vor – über rund 50 Sessions, ohne dass es auffiel. Aufgedeckt hat es erst in S155 ein Eindruck des Users („in den Retros wird immer hochgestuft“), belegt per manueller Auswertung der Git-Historie von lessons_learned.md und des Archivs. Eine Retro sieht nur die eigene Periode; ein Trend über Perioden hinweg ist so nicht erkennbar, und eine Selbstauskunft der Retro über ihre Umstufungen wäre ein schwacher Ersatz.
-- Vorprägung: In S155 erwogen: retro_report.py zeigt die Impact-Verteilung je Periode (Tabelle wie in der S155-Analyse); als Selbstbericht verworfen: die Retro zählt ihre Hoch-/Herabstufungen selbst.
-- Zusammen-erledigen: keiner
-- Aufschubgrund: User – in der Retro S155 entschieden: als OBS in den Drain, keine Voraussetzung für diese Retro
-- Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
-
 ## OBS-S155-2 – Regel- und Anweisungsbestand belegt Agenten-Kontext ohne nachgewiesene Wirkung
 - Quelle: User + Orchestrator
-- Status: NEU
+- Status: IN BEOBACHTUNG bis S165
 - Impact: MITTEL    Häufigkeit: dauerhaft
 - Kategorie: PROZESS    Kontext: Doku
 - Beobachtung: principles.md, Skills und Guidelines enthalten viele Regeln, die bei jedem Session-Start oder Skill-Aufruf in den Kontext geladen werden. Für einen Teil davon ist nicht belegt, dass sie das Verhalten des Agenten ändern; manche beschreiben möglicherweise, was ein Agent ohnehin tut. Jede solche Regel kostet Kontext und konkurriert um Aufmerksamkeit mit den Regeln, die tragen. Zugleich erschwert die Breite des Bestands die Ursachenanalyse: Wenn fast jeder Fall von irgendeinem allgemeinen Prinzip abgedeckt ist, wird die Unterscheidung zwischen fehlender und nicht angewendeter Regel unscharf.
 - Vorprägung: Vom User in der Konzeptdiskussion zur Kaizen-Neuordnung angeregt: wenig tragende Regeln entfernen, die 'in der DNA des Agenten' sind. Mögliche Messgrößen aus derselben Diskussion: Regeln, auf die über mehrere Perioden kein LL und keine CM Bezug nahm; der Anteil 'im Kontext, nicht angewendet' im geplanten Ursachen-Feld der LL. Impact/Häufigkeit vorläufig nach alter Skala gesetzt, bis die OBS-Skala neu definiert ist.
 - Zusammen-erledigen: keiner
 - Aufschubgrund: User – in der Konzeptdiskussion zur Kaizen-Neuordnung ausdrücklich als OBS für später festgelegt
-- Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
+- Entscheidung/Maßnahme: Drain S157, User: aufschieben. Grund: Wirkung lässt sich von Nicht-Wirkung erst trennen, wenn die Kaizen-Neuordnung das Ursachen-Feld (nicht im Kontext / im Kontext, nicht angewendet, am Log geprüft) und das Werkzeug ‚geladene Regelquellen seit dem letzten Compact' liefert (konzept_kaizen_neu.md, KKZ-offen/KKZ-ueberfuehrung). Re-Trigger: dieses Werkzeug existiert. CM-S157-1 bewusst kein Auslöser – sie misst nur Implementer gegen allgemeine Guideline und Glossar, nicht ob einzelne Regeln überflüssig sind. Vorprägung noch nicht abgerufen (keine Kandidaten gebildet).
 
 ## OBS-S155-3 – Wirkung eines Modellwechsels auf Regeln und Workflows bleibt unbeobachtet
 - Quelle: User
@@ -412,16 +339,6 @@ Drain-Mechanismus (Wert-/Alters-/Wiedervorlage-Lane), Quer-Bewegung LL↔OBS: do
 - Aufschubgrund: User – der User sieht den Punkt über die Retro hinaus als Beobachtung vor (S155); für die Einstufung in der Retro ist er im Konzept geregelt
 - Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
 - Bezug: OBS-S155-2
-
-## OBS-S156-1 – Hinweis an den Agenten, wenn in großem Kontext ein Compact absehbar wird
-- Quelle: User
-- Status: NEU
-- Impact: MITTEL    Häufigkeit: häufig
-- Kategorie: TOOLING    Kontext: Sonstiges
-- Beobachtung: Idee des Users aus der Retro S156: Mit den neuen Möglichkeiten von Mods (Claude-Code-Erweiterungen) könnte der Agent in Sessions mit großem Kontext erfahren, dass ein Compact einzuplanen ist, statt dass er ihn ungeplant trifft. Offen laut User: wie genau, mit welchen Grenzen, und was es kostet – die Kosten kennt er nicht, und sie unterscheiden sich je Modell und ändern sich mit neuen Modellen. Belege zum Thema: S155 hatte fünf Compacts (Session-Log 4a7c88b2, Z. 1504 bis 4860, geprüft); ein Compact ist ein belegter Weg zur Ursache ‚nicht im Kontext‘ – bei LL-S147-2 ging die Full-State-Regel durch einen Compact verloren (Log 9fd1a54c: Compact Z. 2111, Vorgabe Z. 2934, laut Handliste der ersten Retro).
-- Zusammen-erledigen: keiner
-- Aufschubgrund: User – Idee noch nicht durchdacht, Kosten unbekannt (User, Retro S156)
-- Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
 
 ## OBS-S156-2 – Maßnahmen-Einträge in countermeasures.md wachsen zu Changelogs
 - Quelle: Orchestrator

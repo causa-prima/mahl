@@ -9,6 +9,11 @@
     "getoetet": 312,
     "messung": "mutmut 3.8.1, Wertung 3"
   },
+  "prozesscode._injektion": {
+    "beurteilbar": 8,
+    "getoetet": 8,
+    "messung": "mutmut 3.8.1, Wertung 3"
+  },
   "prozesscode._run_lock": {
     "beurteilbar": 97,
     "getoetet": 78,
@@ -254,6 +259,11 @@
     "getoetet": 88,
     "messung": "mutmut 3.8.1, Wertung 3"
   },
+  "prozesscode.hooks.checks.pruefpause": {
+    "beurteilbar": 90,
+    "getoetet": 90,
+    "messung": "mutmut 3.8.1, Wertung 3"
+  },
   "prozesscode.hooks.checks.rop": {
     "beurteilbar": 18,
     "getoetet": 7,
@@ -292,6 +302,16 @@
   "prozesscode.hooks.merke-rueckgaben": {
     "beurteilbar": 115,
     "getoetet": 115,
+    "messung": "mutmut 3.8.1, Wertung 3"
+  },
+  "prozesscode.hooks.pruefpause-ende": {
+    "beurteilbar": 48,
+    "getoetet": 48,
+    "messung": "mutmut 3.8.1, Wertung 3"
+  },
+  "prozesscode.hooks.spiele-pflichtlektuere-ein": {
+    "beurteilbar": 169,
+    "getoetet": 145,
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.jenga_score": {
@@ -379,6 +399,11 @@
     "getoetet": 217,
     "messung": "mutmut 3.8.1, Wertung 3"
   },
+  "prozesscode.pruefpause": {
+    "beurteilbar": 28,
+    "getoetet": 25,
+    "messung": "mutmut 3.8.1, Wertung 3"
+  },
   "prozesscode.qa-check": {
     "beurteilbar": 1150,
     "getoetet": 1052,
@@ -410,8 +435,8 @@
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.session-agenda": {
-    "beurteilbar": 1010,
-    "getoetet": 534,
+    "beurteilbar": 1003,
+    "getoetet": 530,
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.stryker-frontend": {

@@ -78,6 +78,10 @@ gedeckte Klasse. Gegen STUMM hilft nur, die **Wirkung** zu prüfen und Auslösun
 
 **Tests sind Pflicht, und sie laufen von selbst.** Jede Änderung an `prozesscode` oder
 `prozesscode/hooks` fährt die gesamte Werkzeug-Suite (PostToolUse, `checks/tooling_tests.py`).
+Nach ihrem ersten Rot ruhen Suite, ruff und ESLint, bis die Änderung fertig ist – sonst meldete jeder
+Zwischenstand eines Edit-Bündels erneut. Aufheben: `python3 -m prozesscode.pruefpause <merker>`
+(der Hinweis nennt den Merker); spätestens am Turn-Ende prüft der Stop-Hook nach
+(`checks/pruefpause.py`).
 Rot bleiben ist keine Option; eine bewusste RED-Phase ist es, aber nur bis zum nächsten Schritt.
 Dasselbe gilt für die **Injektionsquellen** des Session-Starts – `docs/kaizen/principles.md`
 löst die Suite mit aus, weil dort der Text wächst, den ein Guard misst.
