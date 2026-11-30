@@ -499,6 +499,16 @@ def test_kombinierte_quelle_bleibt_bei_obs_zulaessig():
     assert "- Quelle: User + Orchestrator" in eintrag
 
 
+def test_set_schreibt_das_fenster_mit_halbgeviertstrich():
+    neu = oe.set_fields(BESTAND, "OBS-S110-1", status="WIEDERVORLAGE S120-S125")
+    assert "- Status: WIEDERVORLAGE S120–S125" in oe.get(neu, "OBS-S110-1")
+
+
+def test_set_weist_ein_umgekehrtes_fenster_ab():
+    with pytest.raises(ValueError, match="'WIEDERVORLAGE S125–S120' – das Fenster endet vor seinem Anfang"):
+        oe.set_fields(BESTAND, "OBS-S110-1", status="WIEDERVORLAGE S125–S120")
+
+
 def test_set_weist_status_ohne_bekanntes_schluesselwort_ab():
     with pytest.raises(ValueError):
         oe.set_fields(BESTAND, "OBS-S110-1", status="ERLEDIGT")

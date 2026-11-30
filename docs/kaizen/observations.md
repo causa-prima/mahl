@@ -16,8 +16,8 @@ aufnahmebedingung: Hier steht eine vorausschauende Beobachtung am **Prozess** �
 Eintrag-Format:
   ## OBS-S<NNN>-<n> – Kurztitel
   - Quelle: User | Orchestrator | Subagent   (bei Agent-Quelle möglichst präzise: Subagent vs. Orchestrator)
-  - Status: NEU | IN BEOBACHTUNG bis S<NNN> | UMGESETZT (S<NNN>) | VERWORFEN (Grund)
-            (IN BEOBACHTUNG: `bis S<NNN>` = Pflicht-Wiedervorlage-Termin; Mechanik: process.md)
+  - Status: NEU | WIEDERVORLAGE S<bis> | WIEDERVORLAGE S<ab>–S<bis> | UMGESETZT (S<NNN>) | VERWORFEN (Grund)
+            (WIEDERVORLAGE: Fenster frühestens–spätestens, Termin Pflicht; Mechanik: process.md)
   - Impact: KRITISCH | HOCH | MITTEL | GERING    Häufigkeit: gelegentlich | häufig | dauerhaft
             (Score = Impact × Häufigkeit steuert Priorität UND ob der Drain die Session
              beansprucht. Skala und Herleitung: [„Score und Behandlungswürdigkeit"](process.md#KPR-score).
@@ -319,7 +319,7 @@ Drain-Mechanismus (Wert-/Alters-/Wiedervorlage-Lane), Quer-Bewegung LL↔OBS: do
 
 ## OBS-S155-2 – Regel- und Anweisungsbestand belegt Agenten-Kontext ohne nachgewiesene Wirkung
 - Quelle: User + Orchestrator
-- Status: IN BEOBACHTUNG bis S165
+- Status: WIEDERVORLAGE S165
 - Impact: MITTEL    Häufigkeit: dauerhaft
 - Kategorie: PROZESS    Kontext: Doku
 - Beobachtung: principles.md, Skills und Guidelines enthalten viele Regeln, die bei jedem Session-Start oder Skill-Aufruf in den Kontext geladen werden. Für einen Teil davon ist nicht belegt, dass sie das Verhalten des Agenten ändern; manche beschreiben möglicherweise, was ein Agent ohnehin tut. Jede solche Regel kostet Kontext und konkurriert um Aufmerksamkeit mit den Regeln, die tragen. Zugleich erschwert die Breite des Bestands die Ursachenanalyse: Wenn fast jeder Fall von irgendeinem allgemeinen Prinzip abgedeckt ist, wird die Unterscheidung zwischen fehlender und nicht angewendeter Regel unscharf.

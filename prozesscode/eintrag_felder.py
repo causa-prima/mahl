@@ -17,6 +17,8 @@ und die Antwort „später" wird `User – Umfang: …`.
 """
 import re
 
+from .obs_parse import PARKEN, WIEDERVORLAGE_RE
+
 AUFSCHUB_FELD = "Aufschubgrund"
 AUFSCHUB_WERTE = {
     "User": "der User hat „später“ entschieden (vorher gefragt, nicht angenommen)",
@@ -39,9 +41,13 @@ QUELLE_WERTE = ("User", "Orchestrator", "Subagent")
 # Ein Klammerzusatz trägt Information ("Subagent (security-auditor)") und bleibt erlaubt.
 _QUELLE_TEIL_RE = re.compile(rf"^({'|'.join(QUELLE_WERTE)})( \([^()]+\))?$")
 
-# Schlüsselwörter, nach denen obs-drain, obs_parse und obs-archive filtern. `IN BEOBACHTUNG`
-# braucht den Termin: ohne ihn meldet obs_parse nur eine Warnung, und die Wiedervorlage fällt aus.
-_OBS_STATUS_RE = re.compile(r"^(NEU|UMGESETZT|VERWORFEN|IN BEOBACHTUNG bis S\d+)\b")
+# Schlüsselwörter, nach denen obs-drain, obs_parse und obs-archive filtern. `WIEDERVORLAGE`
+# braucht den Termin: ohne ihn wäre das Item sofort fällig. Geschrieben wird sie in einer Form
+# (Großschreibung, Fenster mit Halbgeviertstrich), gelesen wie im Parser.
+_OBS_STATUS_RE = re.compile(r"^(NEU|UMGESETZT|VERWORFEN)\b")
+_ALTE_FORM_RE = re.compile(r"^IN BEOBACHTUNG bis S(\d+)")
+_UMGEKEHRT = "Status: '{wert}' – das Fenster endet vor seinem Anfang."
+_ALTE_FORM = " `IN BEOBACHTUNG bis S<NNN>` heißt jetzt `WIEDERVORLAGE S<NNN>`: WIEDERVORLAGE S{bis}."
 
 
 def pruefe_aufschubgrund(wert: str) -> str:
@@ -89,10 +95,22 @@ def pruefe_quelle(wert: str, kombinierbar: bool) -> str:
 
 
 def pruefe_obs_status(wert: str) -> str:
+    """Den Status prüfen und in Schreibform zurückgeben (Fenster mit Halbgeviertstrich)."""
     wert = (wert or "").strip()
     if _OBS_STATUS_RE.match(wert):
         return wert
+    wiedervorlage = WIEDERVORLAGE_RE.match(wert)
+    if wiedervorlage:
+        erstes, zweites = wiedervorlage.group(1, 2)
+        rest = wert[wiedervorlage.end():]
+        if zweites is None:
+            return f"{PARKEN} S{int(erstes)}{rest}"
+        if int(erstes) > int(zweites):
+            raise ValueError(_UMGEKEHRT.format(wert=wert))
+        return f"{PARKEN} S{int(erstes)}–S{int(zweites)}{rest}"
+    alte_form = _ALTE_FORM_RE.match(wert)
+    hinweis = _ALTE_FORM.format(bis=alte_form.group(1)) if alte_form else ""
     raise ValueError(
         f"Status: '{wert}' beginnt mit keinem bekannten Schlüsselwort. Erlaubt: NEU | "
-        f"UMGESETZT (…) | VERWORFEN (…) | IN BEOBACHTUNG bis S<NNN> – Drain und Archiv "
-        f"filtern danach, ein anderer Wert fiele dort still heraus.")
+        f"UMGESETZT (…) | VERWORFEN (…) | WIEDERVORLAGE S<bis> | WIEDERVORLAGE S<ab>–S<bis> – "
+        f"Drain und Archiv filtern danach, ein anderer Wert fiele dort still heraus.{hinweis}")

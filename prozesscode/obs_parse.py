@@ -7,7 +7,8 @@ Copy-Paste nutzen könnte.
 
 Eintrags-Format (kanonisch im Header von observations.md): `## OBS-S<NNN>-<n> – Titel`,
 dann die Feld-Zeilen `- Status:` / `- Impact: … Häufigkeit: …` / `- Bezug:` … Geparkte
-Items tragen ihr Ablauf-Datum in der Status-Zeile: `IN BEOBACHTUNG bis S<NNN>`.
+Items tragen ihr Wiedervorlage-Fenster in der Status-Zeile: `WIEDERVORLAGE S<ab>–S<bis>` oder
+kurz `WIEDERVORLAGE S<bis>` (Fenster dann nach obs-drain.VORGRIFF).
 """
 import re
 import sys
@@ -23,6 +24,13 @@ FREQ = {"dauerhaft": 4, "häufig": 2, "gelegentlich": 1}
 # Ab hier lohnt die Einzelbehandlung: 2 = MITTEL × häufig, die kleinste Kombination, in der beide
 # Dimensionen über der Bagatellstufe liegen. Darunter führt die Alters-Lane den Eintrag ab.
 WUERDIG_AB = 2
+
+PARKEN = "WIEDERVORLAGE"
+# Fenster frühestens–spätestens; Bindestrich und Halbgeviertstrich gelten gleich (getippt vs.
+# geschrieben), die Schreibung ebenso wie in is_parked – sonst ginge ein per Hand geschriebener
+# Termin verloren. Eine Quelle für Parser und Schreibprüfung (eintrag_felder), damit nie etwas
+# angenommen wird, das hier nicht lesbar ist.
+WIEDERVORLAGE_RE = re.compile(rf"^{PARKEN}\s+S0*(\d+)(?:\s*[–-]\s*S0*(\d+))?\b", re.I)
 
 
 def score_from_keywords(text: str, table: dict, field: str = "Wert") -> float:
@@ -63,10 +71,8 @@ def parse_entries(text: str):
         bezug = field("Bezug")
         title = body.splitlines()[0].lstrip("– ").strip()
 
-        # Wiedervorlage: bei geparkten Items 'IN BEOBACHTUNG bis S<NNN>' das Ablauf-Datum.
-        # Erster Treffer (Status-Prosa darf davor stehen). None, wenn nicht angegeben.
-        wv_m = re.search(r"\bbis\s+S0*(\d+)", status, flags=re.I)
-        wiedervorlage = int(wv_m.group(1)) if wv_m else None
+        # Wiedervorlage: Fenster aus 'WIEDERVORLAGE S<ab>–S<bis>' bzw. nur S<bis> (wv_ab None).
+        wv_ab, wiedervorlage = _fenster(status)
 
         # Datei-Token für Kolokation: Backtick-Tokens, die wie Dateinamen/Pfade aussehen.
         files = set()
@@ -84,7 +90,7 @@ def parse_entries(text: str):
         entries.append({
             "id": oid, "session": session, "sub": sub, "status": status,
             "title": title, "bezug": bezug, "files": files, "zusammen": verwandt,
-            "wiedervorlage": wiedervorlage,
+            "wiedervorlage": wiedervorlage, "wv_ab": wv_ab,
             # Nur die Existenz, nicht der Inhalt: Das Feld ist beim Standardzugriff bewusst
             # verborgen (OBS-S112-8), damit es die Kandidatenbildung nicht prägt. Genau
             # deshalb braucht der Drain-Satz einen Hinweis darauf – sonst wird es vergessen.
@@ -96,8 +102,17 @@ def parse_entries(text: str):
     return entries
 
 
+def _fenster(status: str) -> tuple[int | None, int | None]:
+    treffer = WIEDERVORLAGE_RE.match(status)
+    if not treffer:
+        return None, None
+    if treffer.group(2) is None:
+        return None, int(treffer.group(1))
+    return int(treffer.group(1)), int(treffer.group(2))
+
+
 def is_parked(status: str) -> bool:
-    return status.upper().startswith("IN BEOBACHTUNG")
+    return status.upper().startswith(PARKEN)
 
 
 def is_resolved(status: str) -> bool:
@@ -105,16 +120,27 @@ def is_resolved(status: str) -> bool:
     return s.startswith("UMGESETZT") or s.startswith("VERWORFEN")
 
 
+def is_unknown(status: str) -> bool:
+    """Status ohne Schlüsselwort (alte Form per Hand, Vertipper): weder Pool noch geparkt noch erledigt."""
+    return not (status.upper().startswith("NEU") or is_parked(status) or is_resolved(status))
+
+
 def is_due_parked(entry: dict, cur) -> bool:
     """Geparktes Item, dessen Wiedervorlage erreicht ist → zurück in den Drain.
-    Ohne 'bis S<NNN>' (wiedervorlage None) sofort fällig + Warnung, damit ein
-    geparktes Item nie still liegenbleibt. cur None (Alter unbestimmbar) → datierte
-    bleiben geparkt, undatierte werden fällig."""
+
+    Sofort fällig (+ Warnung) sind ein geparktes Item ohne Termin und ein Item mit unbekanntem
+    Status: Beide fielen sonst still aus Pool und Wiedervorlage zugleich. Fällig heißt, sie lösen
+    den Drain aus und erscheinen dort – eine Warnung allein erreicht die Session-Agenda nicht, die
+    nur stdout liest. cur None (Alter unbestimmbar) → datierte bleiben geparkt."""
+    if is_unknown(entry["status"]):
+        print(f"WARNUNG: {entry['id']} hat einen unbekannten Status '{entry['status']}' "
+              f"→ als fällig behandelt.", file=sys.stderr)
+        return True
     if not is_parked(entry["status"]):
         return False
     wv = entry.get("wiedervorlage")
     if wv is None:
-        print(f"WARNUNG: {entry['id']} ist IN BEOBACHTUNG ohne 'bis S<NNN>' "
-              f"→ sofort fällig (Wiedervorlage nachtragen).", file=sys.stderr)
+        print(f"WARNUNG: {entry['id']} ist {PARKEN} ohne Termin "
+              f"→ sofort fällig (Termin nachtragen).", file=sys.stderr)
         return True
     return cur is not None and cur >= wv

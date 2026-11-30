@@ -105,8 +105,8 @@
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.eintrag_felder": {
-    "beurteilbar": 55,
-    "getoetet": 41,
+    "beurteilbar": 83,
+    "getoetet": 69,
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.eslint-run": {
@@ -360,18 +360,18 @@
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.obs-drain": {
-    "beurteilbar": 442,
-    "getoetet": 360,
+    "beurteilbar": 503,
+    "getoetet": 422,
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.obs_entry": {
-    "beurteilbar": 507,
-    "getoetet": 425,
+    "beurteilbar": 508,
+    "getoetet": 428,
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.obs_parse": {
-    "beurteilbar": 259,
-    "getoetet": 224,
+    "beurteilbar": 281,
+    "getoetet": 249,
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.open_questions": {

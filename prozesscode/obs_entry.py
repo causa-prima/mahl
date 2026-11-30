@@ -299,7 +299,7 @@ def set_fields(text: str, oid: str, status: str | None = None,
     block = text[span[0]:span[1]]
     pruefe_wohlgeformt(oid, block)
     if status is not None:
-        eintrag_felder.pruefe_obs_status(status)
+        status = eintrag_felder.pruefe_obs_status(status)
     if titel is not None:
         kopf = re.compile(rf"^## {re.escape(oid)} .*$", re.M)
         neue_zeile = f"## {oid} – {_nicht_leer(oid, 'Titel', titel)}"

@@ -183,7 +183,7 @@ def main() -> None:
     p_set.add_argument("--titel", help="Titel korrigieren – er ist zugleich der Kurztitel, "
                                        "unter dem der Eintrag im Gespräch läuft")
     p_set.add_argument("--status", help='z.B. "UMGESETZT (S114)", "VERWORFEN (Grund)", '
-                                        '"IN BEOBACHTUNG bis S120"')
+                                        '"WIEDERVORLAGE S120" oder mit Fenster "WIEDERVORLAGE S117–S120"')
     p_set.add_argument("--entscheidung", help="gewählte Lösung + warum statt der Alternativen")
     p_set.add_argument("--zusammen-erledigen", metavar="IDS",
                        help="Kanten setzen/korrigieren: OBS-IDs oder 'keiner'. Wird eingefügt, "

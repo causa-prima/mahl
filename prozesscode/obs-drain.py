@@ -7,9 +7,11 @@ Konsumenten: der SessionStart-Hook (Injektion des Vorschlags) und der Skill `dra
 
 Drei Lanes + zwei Zusatz-Marker (Begriffe kanonisch in docs/kaizen/process.md#KPR-drain):
   - Wert-Lane: behandlungswürdige Einheiten (Score ≥ WUERDIG_AB) nach Score, bis KAPAZITAET Einträge.
-  - Alters-Lane: alle NEU-Items älter als ALT_AB, sonst das älteste (Entscheidung erzwungen).
-  - Wiedervorlage-Lane: fällige geparkte Items (IN BEOBACHTUNG bis S<NNN>, Termin erreicht)
-    → garantiert (nicht rate-gedeckelt). Ersetzt den früheren Retro-Backstop.
+  - Alters-Lane: alle NEU-Items älter als ALT_AB − VORGRIFF, sonst das älteste (Entscheidung erzwungen).
+  - Wiedervorlage-Lane: fällige geparkte Items (WIEDERVORLAGE …, Fensterende erreicht, oder
+    unbekannter Status) → garantiert (nicht rate-gedeckelt).
+  - Wiedervorlagen im Fenster: geparkte Items, deren Fenster läuft → prüfen im laufenden Drain,
+    lösen selbst nichts aus.
   - Kolokation (Marker): andere drainbare OBS an derselben Datei.
   - Hygiene (Marker): aufgelöste (UMGESETZT/VERWORFEN), noch nicht archivierte Items → Verschiebe-Reminder.
 """
@@ -19,7 +21,7 @@ from pathlib import Path
 from ._cli import Parser
 from .obs_parse import (  # noqa: E402
     OBS_FILE, WUERDIG_AB, parse_entries, score,
-    is_parked, is_due_parked, is_resolved,
+    is_parked, is_due_parked, is_resolved, is_unknown,
 )
 from .repo_kontext import current_session, repo_root  # noqa: E402
 
@@ -37,6 +39,13 @@ TOP_N = 5          # Einheiten in der Trigger-Summe – die gemessene Kapazität
 TRIGGER_WERT = 9   # = KRITISCH × gelegentlich: der kleinste Einzelbefund, der eine Session allein
                    # rechtfertigt.
 TRIGGER_ALT = 4    # Einträge über ALT_AB, ab denen der Drain auch ohne Wert beansprucht.
+VORGRIFF = 3       # Sessions, die ein Drain vorausgreift: Die Alters-Lane nimmt auch, was in so
+                   # vielen Sessions überaltern würde, und eine Wiedervorlage ohne ausdrückliches
+                   # Fenster ist so viele Sessions vor ihrem Termin „im Fenster". Ohne Vorgriff
+                   # überaltern Erfassungsschübe in Folge-Sessions und lösen Drain auf Drain aus.
+                   # Der Auslöser selbst zählt weiter erst über ALT_AB. Beide Bedeutungen
+                   # teilen den Wert bewusst: Ein Drain greift für alles gleich weit voraus.
+ALTERS_LANE_AB = ALT_AB - VORGRIFF   # ab diesem Alter (exklusiv) nimmt der Satz einen Eintrag
 
 
 def cluster(drainable):
@@ -108,7 +117,7 @@ def wert_einheiten(drainable):
 
 
 def compute(entries, cur=None):
-    # Drainable = Status NEU. IN BEOBACHTUNG = geparkt, UMGESETZT/VERWORFEN = erledigt → nicht im Pool.
+    # Drainable = Status NEU. WIEDERVORLAGE = geparkt, UMGESETZT/VERWORFEN = erledigt → nicht im Pool.
     # (Ein LL-/OBS-/CM-Bezug ist nur ein Querverweis, kein Drain-Ausschluss.)
     drainable = [e for e in entries if e["status"].upper().startswith("NEU")]
     b = len(drainable)
@@ -120,12 +129,12 @@ def compute(entries, cur=None):
     # Portionen sorgt der Skill (er legt wenige Einheiten auf einmal vor), nicht dieser Satz.
     wert = wert_einheiten(drainable)
 
-    # Alters-Lane: alles über ALT_AB – sonst (oder wenn das Alter unbestimmbar ist) das älteste.
-    # Ohne den Vollzugriff bliebe bei einem gewachsenen Altbestand ein Eintrag je Drain übrig,
-    # während mehr als einer pro Session nachaltert.
+    # Alters-Lane: alles über ALT_AB samt Vorgriff – sonst (oder wenn das Alter unbestimmbar ist)
+    # das älteste. Ohne den Vollzugriff bliebe bei einem gewachsenen Altbestand ein Eintrag je
+    # Drain übrig, während mehr als einer pro Session nachaltert.
     gewaehlt = {e["id"] for u in wert for e in u}
     rest = [e for e in drainable if e["id"] not in gewaehlt]
-    alt = [e for e in rest if _alter(cur, e) > ALT_AB]
+    alt = [e for e in rest if _alter(cur, e) > ALTERS_LANE_AB]
     if not alt and rest:
         alt = [min(rest, key=lambda e: (e["session"], e["sub"]))]
     alt.sort(key=lambda e: (e["session"], e["sub"]))
@@ -147,10 +156,28 @@ def triggers(entries, cur) -> bool:
 
 
 def due_parked(entries, cur):
-    # Geparkte Items, deren Wiedervorlage (IN BEOBACHTUNG bis S<NNN>) erreicht ist → zurück in
+    # Geparkte Items, deren Fensterende erreicht ist (oder mit unbekanntem Status) → zurück in
     # den Drain. Garantierte Lane (nicht rate-gedeckelt): der gewählte Termin MUSS surfacen.
     return sorted((e for e in entries if is_due_parked(e, cur)),
                   key=lambda e: (e["session"], e["sub"]))
+
+
+def im_fenster(entries, cur):
+    """Geparkte Items, deren Wiedervorlage-Fenster läuft, die aber noch nicht fällig sind.
+
+    Ein laufender Drain prüft sie mit: Voraussetzung erfüllt → behandeln, sonst neu terminieren
+    oder lassen. Zum Auslöser zählen sie nicht – sonst erzeugte der Vorgriff selbst Drains.
+    Fensteranfang ohne ausdrückliche Angabe: Termin − VORGRIFF.
+    """
+    if cur is None:
+        return []
+    def laeuft(e):
+        bis = e.get("wiedervorlage")
+        if not is_parked(e["status"]) or bis is None:
+            return False
+        ab = e["wv_ab"] if e.get("wv_ab") is not None else bis - VORGRIFF
+        return ab <= cur < bis
+    return sorted((e for e in entries if laeuft(e)), key=lambda e: (e["session"], e["sub"]))
 
 
 def colocation(item, drainable, exclude=frozenset()):
@@ -201,11 +228,12 @@ def render(root: Path, entries):
     for meldung in tote_kanten(drainable):
         print(meldung, file=sys.stderr)
     due = due_parked(entries, cur)
+    fenster = im_fenster(entries, cur)
     resolved = [e for e in entries if is_resolved(e["status"])]
 
-    # "Leer" nur wenn es WIRKLICH nichts zu tun gibt – fällige Wiedervorlagen und
+    # "Leer" nur wenn es WIRKLICH nichts zu tun gibt – Wiedervorlagen und
     # aufgelöst-aber-unarchivierte Items müssen auch ohne NEU-Backlog erscheinen.
-    if b == 0 and not due and not resolved:
+    if b == 0 and not due and not fenster and not resolved:
         return "OBS-Drain – Backlog leer (keine drainbaren NEU-Items), kein Drain nötig."
 
     count = sum(len(u) for u in wert) + len(alt)
@@ -229,8 +257,9 @@ def render(root: Path, entries):
                 lines.append(f"{praefix}{e['id']}  [{e['impact_raw']} × {e['freq_raw']} = "
                              f"{score(e):g}]  {e['title']}{ctag}{_vtag(e)}")
     if alt:
-        titel = (f"Alters-Lane (älter als {ALT_AB} Sessions, Entscheidung erzwungen):"
-                 if any(_alter(cur, e) > ALT_AB for e in alt)
+        titel = (f"Alters-Lane (älter als {ALTERS_LANE_AB} Sessions ({ALT_AB} abzüglich Vorgriff "
+                 f"{VORGRIFF}), Entscheidung erzwungen):"
+                 if any(_alter(cur, e) > ALTERS_LANE_AB for e in alt)
                  else "Alters-Lane (ältestes, Entscheidung erzwungen):")
         lines += ["", titel]
         for e in alt:
@@ -241,14 +270,26 @@ def render(root: Path, entries):
     if due:
         lines += ["", "Fällige Wiedervorlagen (geparkt, Termin erreicht → entscheiden):"]
         for e in due:
-            bis = f"bis S{e['wiedervorlage']}" if e["wiedervorlage"] else "ohne Datum"
-            lines.append(f"  - {e['id']}  (war geparkt {bis})  {e['title']}")
+            lines.append(f"  - {e['id']}  ({_grund_faellig(e)})  {e['title']}")
+    if fenster:
+        lines += ["", "Wiedervorlagen im Fenster (prüfen: Voraussetzung erfüllt → behandeln, "
+                      "sonst Termin prüfen):"]
+        for e in fenster:
+            lines.append(f"  - {e['id']}  ({e['status']})  {e['title']}")
     if resolved:
         lines += ["", "Aufgelöst, noch in observations.md → ins Archiv verschieben"
                   " (`python3 -m prozesscode.obs-archive`): "
                   + ", ".join(e["id"] for e in resolved) + "."]
     lines += ["", "→ Skill `draining-observations` zum Abarbeiten (umsetzen / verwerfen / aufschieben)."]
     return "\n".join(lines)
+
+
+def _grund_faellig(e) -> str:
+    if is_unknown(e["status"]):
+        return f"Status unbekannt: '{e['status']}' – korrigieren"
+    if e["wiedervorlage"] is None:
+        return "ohne Termin"
+    return f"war geparkt bis S{e['wiedervorlage']}"
 
 
 def main(argv: list[str] | None = None):

@@ -46,7 +46,7 @@ def test_archive_preserves_full_block_content():
 
 
 def test_archive_noop_when_nothing_resolved():
-    obs = PRE + make("OBS-S090-1") + make("OBS-S090-2", status="IN BEOBACHTUNG bis S099")
+    obs = PRE + make("OBS-S090-1") + make("OBS-S090-2", status="WIEDERVORLAGE S099")
     new_obs, new_arch, moved = oa.archive_resolved(obs, "# Archiv\n")
     assert moved == [] and new_obs == obs and new_arch == "# Archiv\n"
 

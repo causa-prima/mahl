@@ -1,5 +1,7 @@
 """Tests für obs_parse.py – Eintrags-Parsing, Scoring, Status-Filter."""
 
+import pytest
+
 from prozesscode import obs_parse as op
 
 
@@ -93,59 +95,81 @@ def test_unknown_frequency_falls_back(capsys):
 
 
 def test_status_filters():
-    assert op.is_parked("IN BEOBACHTUNG – Pilot") and not op.is_parked("NEU")
+    assert op.is_parked("WIEDERVORLAGE S120") and not op.is_parked("NEU")
+    assert not op.is_parked("IN BEOBACHTUNG bis S120")  # alte Form: kein Schlüsselwort mehr
     assert op.is_resolved("UMGESETZT (S091)") and op.is_resolved("VERWORFEN (x)")
     assert not op.is_resolved("NEU")
 
 
 
-# --- Wiedervorlage (IN BEOBACHTUNG bis S<NNN>): geparkte Items mit Ablaufdatum ----------
+# --- Wiedervorlage (WIEDERVORLAGE S<ab>–S<bis> oder S<bis>): geparkte Items mit Fenster ----
 
 def test_wiedervorlage_parsed():
-    e = parse(make("OBS-S085-3", status="IN BEOBACHTUNG bis S096"))[0]
-    assert e["wiedervorlage"] == 96
+    e = parse(make("OBS-S085-3", status="WIEDERVORLAGE S096"))[0]
+    assert (e["wv_ab"], e["wiedervorlage"]) == (None, 96)
+
+
+@pytest.mark.parametrize("status", [
+    "WIEDERVORLAGE S090–S096",      # Halbgeviertstrich: schreibt obs set
+    "WIEDERVORLAGE S090-S096",      # Bindestrich: tippt man
+    "WIEDERVORLAGE S090 – S096",
+    "Wiedervorlage S090–S096",      # per Hand: Schreibung wie is_parked (upper) – sonst Termin verloren
+])
+def test_wiedervorlage_fenster_parsed(status):
+    e = parse(make("OBS-S085-3", status=status))[0]
+    assert (e["wv_ab"], e["wiedervorlage"]) == (90, 96)
+
+
+def test_wiedervorlage_mit_nachsatz():
+    e = parse(make("OBS-S085-4", status="WIEDERVORLAGE S100 (Pilot läuft)"))[0]
+    assert (e["wv_ab"], e["wiedervorlage"]) == (None, 100)
 
 
 def test_wiedervorlage_absent_is_none():
-    assert parse(make("OBS-S090-1", status="NEU"))[0]["wiedervorlage"] is None
-    assert parse(make("OBS-S090-2", status="IN BEOBACHTUNG"))[0]["wiedervorlage"] is None
-
-
-def test_wiedervorlage_embedded_in_prose():
-    # Erster 'bis S<NNN>'-Treffer zählt, auch wenn Status-Prosa davor steht.
-    e = parse(make("OBS-S085-4", status="IN BEOBACHTUNG – Pilot läuft, bis S100 neu bewerten"))[0]
-    assert e["wiedervorlage"] == 100
-
-
-def test_wiedervorlage_first_of_multiple_wins():
-    # Mehrere 'bis S<NNN>' in einer Status-Zeile -> der ERSTE Treffer zählt (re.search).
-    e = parse(make("OBS-S085-3", status="IN BEOBACHTUNG bis S095 bis S100"))[0]
-    assert e["wiedervorlage"] == 95
+    for status in ("NEU", "WIEDERVORLAGE", "UMGESETZT (S096)"):
+        e = parse(make("OBS-S090-1", status=status))[0]
+        assert (e["wv_ab"], e["wiedervorlage"]) == (None, None)
 
 
 def test_is_due_parked_by_date():
-    e = parse(make("OBS-S085-3", status="IN BEOBACHTUNG bis S096"))[0]
+    e = parse(make("OBS-S085-3", status="WIEDERVORLAGE S090–S096"))[0]
     assert op.is_due_parked(e, cur=96)        # cur == bis -> fällig
     assert op.is_due_parked(e, cur=97)        # cur > bis  -> fällig
-    assert not op.is_due_parked(e, cur=95)    # cur < bis  -> noch geparkt
+    assert not op.is_due_parked(e, cur=95)    # im Fenster -> noch nicht fällig
 
 
 def test_is_due_parked_dated_not_due_when_cur_none():
     # cur None (Alter unbestimmbar) -> datiertes Item bleibt geparkt, wird NICHT still fällig.
-    e = parse(make("OBS-S085-3", status="IN BEOBACHTUNG bis S096"))[0]
+    e = parse(make("OBS-S085-3", status="WIEDERVORLAGE S096"))[0]
     assert not op.is_due_parked(e, cur=None)
 
 
 def test_is_due_parked_missing_date_is_due_with_warning(capsys):
-    # Geparkt ohne 'bis S<NNN>' -> sofort fällig (kann nicht still verschwinden) + Warnung.
-    e = parse(make("OBS-S085-12", status="IN BEOBACHTUNG"))[0]
-    assert op.is_due_parked(e, cur=96)
-    assert "WARNUNG" in capsys.readouterr().err
+    # Geparkt ohne Termin -> sofort fällig (kann nicht still verschwinden) + Warnung.
+    e = parse(make("OBS-S085-12", status="WIEDERVORLAGE"))[0]
+    assert op.is_due_parked(e, cur=None)
+    assert "OBS-S085-12" in capsys.readouterr().err
 
 
-def test_is_due_parked_false_for_neu():
-    e = parse(make("OBS-S090-1", status="NEU"))[0]
-    assert not op.is_due_parked(e, cur=999)
+@pytest.mark.parametrize("status", ["IN BEOBACHTUNG bis S096", "NUE", ""])
+def test_unbekannter_status_ist_faellig(status, capsys):
+    # Ein Status ohne Schlüsselwort (alte Form per Hand, Vertipper) fiele sonst aus Pool und
+    # Wiedervorlage zugleich heraus. Fällig heißt: Er löst den Drain aus und erscheint dort.
+    e = parse(make("OBS-S085-5", status=status))[0]
+    assert op.is_due_parked(e, cur=None)
+    assert op.is_unknown(e["status"])
+    assert "OBS-S085-5" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("status", ["NEU", "WIEDERVORLAGE S096", "UMGESETZT (S096)", "VERWORFEN (x)"])
+def test_bekannte_status_sind_nicht_unbekannt(status):
+    assert not op.is_unknown(status)
+
+
+def test_is_due_parked_false_for_neu_and_resolved():
+    for status in ("NEU", "UMGESETZT (S091)", "VERWORFEN (x)"):
+        e = parse(make("OBS-S090-1", status=status))[0]
+        assert not op.is_due_parked(e, cur=999)
 
 
 # --- Robustheit (von FuncReview4 angefragt) ----------------------------------------------

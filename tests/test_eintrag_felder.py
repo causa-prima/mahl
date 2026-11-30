@@ -97,18 +97,35 @@ def test_quelle_kombiniert_prueft_jeden_teil():
 # --- OBS-Status: die Schlüsselwörter, von denen Drain und Archiv abhängen -----------
 @pytest.mark.parametrize("wert", [
     "NEU", "UMGESETZT (S114)", "VERWORFEN (kein Bedarf)",
-    "IN BEOBACHTUNG bis S140 – nach drei Läufen neu bewerten",
+    "WIEDERVORLAGE S140 (nach drei Läufen neu bewerten)",
+    "WIEDERVORLAGE S135–S140", "WIEDERVORLAGE S140–S140",
 ])
 def test_obs_status_zulaessig(wert):
     assert ef.pruefe_obs_status(wert) == wert
 
 
+@pytest.mark.parametrize(("wert", "geschrieben"), [
+    ("WIEDERVORLAGE S135-S140", "WIEDERVORLAGE S135–S140"),
+    ("Wiedervorlage S140", "WIEDERVORLAGE S140"),          # Schreibweise wie der Parser liest
+    ("wiedervorlage S0135-S0140", "WIEDERVORLAGE S135–S140"),
+    ("WIEDERVORLAGE S135 - S140 (Grund)", "WIEDERVORLAGE S135–S140 (Grund)"),
+])
+def test_obs_status_fenster_einheitlich_mit_halbgeviertstrich(wert, geschrieben):
+    assert ef.pruefe_obs_status(wert) == geschrieben
+
+
 @pytest.mark.parametrize("wert", [
     "ERLEDIGT",
     "umgesetzt",                    # Drain und Archiv vergleichen nach upper() – aber einheitlich schreiben
-    "IN BEOBACHTUNG",               # ohne Termin: obs_parse warnt nur, die Wiedervorlage fiele aus
-    "IN BEOBACHTUNG bis irgendwann",
+    "WIEDERVORLAGE",                # ohne Termin: das Item würde sofort fällig
+    "WIEDERVORLAGE irgendwann",
+    "WIEDERVORLAGE S140–S135",      # Fenster endet vor seinem Anfang
 ])
 def test_obs_status_abgewiesen(wert):
     with pytest.raises(ValueError):
         ef.pruefe_obs_status(wert)
+
+
+def test_obs_status_alte_form_nennt_die_neue():
+    with pytest.raises(ValueError, match="WIEDERVORLAGE S140"):
+        ef.pruefe_obs_status("IN BEOBACHTUNG bis S140")

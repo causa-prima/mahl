@@ -27,7 +27,7 @@ def test_only_status_filters_drainable():
         make("OBS-S090-1"),                                  # NEU -> drainbar
         make("OBS-S090-2", status="UMGESETZT (S091)"),       # erledigt -> raus
         make("OBS-S090-3", status="VERWORFEN (Grund)"),      # verworfen -> raus
-        make("OBS-S090-4", status="IN BEOBACHTUNG"),         # geparkt -> raus
+        make("OBS-S090-4", status="WIEDERVORLAGE S099"),     # geparkt -> raus
         make("OBS-S090-5", bezug="LL-S088-1"),               # LL-Bezug, aber NEU -> drainbar
     )
     _, _, b, drainable = od.compute(entries)
@@ -35,10 +35,10 @@ def test_only_status_filters_drainable():
     assert {e["id"] for e in drainable} == {"OBS-S090-1", "OBS-S090-5"}
 
 
-def test_in_beobachtung_geparkt_excluded():
+def test_wiedervorlage_geparkt_excluded():
     entries = parse(
         make("OBS-S090-1", status="NEU"),
-        make("OBS-S090-2", status="IN BEOBACHTUNG – Pilot läuft"),  # geparkt -> raus
+        make("OBS-S090-2", status="WIEDERVORLAGE S120 (Pilot läuft)"),  # geparkt -> raus
     )
     _, _, b, drainable = od.compute(entries)
     assert b == 1 and drainable[0]["id"] == "OBS-S090-1"
@@ -233,12 +233,13 @@ def test_trigger_age_counts_only_beyond_alt_ab():
 def test_trigger_fires_on_due_wiedervorlage():
     # Die Wiedervorlage ist zugesagt: Am Termin muss sie vorgelegt werden. Hinge sie an den
     # beiden anderen Auslösern, käme sie nur, wenn der Drain ohnehin dran ist.
-    entries = parse(make("OBS-S085-3", status="IN BEOBACHTUNG bis S096", impact="GERING"))
+    entries = parse(make("OBS-S085-3", status="WIEDERVORLAGE S096", impact="GERING"))
     assert od.triggers(entries, cur=96) is True
 
 
 def test_trigger_silent_on_wiedervorlage_not_yet_due():
-    entries = parse(make("OBS-S085-3", status="IN BEOBACHTUNG bis S099", impact="GERING"))
+    # 96 liegt im Fenster S096–S099: Das Fenster zieht in einen laufenden Drain, löst aber keinen aus.
+    entries = parse(make("OBS-S085-3", status="WIEDERVORLAGE S099", impact="GERING"))
     assert od.triggers(entries, cur=96) is False
 
 
@@ -322,9 +323,9 @@ def test_due_parked_filters_and_sorts():
     # Fällig = geparkt UND Wiedervorlage erreicht (oder ohne Datum). Sortiert nach session/sub.
     entries = parse(
         make("OBS-S090-1", status="NEU"),                       # NEU -> nicht hier
-        make("OBS-S085-4", status="IN BEOBACHTUNG bis S099"),   # noch geparkt
-        make("OBS-S085-3", status="IN BEOBACHTUNG bis S096"),   # fällig (96>=96)
-        make("OBS-S080-1", status="IN BEOBACHTUNG"),            # ohne Datum -> sofort fällig
+        make("OBS-S085-4", status="WIEDERVORLAGE S099"),   # noch geparkt
+        make("OBS-S085-3", status="WIEDERVORLAGE S096"),   # fällig (96>=96)
+        make("OBS-S080-1", status="WIEDERVORLAGE"),             # ohne Datum -> sofort fällig
     )
     due = od.due_parked(entries, cur=96)
     assert [e["id"] for e in due] == ["OBS-S080-1", "OBS-S085-3"]
@@ -335,10 +336,10 @@ def test_render_due_parked_resurfaces(monkeypatch):
     monkeypatch.setattr(od, "current_session", lambda root: 96)
     out = od.render(od.Path("."), parse(
         make("OBS-S090-1"),                                     # NEU
-        make("OBS-S085-3", status="IN BEOBACHTUNG bis S096"),   # fällig
-        make("OBS-S085-4", status="IN BEOBACHTUNG bis S099"),   # noch geparkt
+        make("OBS-S085-3", status="WIEDERVORLAGE S096"),   # fällig
+        make("OBS-S085-4", status="WIEDERVORLAGE S100"),   # geparkt, Fenster S097–S100
     ))
-    assert "Fällige Wiedervorlagen" in out
+    assert "Fällige Wiedervorlagen" in out and "war geparkt bis S96" in out
     assert "OBS-S085-3" in out and "OBS-S085-4" not in out
 
 
@@ -377,8 +378,8 @@ def test_render_resolved_only_is_not_empty_backlog(monkeypatch):
 def test_warn_far_parks_beyond_threshold(capsys):
     # Wiedervorlage > FAR_PARK Sessions voraus -> stderr-Warnung; an/unter der Schwelle: still.
     entries = parse(
-        make("OBS-S085-1", status="IN BEOBACHTUNG bis S200"),   # 200-96 = 104 voraus -> Warnung
-        make("OBS-S085-2", status=f"IN BEOBACHTUNG bis S{96 + od.FAR_PARK}"),  # genau Schwelle -> still
+        make("OBS-S085-1", status="WIEDERVORLAGE S200"),   # 200-96 = 104 voraus -> Warnung
+        make("OBS-S085-2", status=f"WIEDERVORLAGE S{96 + od.FAR_PARK}"),  # genau Schwelle -> still
         make("OBS-S085-3", status="NEU"),                       # nicht geparkt -> ignoriert
     )
     od.warn_far_parks(entries, cur=96)
@@ -389,13 +390,82 @@ def test_warn_far_parks_beyond_threshold(capsys):
 
 def test_warn_far_parks_silent_when_cur_none(capsys):
     # cur None (Alter unbestimmbar) -> keine Warnung (kein Fehlalarm).
-    od.warn_far_parks(parse(make("OBS-S085-1", status="IN BEOBACHTUNG bis S200")), cur=None)
+    od.warn_far_parks(parse(make("OBS-S085-1", status="WIEDERVORLAGE S200")), cur=None)
     assert capsys.readouterr().err == ""
 
 
 def test_render_due_parked_without_neu(monkeypatch):
     # Auch ohne drainbare NEU-Items erscheinen fällige Wiedervorlagen (nicht "Backlog leer").
     monkeypatch.setattr(od, "current_session", lambda root: 96)
-    out = od.render(od.Path("."), parse(make("OBS-S085-3", status="IN BEOBACHTUNG bis S096")))
+    out = od.render(od.Path("."), parse(make("OBS-S085-3", status="WIEDERVORLAGE S096")))
     assert "Backlog leer" not in out
     assert "Fällige Wiedervorlagen" in out and "OBS-S085-3" in out
+
+
+# --- Vorgriff: ein Drain nimmt mit, was in den nächsten VORGRIFF Sessions fällig würde -------
+
+def test_alters_lane_greift_vor():
+    # Ohne Vorgriff überalterten Schübe in Folge-Sessions und lösten Drain auf Drain aus.
+    grenze = od.ALT_AB - od.VORGRIFF
+    entries = parse(make(f"OBS-S{100 - grenze - 1:03d}-1", impact="GERING"),   # knapp drüber
+                    make(f"OBS-S{100 - grenze:03d}-1", impact="GERING"))        # genau an der Grenze
+    _, alt, _, _ = od.compute(entries, cur=100)
+    assert [e["id"] for e in alt] == [f"OBS-S{100 - grenze - 1:03d}-1"]
+
+
+def test_trigger_zaehlt_den_vorgriff_nicht():
+    # Der Vorgriff erweitert nur den Satz; ausgelöst wird weiter erst über ALT_AB.
+    entries = parse(*[make(f"OBS-S{100 - od.ALT_AB + 1:03d}-{i}", impact="GERING")
+                      for i in range(1, od.TRIGGER_ALT + 1)])
+    assert od.triggers(entries, cur=100) is False
+
+
+def test_render_alters_lane_nennt_den_vorgriff(monkeypatch):
+    monkeypatch.setattr(od, "current_session", lambda root: 100)
+    out = od.render(od.Path("."), parse(make("OBS-S087-1", impact="GERING")))   # Alter 13
+    assert (f"älter als {od.ALT_AB - od.VORGRIFF} Sessions ({od.ALT_AB} abzüglich Vorgriff "
+            f"{od.VORGRIFF})") in out and "OBS-S087-1" in out
+
+
+def test_im_fenster_standard_und_ausdruecklich():
+    entries = parse(
+        make("OBS-S085-1", status="WIEDERVORLAGE S099"),        # Standard: S096–S099 -> drin
+        make("OBS-S085-2", status="WIEDERVORLAGE S090–S120"),   # ausdrücklich, 96 drin
+        make("OBS-S085-3", status="WIEDERVORLAGE S097–S120"),   # beginnt erst nach 96
+        make("OBS-S085-4", status="WIEDERVORLAGE S100"),        # Standard: S097–S100 -> noch nicht
+        make("OBS-S085-5", status="WIEDERVORLAGE S096"),        # fällig, nicht "im Fenster"
+        make("OBS-S080-1", status="WIEDERVORLAGE S096–S099"),   # Fensteranfang zählt mit
+        make("OBS-S080-2", status="WIEDERVORLAGE"),             # ohne Termin: fällig, kein Fenster
+        make("OBS-S090-1"),                                     # NEU
+    )
+    assert [e["id"] for e in od.im_fenster(entries, cur=96)] == [
+        "OBS-S080-1", "OBS-S085-1", "OBS-S085-2"]
+
+
+def test_im_fenster_ohne_aktuelle_session_leer():
+    assert od.im_fenster(parse(make("OBS-S085-1", status="WIEDERVORLAGE S099")), cur=None) == []
+
+
+def test_render_zeigt_wiedervorlagen_im_fenster(monkeypatch):
+    # Auch ohne NEU-Backlog: sonst verschluckte die Leer-Rückgabe die Gruppe.
+    monkeypatch.setattr(od, "current_session", lambda root: 96)
+    out = od.render(od.Path("."), parse(make("OBS-S085-1", status="WIEDERVORLAGE S099")))
+    assert "Backlog leer" not in out
+    assert "Wiedervorlagen im Fenster" in out and "OBS-S085-1" in out
+    assert "Fällige Wiedervorlagen" not in out
+
+
+def test_unbekannter_status_loest_aus_und_erscheint(monkeypatch):
+    # Ein Eintrag mit unbekanntem Status fiele sonst still aus Pool und Wiedervorlage heraus;
+    # eine stderr-Warnung allein erreicht die Session-Agenda nicht.
+    entries = parse(make("OBS-S085-3", status="IN BEOBACHTUNG bis S120", impact="GERING"))
+    assert od.triggers(entries, cur=96) is True
+    monkeypatch.setattr(od, "current_session", lambda root: 96)
+    out = od.render(od.Path("."), entries)
+    assert "Fällige Wiedervorlagen" in out and "OBS-S085-3" in out and "Status unbekannt" in out
+
+
+def test_render_wiedervorlage_ohne_termin_nennt_den_grund(monkeypatch):
+    monkeypatch.setattr(od, "current_session", lambda root: 96)
+    out = od.render(od.Path("."), parse(make("OBS-S085-3", status="WIEDERVORLAGE")))
+    assert "OBS-S085-3  (ohne Termin)" in out

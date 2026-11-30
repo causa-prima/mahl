@@ -35,7 +35,9 @@ Meldet das Script „Backlog leer", bestätige das kurz und beende – nichts zu
 **drainbare** OBS – Status `NEU` – und ist daher kleiner als die Liste in `observations.md`.)
 
 Der Satz liefert **Wert-Lane** + **Alters-Lane**, dazu ggf. **fällige Wiedervorlagen** (geparkte Items, deren
-Termin erreicht ist), **offene Fragen** und einen **Hygiene-Reminder** (aufgelöst, aber noch nicht archiviert).
+Termin erreicht ist), **Wiedervorlagen im Fenster** (geparkt, Fenster läuft – prüfen, s.
+[„Ausgang festhalten"](#DRN-ausgang-festhalten)), **offene Fragen** und einen **Hygiene-Reminder** (aufgelöst,
+aber noch nicht archiviert).
 Definitionen: [„Lanes und Trigger"](../../../docs/kaizen/process.md#KPR-lanes-trigger). Ein **`+Koloc:`-Marker** an
 einer Zeile nennt offene OBS an derselben Datei (Kandidaten für Same-Artefakt-Mitnahme, s.
 [Schritt „**Kolokation & Konsolidierung erwägen**"](#DRN-kolokation)). Eine `Einheit [Σ …]` fasst *verwandte* Einträge zusammen, die
@@ -155,9 +157,15 @@ python3 -m prozesscode.obs set OBS-SNNN-N --status "UMGESETZT (S<NNN>)" --entsch
 - **umsetzen** → Änderung durchführen (je nach Art via TDD/Guidelines/review-code), Status auf
   `UMGESETZT (S<NNN>)`, gewählte Lösung + CM-Bezug ins Feld `Entscheidung/Maßnahme:`.
 - **verwerfen** → Status auf `VERWORFEN (Grund)`; der Grund ist Pflicht (auditierbar, rückholbar).
-- **aufschieben** → Status auf `IN BEOBACHTUNG bis S<NNN>`; das **`bis S<NNN>` ist Pflicht**
-  (Wiedervorlage-Termin; sinnvoll wählen, nicht beliebig weit – Mechanik: `process.md`). Grund ins Feld
-  `Entscheidung/Maßnahme:`. Wird ein Item als **fällige Wiedervorlage erneut** aufgeschoben, ist das ein
+- **aufschieben** → Status auf `WIEDERVORLAGE S<ab>–S<bis>` oder kurz `WIEDERVORLAGE S<bis>`; der **Termin
+  ist Pflicht** (sinnvoll wählen, nicht beliebig weit – Mechanik: `process.md`). Das `ab` lohnt, wenn eine
+  Voraussetzung nicht vor einem bestimmten Zeitpunkt erfüllt sein kann; ein breites Fenster lässt das Item
+  eher in einen ohnehin laufenden Drain fallen. Grund ins Feld `Entscheidung/Maßnahme:`.
+- **Wiedervorlage im Fenster** → Voraussetzung erfüllt: jetzt behandeln. Sonst den Termin prüfen: Ist sie
+  auch zum Termin voraussichtlich nicht erfüllt, Termin realistisch neu setzen (Grund an den User, wie beim
+  Aufschieben); passt er, bleibt der Eintrag unberührt. Ein Verschieben im Fenster ist ein erneutes
+  Aufschieben – es gelten die beiden folgenden Prüfungen.
+- Wird ein Item als **fällige Wiedervorlage erneut** aufgeschoben, ist das ein
   Signal – prüf explizit, ob es nicht besser **verworfen** gehört, mit der Gegenprobe aus der
   [Vorentscheidung](#DRN-vorentscheidung) („wäre er jetzt frisch beobachtet noch wertvoll?"). Wiederholtes
   Aufschieben allein ist kein Verwerfungsgrund – das wäre genau die Abwertung nach Zeitablauf. Für event-basierte
