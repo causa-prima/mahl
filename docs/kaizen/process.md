@@ -617,8 +617,8 @@ Stufe unterschied nichts mehr (geprüft: Git-Historie von `lessons_learned.md` u
 Regeln für die gemeldeten Unklarheiten hinzu (305 → 724 Wörter); jede Runde meldete neue. Die Ursache
 lag im Auftrag – er fragte nach Unklarheiten und bekam sie –, nicht in der Rubrik. Die jetzige
 Fassung entstand umgekehrt: minimal beginnen, eine Regel nur aufnehmen, wenn mehrere Einträge
-**echte** Uneinigkeit zeigen, und am Zweck der Stufen messen (Jenga-Takt, Maßnahmen-Pflicht,
-Muster-Abgleich, OBS-Score), nicht an der Einigkeit allein.
+**echte** Uneinigkeit zeigen, und am Zweck der Stufen messen (heute der OBS-Score; damals auch
+Retro-Takt, Maßnahmen-Pflicht und Muster-Abgleich), nicht an der Einigkeit allein.
 
 **Belegt** an 137 blind gestellten Einträgen (S085–S144, geschichtet in Entwicklungs-, Test- und
 Reserveset), bewertet von Opus – dem Modell, das in der Praxis einstuft:

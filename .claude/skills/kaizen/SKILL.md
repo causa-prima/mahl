@@ -225,11 +225,16 @@ Die Drift der alten Impact-Skala kam schleichend und war nur über die Zeit sich
 ([Herleitung](../../../docs/kaizen/process.md#KPR-impact-warum)). Deshalb wird bei jeder Retro
 nachgemessen:
 
-- **Art, Stufe, Gefunden durch:** drei blinde **Opus**-Bewerter (nie ein kleineres Modell), Rubrik
-  und Ausgabeform in [`references/einstufung_rubrik.md`](references/einstufung_rubrik.md). Einträge
-  ohne Tags, Einstufung, Behandlung und Maßnahmen-Bezug; vorher die Leak-Prüfung (Wörter, die die
-  Einstufung verraten, entfernen). Der Auftrag fragt nur nach Einstufung und Begründung, nie nach
-  Unklarheiten.
+- **Art, Stufe, Gefunden durch, Tätigkeit, Fehlgriff:** drei blinde **Opus**-Bewerter (nie ein
+  kleineres Modell), Rubrik und Ausgabeform in
+  [`references/einstufung_rubrik.md`](references/einstufung_rubrik.md). Einträge ohne Tags, ohne die
+  Felder von Stufe bis Ursache, ohne Behandlung und Maßnahmen-Bezug; vorher die Leak-Prüfung (Wörter,
+  die die Einstufung verraten, entfernen). Der Auftrag fragt nur nach Einstufung und Begründung, nie
+  nach Unklarheiten.
+- **Tätigkeit und Fehlgriff:** gemessen an Defekten außerhalb der Erprobung der Rubrik (S133–S156).
+  Ein Wert, der in der Menge nicht vorkommt, ist nicht gemessen – solange ANDERE GRÖSSE ungemessen
+  ist ([Verlässlichkeit](../../../docs/kaizen/process.md#KPR-taetigkeit-fehlgriff)), fehlende Fälle
+  aus dem Archiv vor S133 dazunehmen.
 - **Übereinstimmung** als Krippendorffs Alpha, nominal je Merkmal (Formel in der Rubrik-Datei). Bei
   kleinem n trägt Alpha nichts (S156: vier Einträge, α ≈ 0,45 aus einer einzigen Uneinigkeit) –
   dann nur die Einzelfälle lesen. Uneinigkeiten werden einzeln gelesen; eine neue Regel braucht
@@ -286,7 +291,7 @@ sagen, erst über mehrere. Jede Retro erhebt deshalb ihren Befund und legt ihn a
   sondern eine Lücke aus [Behandlung geprüft](#KZN-behandlung); **brauchte den Quer-Blick**, und die
   Fälle dafür lagen schon zu einem früheren Zeitpunkt vollständig vor – das spricht für „zu spät".
 - **Zu früh?** Das Gegenstück, sonst misst der Schritt nur in eine Richtung: Welche Schritte liefen
-  leer, weil Material fehlte – Klassen mit nur einem Fall, Maßnahmen ohne neue Evidenz, eine
+  leer, weil Material fehlte – keine Gruppe ab zwei Fällen, Maßnahmen ohne neue Evidenz, eine
   Stichprobe zu klein für ein Alpha?
 - **Zu viel, zu wenig?** Welcher Schritt brachte nichts, was fehlte, wo musste improvisiert werden?
   Das ändert den Ablauf dieses Skills, nicht den Takt.
@@ -328,9 +333,10 @@ Befunden: [Für den Aufrufer](../../agents/gegenleser.md#GGL-aufruf).
 | Maßnahme | Rückfall / Evidenz | Reaktion bzw. Statuswechsel | Begründung |
 Eskalierte Maßnahmen (nur wenn der Report welche ausweist): priorisieren oder verwerfen?
 
-## Quer-Blick – Klassen und Vorschläge
+## Quer-Blick – Gruppen und Vorschläge
 Leitkennzahl (Anteil „Gefunden durch: USER") dieser und der vorigen Perioden.
-| Klasse | Fälle | Vorschlag | Abwägung | Alternativen (verworfen) |
+| Gruppe | Fälle | Vorschlag | Abwägung | Alternativen (verworfen) |
+Gruppen ohne gemeinsame Maßnahme: je eine Zeile mit dem Grund.
 
 ## Prozess-Code-Gesundheit
 - Guards ohne Auslösung: … (kaputt oder überflüssig? – Vorschlag je Guard)

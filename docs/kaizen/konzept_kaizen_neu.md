@@ -15,7 +15,6 @@ Offene Stufen, in der Reihenfolge ihrer Abhängigkeiten:
 
 | Stufe | Was | Grundlage |
 |---|---|---|
-| Code | `lessons.py` mit den neuen Feldern (`Behandelt:` statt `Regel:`; Art, Stufe, `seit`, Gefunden durch, Ursache), Impact-Tag beim LL ersatzlos streichen (im Übergang konstant `MITTEL`, trägt nichts); Parser in `retro_report`; danach den Abschnitt „Übergang" in `process.md`, die Übergangsform im LL-Header und in `closing-session` entfernen | Regeln und Skills festgelegt |
 | Werkzeuge | früherer gleicher Fall; geladene Regelquellen (baut auf dem Verlaufsleser von `check-belege.py` auf); `seit` bestimmen | offene Punkte |
 | Übergang und Altlasten | Archiv-Einträge alt → neu oder bewusster Bruch (Eingang: `docs/kaizen/archive/einstufung_s133_bis_s155.md`); jedes Vorkommen von `KRITISCH` einordnen | offene Punkte |
 | Aufräumen | dieses Konzept löschen; den Test `test_konzept_und_entwurf_der_kaizen_neuordnung_bleiben_geschuetzt` in `tests/test_ref_direction.py` auf das Nötige kürzen | – |
@@ -46,3 +45,9 @@ Modellwechsel?
   dass es ein Werkzeug zeigte. Bis dahin nennt die Retro sie von Hand (Skill `kaizen`, Stichprobe).
 - Für den Altbestand ist offen, ob das Feld `Quelle:` zuverlässig den Finder meint oder den Melder
   (ungeprüft) – relevant für die Leitkennzahl über alte Perioden.
+- Brauchen OBS den Kontext-Tag noch? Kein Script wertet ihn aus; `obs.py` prüft ihn beim Anlegen
+  gegen die Tabelle in `process.md`. Mit der Antwort wird über CM-S124-1 (Kontext-Tag außerhalb der
+  erlaubten Liste fällt still aus der Musteranalyse) entschieden: Braucht OBS das Feld mit festen
+  Werten, bleibt die Maßnahme nötig; sonst entfallen Feld, Prüfung und Maßnahme.
+- CM-Tupel (Impact, Kategorie, Kontext) in `countermeasures.md`: Kein Script liest sie mehr; ob sie
+  bleiben, gehört zur Stufe „Übergang und Altlasten".

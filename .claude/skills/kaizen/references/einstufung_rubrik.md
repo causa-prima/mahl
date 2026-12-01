@@ -1,16 +1,17 @@
 # Rubrik für die blinde Einstufung und Krippendorffs Alpha
 
 Für den Schritt [Stichprobe der Einstufungen](../SKILL.md#KZN-stichprobe). Die Definitionen selbst
-stehen in `docs/kaizen/process.md` (Schnitt, Reichweite); dies ist ihre für blinde Bewerter
-verdichtete Form. Stand S155, in einer Blindrunde mit drei Opus-Bewertern über 36 Einträge: Stufe
-und Gefunden durch einstimmig, Art in 35 von 36 Fällen.
+stehen in `docs/kaizen/process.md` (Schnitt, Reichweite, Tätigkeit und Fehlgriff); unten steht ihre
+für blinde Bewerter verdichtete Form. Art, Stufe und Gefunden durch: Blindrunde mit drei
+Opus-Bewertern über 36 Einträge – Stufe und Gefunden durch einstimmig, Art in 35 von 36 Fällen.
+Art hat im Eintrag kein Feld; sie prüft hier den Schnitt (ist es überhaupt ein Defekt?).
 
 ## Auftrag an die Bewerter
 
 > Jeder Eintrag beschreibt einen Vorfall aus der Arbeit von KI-Agenten an einem Softwareprojekt
-> (ein Orchestrator, der Subagenten beauftragt; der User ist der Projektinhaber). Stufe ihn in drei
-> Merkmalen ein (Art, Stufe, Gefunden durch). Bemessen wird, was in diesem Fall tatsächlich
-> angerichtet war – nicht, was hätte passieren können.
+> (ein Orchestrator, der Subagenten beauftragt; der User ist der Projektinhaber). Stufe ihn in fünf
+> Merkmalen ein (Art, Stufe, Gefunden durch, Tätigkeit, Fehlgriff). Bemessen wird, was in diesem Fall
+> tatsächlich angerichtet war – nicht, was hätte passieren können.
 >
 > **Art.** DEFEKT – es entstand ein falsches Ergebnis: eine inhaltlich falsche Aussage (an den User,
 > an einen Subagenten, in Doku oder Kommentar), fehlerhafter Code oder Test, ein widersprüchlicher
@@ -32,9 +33,17 @@ und Gefunden durch einstimmig, Art in 35 von 36 Fällen.
 > **Gefunden durch** (nur bei DEFEKT). USER; REVIEW (Review-Agent oder Auditor); AUTOMATIK
 > (Testsuite, Mutationstest, Gate, Hook, Build, Werkzeug-Meldung); SELBST (der Handelnde bei der
 > eigenen Kontrolle); ANDERER AGENT (ein anderer Agent außerhalb eines Reviews).
+>
+> **Tätigkeit und Fehlgriff** (nur bei DEFEKT, je genau ein Wert). Entstand das falsche Ergebnis
+> allein durch einen Fehler eines Werkzeugs, ohne dass ein Schritt des Agenten riss: Fehlgriff `–`.
+> \<hier die beiden Tabellen samt Regeln einfügen\>
 
-Ausgabe der Bewerter, eine Zeile je Eintrag: `ID | Art | Stufe | seit | Gefunden durch |
-Begründung (ein Satz)`.
+Den Platzhalter füllt der Abschnitt `KPR-taetigkeit-fehlgriff` aus `docs/kaizen/process.md`
+(`python3 -m prozesscode.doc get KPR-taetigkeit-fehlgriff`), wörtlich, ohne den Einleitungsabsatz,
+den Absatz „Verlässlichkeit" und die Bruchstellen – so gibt es die Definitionen nur einmal.
+
+Ausgabe der Bewerter, eine Zeile je Eintrag: `ID | Art | Stufe | seit | Gefunden durch | Tätigkeit |
+Fehlgriff | Begründung (ein Satz)`.
 
 ## Krippendorffs Alpha, nominal, von Hand
 
