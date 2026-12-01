@@ -351,6 +351,17 @@ def test_known_cm_ids_are_read_from_the_measures_file():
     assert le.cm_ids(bestand) == {"CM-S116-1", "CM-S078-2"}
 
 
+def test_cm_nennt_liest_auch_die_letzte_massnahme_der_datei():
+    """Ohne folgende Überschrift reicht der Eintrag bis zum Dateiende."""
+    bestand = "### CM-S116-1 – Titel\n**Maßnahme:** …\n\n### CM-S140-3 – Letzte\nRückfall (LL-S158-1).\n"
+    assert le.cm_nennt(bestand, "CM-S140-3", "LL-S158-1")
+    assert not le.cm_nennt(bestand, "CM-S116-1", "LL-S158-1")
+
+
+def test_cm_nennt_nichts_fuer_eine_unbekannte_massnahme():
+    assert not le.cm_nennt("### CM-S116-1 – Titel\nLL-S158-1\n", "CM-S999-9", "LL-S158-1")
+
+
 def test_cm_ids_ignores_mentions_outside_headings():
     """Gegenprobe: Eine im Fließtext erwähnte ID ist kein Eintrag – sonst gälte jede
     Erwähnung als Existenznachweis und die Prüfung liefe faktisch leer."""

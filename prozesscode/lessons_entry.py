@@ -118,6 +118,23 @@ def cm_ids(text: str) -> set[str]:
     return set(re.findall(r"^#{2,3} (CM-S\d+-\d+)", text, re.M))
 
 
+def cm_nennt(text: str, cm_id: str, lid: str) -> bool:
+    """Nennt der Eintrag `cm_id` die LL-ID `lid`? Der Eintrag reicht bis zur nächsten
+    Überschrift jeder Ebene – ein Vermerk an der Nachbar-Maßnahme zählt nicht."""
+    kopf = re.search(rf"^#{{2,3}} {re.escape(cm_id)}\b.*$", text, re.M)
+    if kopf is None:
+        return False
+    naechste = re.compile(r"^#{1,6}\s", re.M).search(text, kopf.end())
+    block = text[kopf.end():naechste.start() if naechste else len(text)]
+    # \b hinter der ID: LL-S999-12 ist nicht LL-S999-1.
+    return re.search(rf"\b{re.escape(lid)}\b", block) is not None
+
+
+def cm_erwaehnt(text: str) -> list[str]:
+    """Die CM-IDs, die ein Freitext nennt, in Reihenfolge und ohne Dubletten."""
+    return list(dict.fromkeys(_CM_ID.findall(text)))
+
+
 def _pruefe_cm_bezug(cm_bezug: str | None) -> str:
     """Gibt den normalisierten Bezug zurück ('' = keiner)."""
     wert = (cm_bezug or "").strip()

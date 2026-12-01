@@ -30,7 +30,8 @@ Eintrag-Format (Werte und Regeln: process.md – Reichweite, Tätigkeit und Fehl
   bei REGEL FALSCH, NICHT IM KONTEXT und IM KONTEXT, NICHT ANGEWENDET.
 
   Zum Feld CM-Bezug: die Maßnahme, an der der Rückfall vermerkt oder die neue Maßnahme angelegt
-  ist (die ID muss in countermeasures.md existieren); gibt es keine, entfällt die Zeile.
+  ist; gibt es keine, entfällt die Zeile. Die Maßnahme muss existieren und den Eintrag schon
+  nennen – erst vermerken, dann erfassen; die zu vermerkende ID nennt `lessons add`.
   (Zeilenanfang bewusst nicht „CM-Bezug:" – sonst zählte ein grep nach dem Feld diese Erklärung mit.)
 
   Ältere Einträge tragen vor der ID die Tags Impact, Kategorie und Kontext und ihre Merkmale im Text.

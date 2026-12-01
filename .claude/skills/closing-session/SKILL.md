@@ -99,7 +99,8 @@ user-invocable: true
      ist über 100 KB). Prüfsatz: Hätte eine wirksame Behebung des früheren Falls diesen verhindert?
    - **Reagieren** nach der [Reaktions-Tabelle](../../../docs/kaizen/process.md#KPR-reaktion): Folgen
      eingedämmt (bei DURCHGERUTSCHT auch, was seit `S<NNN>` darauf aufbaute)? Rückfall an der
-     Maßnahme vermerkt, deren Klasse der Fall angehört? Maßnahme nach der
+     Maßnahme vermerkt, deren Klasse der Fall angehört – mit der LL-ID, die der Eintrag bekommt
+     (bei `--cm-bezug` prüft das Script den Vermerk und nennt die ID)? Maßnahme nach der
      [Wahl der Maßnahme](../../../docs/kaizen/process.md#KPR-massnahme) umgesetzt – oder begründet
      keine, oder offene Maßnahme mit Termin? Erst danach schreiben: Der Eintrag nennt, was geschah,
      nicht was geschehen soll.

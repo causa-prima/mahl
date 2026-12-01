@@ -29,7 +29,9 @@ from .lessons_entry import (  # noqa: E402
     URSACHE_MIT_ANKER,
     URSACHE_WERTE,
     add,
+    cm_erwaehnt,
     cm_ids,
+    cm_nennt,
     cm_path,
     get,
     laufende_session,
@@ -38,6 +40,14 @@ from .lessons_entry import (  # noqa: E402
 
 ANKER_FEHLT = ("Anker: '{anker}' ist nirgends im Repo definiert. Suchen: "
                "python3 -m prozesscode.anchors list")
+CM_BEZUG_FEHLT = ("CM-Bezug: '{bezug}' existiert nicht in docs/kaizen/countermeasures.md. "
+                  "Entweder die richtige ID nennen oder '" + CM_BEZUG_NEU + "', wenn die "
+                  "Maßnahme erst noch entstehen muss.")
+VERMERK_FEHLT = ("CM-Bezug: {cm_id} nennt {lid} noch nicht. Erst dort vermerken – Rückfall oder "
+                 "neue Maßnahme, mit der ID {lid} (docs/kaizen/process.md, Reaktion auf einen "
+                 "Defekt) –, dann erneut erfassen.")
+BEHANDELT_UNBEKANNT = ("Behandelt: {ids} gibt es nicht in docs/kaizen/countermeasures.md. "
+                       "Vorhandene Maßnahmen: python3 -m prozesscode.cm list")
 
 
 def cmd_get(args) -> int:
@@ -57,17 +67,24 @@ def cmd_get(args) -> int:
     return 0
 
 
-def _pruefe_cm_existenz(bezug: str | None) -> None:
-    """Eine benannte Maßnahme muss es geben – sonst ist der Bezug eine tote Referenz."""
-    if not bezug or bezug.strip() in ("", CM_BEZUG_NEU):
+def _pruefe_massnahmen(bezug: str | None, behandelt: str, lid: str) -> None:
+    """Jede genannte Maßnahme muss es geben, und die unter CM-Bezug muss den Eintrag schon
+    nennen: Der Bezug behauptet einen Vermerk, und die Reaktion verlangt ihn vor dem Eintrag
+    (process.md, Reaktion auf einen Defekt). Eine bloße Erwähnung in `Behandelt` behauptet
+    keinen – sie muss nur existieren."""
+    bezug = (bezug or "").strip()
+    erwaehnt = cm_erwaehnt(behandelt)
+    if bezug in ("", CM_BEZUG_NEU) and not erwaehnt:
         return
-    bekannt = cm_ids(cm_path().read_text(encoding="utf-8"))
-    if bezug.strip() not in bekannt:
-        raise ValueError(
-            f"CM-Bezug: '{bezug.strip()}' existiert nicht in docs/kaizen/countermeasures.md. "
-            f"Entweder die richtige ID nennen oder '{CM_BEZUG_NEU}', wenn die Maßnahme "
-            f"erst noch entstehen muss."
-        )
+    text = cm_path().read_text(encoding="utf-8")
+    bekannt = cm_ids(text)
+    if bezug not in ("", CM_BEZUG_NEU):
+        if bezug not in bekannt:
+            raise ValueError(CM_BEZUG_FEHLT.format(bezug=bezug))
+        if not cm_nennt(text, bezug, lid):
+            raise ValueError(VERMERK_FEHLT.format(cm_id=bezug, lid=lid))
+    if unbekannt := [cm_id for cm_id in erwaehnt if cm_id not in bekannt]:
+        raise ValueError(BEHANDELT_UNBEKANNT.format(ids=", ".join(unbekannt)))
 
 
 def _pruefe_anker_existenz(anker: str | None) -> None:
@@ -77,7 +94,6 @@ def _pruefe_anker_existenz(anker: str | None) -> None:
 
 
 def cmd_add(args) -> int:
-    _pruefe_cm_existenz(args.cm_bezug)
     _pruefe_anker_existenz(args.anker)
     path = ll_path()
     neu, lid = add(
@@ -100,6 +116,8 @@ def cmd_add(args) -> int:
         behandelt=args.behandelt,
         cm_bezug=args.cm_bezug,
     )
+    # Nach der Formprüfung, vor dem Schreiben: Erst hier steht die ID fest, die der Vermerk nennt.
+    _pruefe_massnahmen(args.cm_bezug, args.behandelt, lid)
     path.write_text(neu, encoding="utf-8")
     print(f"✓ {lid} erfasst.")
     if args.cm_bezug and args.cm_bezug.strip() == CM_BEZUG_NEU:

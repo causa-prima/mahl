@@ -100,6 +100,90 @@ def test_lessons_get_liefert_den_eintrag_und_meldet_fehlende(ll_datei, monkeypat
     assert code == 1
 
 
+# --- lessons: Anschluss an die Maßnahme (CM-S078-2) -----------------------------------
+CM_BESTAND = (
+    "# Countermeasures\n\n## Aktive Maßnahmen\n\n"
+    "### CM-S116-1 – Erste\n**Status:** AKTIV |\n**Maßnahme:** … {vermerk}\n\n"
+    "### CM-S140-3 – Zweite\n**Status:** AKTIV |\n**Maßnahme:** … {vermerk_danach}\n\n"
+    "## Bewährte Maßnahmen\n\nRückfall (LL-S999-1) unter einer anderen Überschrift.\n"
+)
+
+
+@pytest.fixture
+def cm_datei(tmp_path, monkeypatch):
+    datei = tmp_path / "countermeasures.md"
+    monkeypatch.setattr(import_module("prozesscode.lessons"), "cm_path", lambda: datei)
+    return datei
+
+
+def _add(monkeypatch, *zusatz, behandelt="B."):
+    argumente = [behandelt if a == "B." else a for a in LL_ARGUMENTE]
+    return cli_aufruf(monkeypatch, import_module("prozesscode.lessons"),
+                      *argumente, "--quelle", "Orchestrator", *zusatz)
+
+
+def test_cm_bezug_gilt_erst_wenn_die_massnahme_den_neuen_eintrag_nennt(
+        ll_datei, cm_datei, monkeypatch):
+    """Vermerk vor Eintrag (process.md, Reaktion auf einen Defekt): Die Maßnahme nennt die ID,
+    die das Script gleich vergibt – sonst behauptete der Bezug einen Vermerk, den es nicht gibt."""
+    cm_datei.write_text(CM_BESTAND.format(vermerk="Rückfall (LL-S999-1).", vermerk_danach=""),
+                        encoding="utf-8")
+    assert _add(monkeypatch, "--cm-bezug", "CM-S116-1") == 0
+    assert "  CM-Bezug: CM-S116-1\n" in ll_datei.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("vermerk, vermerk_danach", [
+    ("", ""),
+    ("", "Rückfall (LL-S999-1)."),
+    ("Rückfall (LL-S999-12).", ""),
+], ids=["nirgends vermerkt", "an der Nachbar-CM", "andere ID mit gleichem Anfang"])
+def test_cm_bezug_ohne_vermerk_nennt_die_zu_vermerkende_id(
+        ll_datei, cm_datei, monkeypatch, capsys, vermerk, vermerk_danach):
+    cm_datei.write_text(CM_BESTAND.format(vermerk=vermerk, vermerk_danach=vermerk_danach),
+                        encoding="utf-8")
+    vorher = ll_datei.read_text(encoding="utf-8")
+    assert _add(monkeypatch, "--cm-bezug", "CM-S116-1") == 1
+    assert capsys.readouterr().err == (
+        "✗ CM-Bezug: CM-S116-1 nennt LL-S999-1 noch nicht. Erst dort vermerken – Rückfall oder "
+        "neue Maßnahme, mit der ID LL-S999-1 (docs/kaizen/process.md, Reaktion auf einen "
+        "Defekt) –, dann erneut erfassen.\n")
+    assert ll_datei.read_text(encoding="utf-8") == vorher
+
+
+def test_cm_bezug_auf_eine_unbekannte_massnahme_wird_abgewiesen(
+        ll_datei, cm_datei, monkeypatch, capsys):
+    """Gegenprobe: Die Fließtext-Erwähnung unter „Bewährte Maßnahmen" ist kein Eintrag."""
+    cm_datei.write_text(CM_BESTAND.format(vermerk="", vermerk_danach="CM-S777-7"),
+                        encoding="utf-8")
+    assert _add(monkeypatch, "--cm-bezug", "CM-S777-7") == 1
+    assert capsys.readouterr().err == (
+        "✗ CM-Bezug: 'CM-S777-7' existiert nicht in docs/kaizen/countermeasures.md. Entweder die "
+        "richtige ID nennen oder 'neu', wenn die Maßnahme erst noch entstehen muss.\n")
+
+
+def test_cm_id_im_text_von_behandelt_muss_es_geben(ll_datei, cm_datei, monkeypatch, capsys):
+    cm_datei.write_text(CM_BESTAND.format(vermerk="", vermerk_danach=""), encoding="utf-8")
+    assert _add(monkeypatch, behandelt="Rückfall an CM-S777-7, CM-S888-8 und CM-S116-1") == 1
+    assert capsys.readouterr().err == (
+        "✗ Behandelt: CM-S777-7, CM-S888-8 gibt es nicht in docs/kaizen/countermeasures.md. "
+        "Vorhandene Maßnahmen: python3 -m prozesscode.cm list\n")
+
+
+def test_erwaehnte_massnahme_ohne_cm_bezug_braucht_keinen_vermerk(ll_datei, cm_datei, monkeypatch):
+    """Gegenprobe: Eine bloße Erwähnung („reiht sich in die Klasse von … ein“) behauptet keinen
+    Vermerk – nur der CM-Bezug tut das."""
+    cm_datei.write_text(CM_BESTAND.format(vermerk="", vermerk_danach=""), encoding="utf-8")
+    assert _add(monkeypatch, behandelt="keine Pflicht; Klasse von CM-S116-1") == 0
+
+
+@pytest.mark.parametrize("zusatz", [(), ("--cm-bezug", "neu")], ids=["ohne Bezug", "neu"])
+def test_ohne_genannte_massnahme_wird_die_massnahmen_datei_nicht_gebraucht(
+        ll_datei, cm_datei, monkeypatch, zusatz):
+    """Die Datei gibt es hier nicht – ein Lesen schlüge fehl."""
+    assert _add(monkeypatch, *zusatz) == 0
+    assert not cm_datei.exists()
+
+
 def test_lessons_add_weist_eine_unbekannte_quelle_ab(ll_datei, monkeypatch, capsys):
     """D1 (S133) über den echten Weg: `--quelle Agent` darf nicht mehr durchkommen."""
     code = cli_aufruf(monkeypatch, import_module("prozesscode.lessons"), *LL_ARGUMENTE, "--quelle", "Agent")
