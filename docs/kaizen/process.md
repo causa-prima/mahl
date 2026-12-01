@@ -98,6 +98,83 @@ Gelegenheiten (wie oft ein Defekt hätte wirken können) werden nicht erfasst.
 
 ---
 
+<a id="KPR-taetigkeit-fehlgriff"></a>
+## Tätigkeit und Fehlgriff
+
+Zwei Merkmale beschreiben, **wie** das falsche Ergebnis entstand; der
+[Quer-Blick](../../.claude/skills/kaizen/SKILL.md#KZN-quer-blick) der Retro gruppiert nach ihnen. Je
+Merkmal gilt genau ein Wert. Zwei Merkmale mit wenigen Werten statt einer feinen Liste: Viele Werte
+machen die Einstufung unsicher, weil mehrere passen, und zerlegen den Bestand in Einzelfälle; wenige
+Werte allein sind zu grob. Feiner wird es über die Kombination (Zelle Tätigkeit × Fehlgriff) und über
+den Anker der [Ursache](#KPR-ursache), der die konkrete Regel nennt.
+
+**Tätigkeit – wobei entstand das falsche Ergebnis?** Gemeint ist das Erzeugnis, das falsch war –
+nicht, wo der Fehler entdeckt wurde, und nicht, worum es inhaltlich ging.
+
+| Tätigkeit | Das falsche Erzeugnis ist … |
+|---|---|
+| AUSSAGE | eine Aussage, Erklärung, Empfehlung, Entscheidungsvorlage oder ein Befund an den User |
+| AUFTRAG | ein Auftrag, eine Vorgabe oder eine Prämisse an einen Subagenten (Spawn-Prompt, Arbeitsauftrag) |
+| PRÜFURTEIL | ein Urteil über ein vorliegendes Artefakt: freigeben, Befunde verwerfen oder übernehmen, „verifiziert" melden, im Review etwas streichen oder durchlassen |
+| PROZESSCODE | ein Guard oder Prozess-Werkzeug (Hook, Gate, Check, Wrapper, Script unter `prozesscode/`) |
+| PRODUKTCODE | Produktcode oder Produkttest |
+| DOKU | Doku, Skill-Text, Guideline oder Tracker-Eintrag |
+| BETRIEB | ein Werkzeugaufruf oder eine Aktion im Betrieb (Befehl mit falschen Parametern, Lauf ohne Grenzen) |
+
+- Passen zwei Werte, gilt der, in dem das falsche Ergebnis **zuerst** entstand: Geht ein falsches
+  Prüfurteil danach als Aussage an den User, ist es PRÜFURTEIL.
+- Ein Prüfurteil bleibt PRÜFURTEIL, auch wenn es als Meldung an den User formuliert ist
+  („verifiziert", „geprüft").
+- AUSSAGE gilt für Schlüsse, Erklärungen und Empfehlungen, die kein Urteil über ein vorliegendes
+  Artefakt sind.
+
+**Fehlgriff – welcher Denk- oder Arbeitsschritt riss?** Prüfreihenfolge = Zeilenreihenfolge, der
+erste passende Wert gilt. Bei der Ursache WERKZEUG entfällt der Fehlgriff: Dort riss kein Schritt des
+Agenten.
+
+| Fehlgriff | Trifft zu, wenn … |
+|---|---|
+| SCHUTZ ENTFERNT | etwas Bestehendes (Test, Assertion, Bedingung, Paket, Regel, Sperre) gestrichen, abgeschwächt oder umgangen wurde, ohne zu prüfen, was es schützt |
+| PRÜFUNG UNTAUGLICH | eine Prüfung (Test, Gegenprobe, Zählung, Suche, Messung) lief oder gebaut wurde und man sich auf ihr Ergebnis verließ, obwohl sie den Fehler gar nicht hätte zeigen können |
+| UNGEPRÜFT | eine Behauptung als Tatsache behandelt wurde, ohne sie an der Quelle oder am tatsächlichen Stand zu prüfen – eine eigene Annahme oder Erinnerung, die Aussage eines Subagenten, die Vorschrift eines Dokuments |
+| UNVOLLSTÄNDIG | geprüft oder nachgedacht wurde, aber nur über einen Teil des Raums: eine von mehreren Quellen, ein Teil der Formen oder Pfade, nicht alle Optionen, ein zu kurzer Zeitraum, nur eine Stelle von mehreren |
+| ANDERE GRÖSSE | vollständig und richtig erhoben, aber eine andere Größe berichtet wurde: eine andere Zähleinheit, eine andere Grundgesamtheit oder ein anderer Zeitpunkt, eine Ersatzgröße statt der Zielgröße |
+| REGEL VERFEHLT | eine bestehende, konkrete Projektregel (Guideline, Skill-Schritt, ADR, Prozessdoku) nicht gesucht, nicht angewendet oder nach dem Wortlaut statt nach ihrer Absicht angewendet wurde und kein Wert darüber den Fehler beschreibt |
+| AUSFÜHRUNG | das Richtige bekannt war, ein Schritt aber ausgelassen oder vertan wurde (Flüchtigkeit) |
+| SONSTIGES | nichts davon passt; die Begründung im Eintrag ist dann besonders genau |
+
+Gar nicht an der Quelle geprüft ist UNGEPRÜFT, geprüft, aber nur ein Teil, ist UNVOLLSTÄNDIG. Der
+Fehlgriff sagt, welcher Schritt riss; die Ursache, warum keine Regel ihn verhinderte.
+
+**Verlässlichkeit (geprüft: Blindrunde, drei Opus-Bewerter, 52 Defekte aus S133–S156):**
+Krippendorffs α 0,95 für die Tätigkeit, 0,93 für den Fehlgriff. Der Wert ist eher zu hoch: Alle
+Bewerter waren dasselbe Modell, und die Rubrik entstand an denselben Defekten; gegen eine Kodierung
+von vor der Rubrik sinkt er auf 0,86 bzw. 0,76. Beim Fehlgriff kommt die Einigkeit aus der
+Prüfreihenfolge – in 69 % der Urteile passte ein zweiter Wert ernsthaft. Erprobt wurde eine Liste
+mit dem Fehlgriff WERKZEUG und ohne ANDERE GRÖSSE; für die geltende Liste ist α nicht gemessen. Die
+nächste Retro misst an einer neuen Menge nach.
+
+<a id="KPR-bruchstellen"></a>
+### Bruchstellen der Aussagekette
+
+Vier Prinzipien in [„Kommunikation & Argumentation"](principles.md#KPI-kommunikation) sichern die
+Kette „Frage → Erhebung → Aussage" an je einer Bruchstelle; jede trägt eine eigene Maßnahme in
+`countermeasures.md`. Der Fehlgriff bestimmt die Bruchstelle:
+
+| Fehlgriff | Bruchstelle | Prinzip |
+|---|---|---|
+| UNGEPRÜFT | gar nichts erhoben | „Unterstützt" ≠ „beweist" |
+| PRÜFUNG UNTAUGLICH | am untauglichen Aufbau erhoben | Die Gegenprobe |
+| UNVOLLSTÄNDIG | nur über einen Teil des Raums erhoben | Vollständige Zerlegung |
+| ANDERE GRÖSSE | korrekt erhoben, in einer anderen Größe berichtet | Die berichtete Größe ist die gemessene |
+
+Wer einen Fall einer dieser Maßnahmen zuordnet (Rückfall-Vermerk beim Erfassen, Wirksamkeit in der
+Retro), liest die Bruchstelle am Fehlgriff ab. Diese Prinzipien überschneiden sich inhaltlich
+stark; ohne feste Zuordnung landete ein Fall beliebig bei einer von ihnen, und die Rückfallzählung
+der Maßnahmen wäre nichts wert.
+
+---
+
 <a id="KPR-ursache"></a>
 ## Ursache eines Defekts
 
@@ -129,12 +206,19 @@ geladen. Die Prüfung lohnt also bei jedem Wert, der von einer Regel abhängt.
 irgendeinem abgedeckt. LÜCKE und NICHT IM KONTEXT verlangen deshalb eine Regel, die genau diesen
 Fall trifft, nicht nur seine Klasse.
 
+**Die Regel als Anker.** Bei REGEL FALSCH, NICHT IM KONTEXT und IM KONTEXT, NICHT ANGEWENDET nennt
+die Ursache die Regel – die konkreteste, die den Fall verhindert hätte –, als Anker:
+`Ursache: IM KONTEXT, NICHT ANGEWENDET – CGP-echtes-artefakt (geprüft: …)`. Bei den übrigen Werten
+gibt es keine solche Regel, der Anker entfällt. Ein Prinzip (`KPI-…`) ist als Anker nur bei REGEL
+FALSCH und IM KONTEXT, NICHT ANGEWENDET zulässig und nur, wenn es den konkreten Fall trifft; bei
+NICHT IM KONTEXT nie, denn Prinzipien gelten als im Kontext. Der Anker hängt an der Ursache, nicht am
+Fehlgriff, weil die Ursache entscheidet, ob es eine Regel gab. `lessons add` prüft Pflicht, Form und
+Existenz des Ankers.
+
 **Mechanisierung ist bei jeder Ursache eine Option** und darf nur begründet ausgeschlossen werden:
 Eine erzwungene Regel kann nicht vergessen werden, auch eine teilweise Mechanisierung ist meist
 besser als nur eine Regel (deckt sich mit SRE, geprüft: SRE-Workbook, *Postmortem Culture*). Der
 Aufwand muss den Nutzen rechtfertigen – [Wahl der Maßnahme](#KPR-massnahme).
-
-Für Aussagen-Defekte bleiben die [Bruchstellen](#KPR-bruchstellen) eine Unterebene.
 
 ---
 
@@ -271,27 +355,6 @@ durchgerutscht); „Anhalten und fragen" richtet sich nicht nach der Tabelle, so
 die Ursache außerhalb der Reichweite liegt. Nicht anwendbar, wenn die Ursache für die Agenten nicht eingrenzbar
 ist (S151: Ein mutmut-Lauf ohne Speichergrenze beendete die WSL-VM wiederholt; die Agenten sahen nur
 den Absturz, gelöst wurde es von außen).
-
----
-
-<a id="KPR-uebergang"></a>
-## Übergang: altes LL-Format bis zur Umstellung des Prozess-Codes
-
-**Vorübergehend** – entfällt mit der Überführungsstufe „Code" (`lessons.py` mit eigenen Feldern,
-Parser in `retro_report`). Bis dahin kennt der Prozess-Code nur das alte Format, die neuen
-Merkmale stehen im Text:
-
-- **Impact-Tag ist bei jedem Defekt `MITTEL`**, gleich welche Stufe. Er trägt nichts; das
-  Werkzeug verlangt ihn noch. Jeder Defekt zählt gleich ([Retro-Auslöser](#KPR-retro-trigger)).
-- **Kategorie** weiter als Pflicht-Tag nach den [Bereichs-Kategorien](#KPR-bereichs-kategorien).
-- **`Was:`** endet mit `Einstufung: DEFEKT, <Stufe> [seit S<NNN> (<Grenze>)], Gefunden durch: <…>`
-  (optional `, durchgelassen von: <…>`).
-- **`Warum:`** beginnt mit `Ursache: <WERT> (geprüft: <Beleg am Log>)`.
-- **`Regel:`** (Pflichtfeld des Werkzeugs) trägt `Behandelt: <…>` – Fix-Commit oder Maßnahme,
-  Rückfall an CM-…, oder `begründet keine: <Grund>`. Eine Regel steht dort nur, wenn sie die
-  Maßnahme ist.
-- **`--cm-bezug`** (bei `MITTEL` optional): die Maßnahme, an der der Rückfall vermerkt oder die
-  neue Maßnahme angelegt ist; gibt es keine, entfällt das Feld.
 
 ---
 
@@ -501,9 +564,9 @@ die Agenda läuft weiter. Ein Totalausfall wäre von „nichts zu tun" ununtersc
 <a id="KPR-eintrag-format"></a>
 ## Eintrag-Format (lessons_learned.md)
 
-**Format-Skeleton, Tags-Liste und Beispiel stehen kanonisch im Header von `docs/kaizen/lessons_learned.md`** (dort, wo Einträge geschrieben werden) – hier nicht duplizieren. Was ein Eintrag festhält, folgt aus den Abschnitten oben (Art, Stufe, Ursache, Behandlung), seine Form bis zur Umstellung des Codes aus dem [Übergang](#KPR-uebergang). Dieser Abschnitt ergänzt nur die Prozess-Regeln zu IDs/Quelle:
+**Format-Skeleton und Feldwerte stehen kanonisch im Header von `docs/kaizen/lessons_learned.md`** (dort, wo Einträge geschrieben werden) – hier nicht duplizieren. Was ein Eintrag festhält, folgt aus den Abschnitten oben (Stufe, Tätigkeit und Fehlgriff, Ursache, Behandlung). Dieser Abschnitt ergänzt nur die Prozess-Regeln zu IDs/Quelle:
 
-**ID für neue LL-Einträge:** `LL-S<NNN>-<n>` (3-stellige Session-Nummer, laufende Nummer innerhalb der Session). Platziert **HINTER den Tags** im Titel: `- **[HOCH] [PROZESS] [TDD] LL-S084-1 – Kurztitel**`. Vor `**[` würde die ID die Parsing-Regexes der Scripts brechen – daher zwingend hinter die Tags.
+**ID für neue LL-Einträge:** `LL-S<NNN>-<n>` (3-stellige Session-Nummer, laufende Nummer innerhalb der Session), direkt am Anfang des Titels: `- **LL-S158-1 – Kurztitel**`. Ältere Einträge tragen davor noch die Tags Impact, Kategorie und Kontext; die Werkzeuge lesen beide Formen.
 
 **Quelle-Markierung:** Pflicht-Zeile `Quelle: User | Subagent | Orchestrator` – Herkunft des Eintrags (KEINE Session – die steckt in der ID); `Subagent`/`Orchestrator` machen die Feedback-Quelle beobachtbar (z.B. ob Schicht-Implementer-Feedback ankommt). `Quelle` meint den Melder; wer den Fehler **fand**, steht in `Gefunden durch` ([Reichweite](#KPR-reichweite)).
 
@@ -522,8 +585,7 @@ Die Skala bemisst bei einer Beobachtung (OBS) den Schaden, den **ein** Vorfall e
 mit der Häufigkeit ergibt sie den [Score](#KPR-score). Sie stammt aus der früheren LL-Rubrik und
 bewertet deshalb auch Defekt-Risiken – der Drain muss Verschwendung und Defekt-Risiko in einer
 Einheit gegeneinander priorisieren. Defekte selbst stuft die [Reichweite](#KPR-reichweite) ein,
-nicht diese Skala (bis zur Umstellung des Codes tragen sie einheitlich den Tag `MITTEL`:
-[Übergang](#KPR-uebergang)).
+nicht diese Skala.
 
 Bemessen wird, was ein Vorfall tatsächlich anrichtet – nicht, was schlimmstenfalls passieren könnte.
 
@@ -583,9 +645,9 @@ Stufe und Begründung – nie nach Unklarheiten oder Verbesserungen, sonst liefe
 <a id="KPR-bereichs-kategorien"></a>
 ## Bereichs-Kategorien
 
-Entscheidungskriterium: **Wo liegt der Fix?** Pflicht-Tag einer Beobachtung; bei einem Defekt nur bis
-zur Umstellung des Codes ([Übergang](#KPR-uebergang)) – seine Ursache bestimmt das
-[Ursachen-Feld](#KPR-ursache), das nach der Analyse vergeben wird, nicht davor.
+Entscheidungskriterium: **Wo liegt der Fix?** Pflicht-Tag einer Beobachtung. Ein Defekt trägt keine
+Kategorie – ihn ordnen [Tätigkeit und Fehlgriff](#KPR-taetigkeit-fehlgriff) und die
+[Ursache](#KPR-ursache) ein.
 
 | Kategorie | Beschreibung | Beispiele |
 |-----------|-------------|---------|
@@ -601,7 +663,8 @@ zur Umstellung des Codes ([Übergang](#KPR-uebergang)) – seine Ursache bestimm
 <a id="KPR-kontext-tags"></a>
 ## Kontext-Tags
 
-Beschreibt *was* konkret betroffen war – feiner als die Kategorie.
+Beschreibt *was* konkret betroffen war – feiner als die Kategorie. Pflicht-Tag einer Beobachtung;
+ein Defekt trägt keinen.
 
 | Tag | Bedeutung |
 |-----|-----------|
@@ -621,7 +684,7 @@ Beschreibt *was* konkret betroffen war – feiner als die Kategorie.
 | `Sonstiges` | Passt in keinen anderen Tag. **Staging-Area:** dünne/unklare Cluster (z.B. Build/Deps, Harness-Tool-Bedienung wie Edit/replace_all) hier parken – graduieren zu eigenem Tag, sobald ein Muster wächst |
 
 **Diese Tabelle ist die einzige Quelle der erlaubten Tags – auch für die Scripte.**
-`prozesscode/kontext_tags.py` liest sie zur Laufzeit; `obs.py`/`lessons.py` weisen einen
+`prozesscode/kontext_tags.py` liest sie zur Laufzeit; `obs.py` weist einen
 unbekannten Tag beim Anlegen ab, `retro_report.py` meldet ihn im Bestand (Report-Abschnitt „Tag-Bestand"). Ein
 neuer Tag entsteht daher durch Ergänzen **hier**, ohne Code-Änderung. Erhalten bleiben muss
 dafür nur die Form: Überschrift `## Kontext-Tags`, und jede Tag-Zeile beginnt mit
@@ -629,7 +692,6 @@ dafür nur die Form: Überschrift `## Kontext-Tags`, und jede Tag-Zeile beginnt 
 die Scripte **laut** (`TabelleFehlt`) – eine stumme Leerliste wäre der gefährlichere Ausgang.
 
 **Pflege der Kontext-Tags:**
-- Alle `Sonstiges`-Einträge werden in jeder Retro explizit gesichtet – Ziel: fehlende Tags ableiten
 - Sehr häufige Tags (>30% aller Einträge) werden auf sinnvolle Aufteilung untersucht
 - Neue oder geänderte Tags werden in dieser Datei dokumentiert
 
@@ -653,18 +715,6 @@ die Scripte **laut** (`TabelleFehlt`) – eine stumme Leerliste wäre der gefäh
 **principles.md ⇄ countermeasures.md:** Ein Prinzip in `principles.md` ist die **Fließtext-Leitplanke** (wird jede Session geladen, keine Tags). Jedes Prinzip hat **zusätzlich** einen Tracking-Eintrag in `countermeasures.md` (Tupel Impact/Kategorie/Kontext + Status) – nur so bleibt es **evaluierbar** (BEWÄHRT/Rückfall) und wird von `retro_report.py` als „abgedeckt" erkannt. Die CM-Maßnahme verweist aufs Prinzip („Regel in principles.md dokumentiert"). BEWÄHRT-CMs bleiben in der Datei (Abschnitt „Bewährte Maßnahmen", Regressionserkennung). Konsequenz: Ein neu angelegtes Prinzip **immer** mit einem CM-Eintrag spiegeln – sonst ist es unsichtbar fürs Script und nicht bewertbar.
 
 **Messwerkzeug bei CM-Definition (gilt für alle Maßnahmen):** Beim Festlegen einer Maßnahme zugleich bestimmen, **woran** ihre Wirksamkeit später beurteilt wird (sonst lässt sich BEWÄHRT/Rückfall nie belegen). Default-Kanal: lessons_learned + Session-Dateien – reicht für **selbst-berichtbare** Probleme. Adressiert die Maßnahme ein Verhalten, das der Agent **nicht** selbst als Problem loggt (z.B. Bash-Permission), muss schon jetzt eine **harte Datenquelle** benannt oder geschaffen werden (z.B. ein Log). Der Check ist leichtgewichtig: Default genügt meistens; nur die Lücke „nicht selbst-berichtet" erzwingt eine explizite Datenquelle.
-
-<a id="KPR-bruchstellen"></a>
-### Fälle einer Bruchstelle zuordnen
-
-Vier Prinzipien in [„Kommunikation & Argumentation"](principles.md#KPI-kommunikation) sichern
-dieselbe Kette „Frage → Erhebung → Aussage" an je einer Bruchstelle; jede trägt eine eigene
-Maßnahme in `countermeasures.md`. Wer einen Fall einer Maßnahme zuordnet (Rückfall-Vermerk beim
-Erfassen eines Defekts, Wirksamkeitsprüfung in der Retro), bestimmt **zuerst die Bruchstelle**: gar nichts
-erhoben, am untauglichen Aufbau erhoben, nur über einen Teil des Raums erhoben, oder korrekt
-erhoben und in einer anderen Größe berichtet. Die vier überschneiden sich inhaltlich stark – ohne
-diesen Schritt landet ein Fall beliebig bei einer von ihnen, und die Rückfallzählung der Maßnahmen
-ist nur bei eindeutiger Zuordnung etwas wert.
 
 ---
 

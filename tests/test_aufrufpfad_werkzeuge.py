@@ -4,6 +4,7 @@ Schreibende Werkzeuge laufen gegen Dateien in `tmp_path` – nie gegen die echte
 Hintergrund und Maßgabe: tests/test_aufrufpfad.py, CGP-echtes-artefakt.
 """
 import json
+from datetime import date
 from importlib import import_module
 
 import pytest
@@ -21,9 +22,12 @@ def _obs_eintrag(oid: str, status: str = "NEU") -> str:
 
 
 # --- lessons ------------------------------------------------------------------------
-LL_ARGUMENTE = ["add", "--titel", "Probe", "--impact", "MITTEL", "--kategorie", "PROZESS",
-                "--kontext", "Doku", "--was", "W.", "--warum", "U.", "--regel", "R.",
-                "--session", "999"]
+LL_ARGUMENTE = ["add", "--titel", "Probe", "--stufe", "DURCHGERUTSCHT", "--seit", "S998",
+                "--grenze", "an den User", "--gefunden-durch", "USER",
+                "--durchgelassen-von", "review-code", "--taetigkeit", "AUSSAGE",
+                "--fehlgriff", "UNVOLLSTÄNDIG", "--ursache", "IM KONTEXT, NICHT ANGEWENDET",
+                "--anker", "KPI-kommunikation", "--beleg", "Session-Start-Block 3",
+                "--was", "W.", "--warum", "U.", "--behandelt", "B.", "--session", "999"]
 
 
 @pytest.fixture
@@ -40,7 +44,47 @@ def test_lessons_add_schreibt_den_eintrag_mit_allen_argumenten(ll_datei, monkeyp
                 *LL_ARGUMENTE, "--quelle", "Orchestrator")
     inhalt = ll_datei.read_text(encoding="utf-8")
     assert code == 0
-    assert "LL-S999-1 – Probe" in inhalt and "Quelle: Orchestrator" in inhalt
+    assert inhalt.endswith(
+        "## Session 999 – " + date.today().isoformat() + "\n\n"
+        "- **LL-S999-1 – Probe**\n"
+        "  Quelle: Orchestrator\n"
+        "  Stufe: DURCHGERUTSCHT seit S998 (an den User)\n"
+        "  Gefunden durch: USER; durchgelassen von: review-code\n"
+        "  Tätigkeit: AUSSAGE\n"
+        "  Fehlgriff: UNVOLLSTÄNDIG\n"
+        "  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation"
+        " (geprüft: Session-Start-Block 3)\n"
+        "  Was: W.\n"
+        "  Warum: U.\n"
+        "  Behandelt: B.\n")
+
+
+def test_lessons_add_weist_einen_anker_ab_den_es_nicht_gibt(ll_datei, monkeypatch, capsys):
+    """Die Form allein trüge nichts: Ein erfundener Anker sähe aus wie ein echter."""
+    argumente = [a if a != "KPI-kommunikation" else "KPI-gibt-es-nicht" for a in LL_ARGUMENTE]
+    code = cli_aufruf(monkeypatch, import_module("prozesscode.lessons"),
+                      *argumente, "--quelle", "Orchestrator")
+    assert code == 1
+    assert "KPI-gibt-es-nicht" in capsys.readouterr().err
+    assert "LL-S999" not in ll_datei.read_text(encoding="utf-8")
+
+
+def test_lessons_add_ohne_fehlgriff_bei_werkzeug(ll_datei, monkeypatch):
+    """Fehlgriff und Anker sind optional im Parser – ihre Pflicht prüft das Modul je Ursache."""
+    weg = {"--fehlgriff", "--anker"}
+    argumente, i = [], 0
+    while i < len(LL_ARGUMENTE):
+        if LL_ARGUMENTE[i] in weg:
+            i += 2
+            continue
+        argumente.append(LL_ARGUMENTE[i])
+        i += 1
+    argumente[argumente.index("IM KONTEXT, NICHT ANGEWENDET")] = "WERKZEUG"
+    code = cli_aufruf(monkeypatch, import_module("prozesscode.lessons"),
+                      *argumente, "--quelle", "Orchestrator")
+    assert code == 0
+    assert "  Ursache: WERKZEUG (geprüft: Session-Start-Block 3)\n" in ll_datei.read_text(
+        encoding="utf-8")
 
 
 def test_lessons_get_liefert_den_eintrag_und_meldet_fehlende(ll_datei, monkeypatch, capsys):

@@ -88,6 +88,6 @@ def test_mehrfach_tags_werden_einzeln_geprueft():
 
 
 @pytest.mark.parametrize("roh", ["–", "-", "", "KONTEXT", "<Tags oder –>",
-                                 "<Kontext-Tag wie in lessons_learned>"])
+                                 "<Kontext-Tag aus process.md>"])
 def test_vorlagen_platzhalter_sind_kein_verstoss(roh):
     assert kontext_tags.unbekannte(roh, ERLAUBT) == []

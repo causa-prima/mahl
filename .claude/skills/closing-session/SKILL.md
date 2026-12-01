@@ -85,10 +85,14 @@ user-invocable: true
      übergeben)? Wenn ja, in welcher Session zuerst – bei Code zeigt es `git log`, bei Aussagen der
      Verlauf. `seit ?` nur mit Begründung.
    - **Gefunden durch** – der Schritt, der es fand; wo erkennbar `durchgelassen von`.
+   - **Tätigkeit und Fehlgriff** nach den Tabellen und Entscheidungsregeln in
+     [Tätigkeit und Fehlgriff](../../../docs/kaizen/process.md#KPR-taetigkeit-fehlgriff) – je ein
+     Wert, beim Fehlgriff der erste in der Prüfreihenfolge.
    - **Ursache am Log belegen**, nicht aus der Erinnerung
      ([Ursache](../../../docs/kaizen/process.md#KPR-ursache)): War die zuständige Regel nach dem
      letzten Compact geladen (Read, `doc get`, Skill, Werkzeughilfe, Subagenten-Auftrag)? Gibt es
-     für den konkreten Fall überhaupt eine Regel?
+     für den konkreten Fall überhaupt eine Regel? Betrifft die Ursache eine Regel, deren Anker
+     nennen.
    - **Wiederholung suchen, nicht schätzen:** gleiche Fälle in `lessons_learned.md` und den letzten
      Archivdateien (`grep` nach Werkzeug, Datei, Mechanismus), dazu die Maßnahmen-Titel
      (`python3 -m prozesscode.cm list`, 1–3 Kandidaten per `cm get` im Volltext prüfen – die Datei
@@ -101,16 +105,15 @@ user-invocable: true
      nicht was geschehen soll.
 
    **Per Script schreiben**, nicht per Edit – das vergibt die ID, findet den Session-Abschnitt (oder
-   legt ihn an) und erzeugt die parse-kritische Bullet-Form. Bis der Prozess-Code eigene Felder
-   kennt, stehen die neuen Merkmale im Text
-   ([Übergang](../../../docs/kaizen/process.md#KPR-uebergang); Format und Impact-Tag: Header
-   von `docs/kaizen/lessons_learned.md`):
+   legt ihn an), erzeugt die Feldfolge (Format: Header von `docs/kaizen/lessons_learned.md`) und
+   weist unzulässige Kombinationen ab – etwa einen fehlenden Anker oder `seit` bei GEFANGEN:
    ```
-   python3 -m prozesscode.lessons add --impact MITTEL --kategorie PROZESS --kontext Doku \
-       --titel "…" --quelle Orchestrator \
-       --was "… Einstufung: DEFEKT, DURCHGERUTSCHT seit S158 (an den User), Gefunden durch: USER" \
-       --warum "Ursache: NICHT IM KONTEXT (geprüft: Session-Log, Abschnitt nicht geladen). …" \
-       --regel "Behandelt: Rückfall an CM-S116-1 vermerkt, …" --cm-bezug CM-S116-1
+   python3 -m prozesscode.lessons add --titel "…" --quelle Orchestrator \
+       --stufe DURCHGERUTSCHT --seit S158 --grenze "an den User" --gefunden-durch USER \
+       --taetigkeit AUSSAGE --fehlgriff UNVOLLSTÄNDIG \
+       --ursache "NICHT IM KONTEXT" --anker CLS-lessons \
+       --beleg "Session-Log: Abschnitt nach dem Compact nicht geladen" \
+       --was "…" --warum "…" --behandelt "Rückfall an CM-S116-1 vermerkt, …" --cm-bezug CM-S116-1
    ```
    Bestehende Einträge nachlesen: `python3 -m prozesscode.lessons get LL-SNNN-N`.
 

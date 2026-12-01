@@ -5,31 +5,62 @@ und wer die Datei ändert, muss sie vorher lesen. Über `add()` entsteht der Ein
 formatgetreu aus geprüften Argumenten.
 
 Format-Kopplung: `## Session NNN – YYYY-MM-DD`, darunter je Learning ein Bullet
-`- **[IMPACT] [KATEGORIE] [KONTEXT] LL-S<NNN>-<n> – Titel**` mit den eingerückten Zeilen
-`Quelle:` / `Was:` / `Warum:` / `Regel:`. Kanonisch im Header der Datei festgelegt; `retro_report.py`
-parst dieselbe Struktur – Reihenfolge und Klammerform nicht ändern.
+`- **LL-S<NNN>-<n> – Titel**` mit eingerückten Feldzeilen in fester Folge. Kanonisch im Header
+der Datei, die Bedeutung der Werte in `docs/kaizen/process.md`. Gelesen wird auch das alte
+Format mit drei Tags vor der ID: Solche Einträge stehen bis zur nächsten Retro in der Datei.
 """
 import re
 from datetime import date
 from pathlib import Path
 
-from . import eintrag_felder, kontext_tags
+from . import eintrag_felder
+from .anchors import ist_anker
 from .repo_kontext import current_session, repo_root
 
 LL_FILE = "docs/kaizen/lessons_learned.md"
 CM_FILE = "docs/kaizen/countermeasures.md"
 
-IMPACT_WERTE = ("KRITISCH", "HOCH", "MITTEL", "GERING")
-KATEGORIE_WERTE = ("PROZESS", "AGENT", "QUALITÄT", "TOOLING")
+# Bedeutung und Entscheidungsregeln: docs/kaizen/process.md (Reichweite, Ursache,
+# Tätigkeit und Fehlgriff).
+STUFE_WERTE = ("GEFANGEN", "DURCHGERUTSCHT")
+DURCHGERUTSCHT = "DURCHGERUTSCHT"
+GRENZE_WERTE = ("committet", "in Betrieb", "an den User")
+GEFUNDEN_WERTE = ("USER", "REVIEW", "AUTOMATIK", "SELBST", "ANDERER AGENT")
+TAETIGKEIT_WERTE = ("AUSSAGE", "AUFTRAG", "PRÜFURTEIL", "PROZESSCODE", "PRODUKTCODE", "DOKU",
+                    "BETRIEB")
+# In Prüfreihenfolge: Der erste zutreffende Wert gilt.
+FEHLGRIFF_WERTE = ("SCHUTZ ENTFERNT", "PRÜFUNG UNTAUGLICH", "UNGEPRÜFT", "UNVOLLSTÄNDIG",
+                   "ANDERE GRÖSSE", "REGEL VERFEHLT", "AUSFÜHRUNG", "SONSTIGES")
+URSACHE_WERTE = ("WERKZEUG", "LÜCKE", "REGEL FALSCH", "NICHT IM KONTEXT",
+                 "IM KONTEXT, NICHT ANGEWENDET", "SONSTIGES")
+# Bei diesen Ursachen gibt es die Regel, um die es geht – der Anker nennt sie.
+URSACHE_MIT_ANKER = ("REGEL FALSCH", "NICHT IM KONTEXT", "IM KONTEXT, NICHT ANGEWENDET")
+# Das Werkzeug verhielt sich unerwartet, kein Denkfehler – also kein Fehlgriff.
+URSACHE_OHNE_FEHLGRIFF = "WERKZEUG"
+NICHT_IM_KONTEXT = "NICHT IM KONTEXT"
+PRINZIP_PRAEFIX = "KPI-"
 
-# `process.md` verlangt für diese beiden Impacts sofort einen Countermeasure-Eintrag. Der
-# Bezug wird deshalb schon bei der Erfassung eingefordert, solange der Kontext des Findings
-# frisch ist; die Übertragung nach `countermeasures.md` zieht die Retro nach (CM-S078-2).
-CM_BEZUG_PFLICHT = ("KRITISCH", "HOCH")
 CM_BEZUG_NEU = "neu"  # zulässig, wenn (noch) keine passende Maßnahme existiert
 _CM_ID = re.compile(r"CM-S\d+-\d+")
+_SEIT = re.compile(r"S\d{3,}|\?")
 
-_BULLET = re.compile(r"^- \*\*\[[^\]]+\] \[[^\]]+\] \[[^\]]+\] (LL-S\d+-\d+)", re.M)
+STUFE_FEHLER = ("Stufe: seit und Grenze gehören genau zu DURCHGERUTSCHT – dort sind beide Pflicht "
+                "(seit: S<NNN> oder ?; Grenze: {grenzen}), bei GEFANGEN fehlen beide.")
+FEHLGRIFF_PFLICHT = ("Fehlgriff fehlt. Pflicht außer bei Ursache WERKZEUG; erlaubt, in "
+                     "Prüfreihenfolge: {werte}.")
+FEHLGRIFF_BEI_WERKZEUG = ("Fehlgriff entfällt bei Ursache WERKZEUG: Kein Denkfehler war beteiligt. "
+                          "War doch einer beteiligt, ist die Ursache eine andere.")
+ANKER_PFLICHT = ("Ursache {ursache} verlangt einen Anker: die Regel, um die es geht "
+                 "(z. B. CGP-echtes-artefakt). Suchen: python3 -m prozesscode.anchors list")
+ANKER_VERBOTEN = ("Ursache {ursache} trägt keinen Anker – es gibt keine Regel, die er nennen "
+                  "könnte. Gibt es sie doch, passt eine der Ursachen {mit_anker}.")
+ANKER_FORM = "Anker: '{anker}' hat nicht die Form eines Ankers (Präfix-slug, z. B. KPR-ursache)."
+PRINZIP_NICHT_IM_KONTEXT = ("Anker: Prinzipien ({praefix}…) lädt jeder Session-Start, sie waren im "
+                            "Kontext. Entweder die konkrete Regel nennen, die nicht geladen war, "
+                            "oder Ursache IM KONTEXT, NICHT ANGEWENDET.")
+
+# Altes Format: drei Tags vor der ID; neues: keine.
+_BULLET = re.compile(r"^- \*\*(?:\[[^\]]+\] )*(LL-S\d+-\d+)", re.M)
 _SESSION_HEADING = re.compile(r"^## Session (\d+)\b.*$", re.M)
 
 
@@ -87,47 +118,84 @@ def cm_ids(text: str) -> set[str]:
     return set(re.findall(r"^#{2,3} (CM-S\d+-\d+)", text, re.M))
 
 
-def _pruefe_cm_bezug(impact: str, cm_bezug: str | None) -> str:
-    """Gibt den normalisierten Bezug zurück ('' = keiner, für MITTEL/GERING zulässig)."""
+def _pruefe_cm_bezug(cm_bezug: str | None) -> str:
+    """Gibt den normalisierten Bezug zurück ('' = keiner)."""
     wert = (cm_bezug or "").strip()
-    if not wert:
-        if impact in CM_BEZUG_PFLICHT:
-            raise ValueError(
-                f"CM-Bezug ist für {impact}-Findings Pflicht (docs/kaizen/process.md). "
-                f"Erlaubt: eine bestehende CM-ID (z.B. CM-S116-1) oder '{CM_BEZUG_NEU}', "
-                f"wenn dafür erst eine Maßnahme entstehen muss."
-            )
-        return ""
-    if wert != CM_BEZUG_NEU and not _CM_ID.fullmatch(wert):
+    if wert and wert != CM_BEZUG_NEU and not _CM_ID.fullmatch(wert):
         raise ValueError(
             f"CM-Bezug: '{wert}' ist keine CM-ID und nicht '{CM_BEZUG_NEU}'. "
-            f"Freitext ist unzulässig – er erfüllte die Pflicht, ohne etwas zu benennen."
+            f"Freitext ist unzulässig – er benennt keine Maßnahme."
         )
     return wert
 
 
-def format_entry(lid: str, titel: str, impact: str, kategorie: str, kontext: str,
-                 quelle: str, was: str, warum: str, regel: str,
-                 cm_bezug: str | None = None) -> str:
-    """Baut einen formatgetreuen Learning-Bullet."""
-    _pruefe("Impact", impact, IMPACT_WERTE)
-    _pruefe("Kategorie", kategorie, KATEGORIE_WERTE)
-    # Kontext-Tags stehen in process.md, nicht hier – siehe kontext_tags.py (OBS-S116-4).
-    _pruefe("Kontext", kontext, kontext_tags.erlaubte())
+def _stufe(stufe: str, seit: str | None, grenze: str | None) -> str:
+    _pruefe("Stufe", stufe, STUFE_WERTE)
+    durchgerutscht = stufe == DURCHGERUTSCHT
+    vollstaendig = (bool(seit and _SEIT.fullmatch(seit.strip()))
+                    and grenze in GRENZE_WERTE)
+    if durchgerutscht != vollstaendig or (not durchgerutscht and (seit or grenze)):
+        raise ValueError(STUFE_FEHLER.format(grenzen=" | ".join(GRENZE_WERTE)))
+    return f"{stufe} seit {seit.strip()} ({grenze})" if durchgerutscht else stufe
+
+
+def _pruefe_fehlgriff(ursache: str, fehlgriff: str | None) -> None:
+    if ursache == URSACHE_OHNE_FEHLGRIFF:
+        if fehlgriff:
+            raise ValueError(FEHLGRIFF_BEI_WERKZEUG)
+        return
+    if not fehlgriff:
+        raise ValueError(FEHLGRIFF_PFLICHT.format(werte=", ".join(FEHLGRIFF_WERTE)))
+    _pruefe("Fehlgriff", fehlgriff, FEHLGRIFF_WERTE)
+
+
+def _pruefe_anker(ursache: str, anker: str | None) -> None:
+    if ursache not in URSACHE_MIT_ANKER:
+        if anker:
+            raise ValueError(ANKER_VERBOTEN.format(ursache=ursache,
+                                                   mit_anker=", ".join(URSACHE_MIT_ANKER)))
+        return
+    if not anker:
+        raise ValueError(ANKER_PFLICHT.format(ursache=ursache))
+    if not ist_anker(anker):
+        raise ValueError(ANKER_FORM.format(anker=anker))
+    if ursache == NICHT_IM_KONTEXT and anker.startswith(PRINZIP_PRAEFIX):
+        raise ValueError(PRINZIP_NICHT_IM_KONTEXT.format(praefix=PRINZIP_PRAEFIX))
+
+
+def format_entry(lid: str, *, titel: str, quelle: str, stufe: str, gefunden_durch: str,
+                 ursache: str, beleg: str, was: str, warum: str, behandelt: str,
+                 taetigkeit: str, fehlgriff: str | None = None, anker: str | None = None,
+                 seit: str | None = None, grenze: str | None = None,
+                 durchgelassen_von: str | None = None, cm_bezug: str | None = None) -> str:
+    """Baut einen formatgetreuen Learning-Bullet aus geprüften Feldern."""
     eintrag_felder.pruefe_quelle(quelle, kombinierbar=False)
-    for name, wert in (("Titel", titel), ("Was", was), ("Warum", warum), ("Regel", regel)):
+    stufe_zeile = _stufe(stufe, seit, grenze)
+    _pruefe("Gefunden durch", gefunden_durch, GEFUNDEN_WERTE)
+    _pruefe("Tätigkeit", taetigkeit, TAETIGKEIT_WERTE)
+    _pruefe("Ursache", ursache, URSACHE_WERTE)
+    _pruefe_fehlgriff(ursache, fehlgriff)
+    _pruefe_anker(ursache, anker)
+    for name, wert in (("Titel", titel), ("Beleg", beleg), ("Was", was), ("Warum", warum),
+                       ("Behandelt", behandelt)):
         if not wert.strip():
             raise ValueError(f"{name} darf nicht leer sein.")
-    bezug = _pruefe_cm_bezug(impact, cm_bezug)
+    bezug = _pruefe_cm_bezug(cm_bezug)
 
+    gefunden = gefunden_durch + (f"; durchgelassen von: {durchgelassen_von.strip()}"
+                                 if durchgelassen_von and durchgelassen_von.strip() else "")
+    ursache_zeile = ursache + (f" – {anker}" if anker else "") + f" (geprüft: {beleg.strip()})"
     return (
-        f"- **[{impact}] [{kategorie}] [{kontext.strip()}] {lid} – {titel.strip()}**\n"
+        f"- **{lid} – {titel.strip()}**\n"
         f"  Quelle: {quelle.strip()}\n"
+        f"  Stufe: {stufe_zeile}\n"
+        f"  Gefunden durch: {gefunden}\n"
+        f"  Tätigkeit: {taetigkeit}\n"
+        + (f"  Fehlgriff: {fehlgriff}\n" if fehlgriff else "")
+        + f"  Ursache: {ursache_zeile}\n"
         f"  Was: {was.strip()}\n"
         f"  Warum: {warum.strip()}\n"
-        f"  Regel: {regel.strip()}\n"
-        # Bewusst ans Ende: `retro_report.py` liest die Bullet-Zeile
-        # und die Reihenfolge darunter; ein Feld dazwischen bräche sie.
+        f"  Behandelt: {behandelt.strip()}\n"
         + (f"  CM-Bezug: {bezug}\n" if bezug else "")
     )
 

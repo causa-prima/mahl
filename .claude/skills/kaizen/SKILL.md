@@ -27,10 +27,12 @@ gezählt), Einlösen der CM-Bezüge (geschieht beim Erfassen), Grooming der OBS 
 <a id="KZN-vorbereitung"></a>
 ## Vorbereitung: Datenbasis, Fenster, Modellversion
 
-- **Datenbasis:** die Defekte in `docs/kaizen/lessons_learned.md`. Bis zur Umstellung des Codes
-  stehen Stufe, `seit`, Gefunden durch, Ursache und Behandlung im Text der Einträge
-  ([Übergang](../../../docs/kaizen/process.md#KPR-uebergang)); ein Eintrag ohne diese Angaben wird
-  zuerst nach der [Rubrik](references/einstufung_rubrik.md) eingestuft, die Ursache am Session-Log.
+- **Datenbasis:** die Defekte in `docs/kaizen/lessons_learned.md`. Einträge im alten Format (Tags im
+  Titel) tragen Stufe, `seit`, Gefunden durch, Ursache und Behandlung im Text, Tätigkeit und
+  Fehlgriff gar nicht. Was fehlt, wird zuerst eingestuft: Stufe und Gefunden durch nach der
+  [Rubrik](references/einstufung_rubrik.md), Tätigkeit und Fehlgriff nach
+  [Tätigkeit und Fehlgriff](../../../docs/kaizen/process.md#KPR-taetigkeit-fehlgriff), die Ursache
+  am Session-Log.
 - **Quer-Blick-Fenster:** die Datenbasis und die drei vorigen (die jüngsten drei Archivdateien
   `docs/kaizen/archive/session_*.md`). Für Perioden bis S155 steht die Einstufung von Hand in
   `docs/kaizen/archive/einstufung_s133_bis_s155.md` – dort nachschlagen, nicht neu erheben.
@@ -130,8 +132,6 @@ erklärende Sätze gehören dazu.
   Wert für die Datenbasis nennen und mit den vorigen Perioden vergleichen.
 - **Yokoten:** Für jede Klasse fragen, ob die Lösung eines Einzelfalls auf gleichartige Stellen
   übertragen werden sollte – auch auf Stellen ohne bisherigen Defekt.
-- **`Sonstiges`-Kontext-Tags sichten** – fehlende Tags ableiten
-  ([Kontext-Tags](../../../docs/kaizen/process.md#KPR-kontext-tags)).
 
 Jede Klasse, die zu einem Vorschlag wird, geht durch die
 [Wahl der Maßnahme](../../../docs/kaizen/process.md#KPR-massnahme) in deren Reihenfolge: Gewicht,

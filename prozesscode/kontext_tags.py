@@ -2,10 +2,10 @@
 """Erlaubte Kontext-Tags – eine Quelle für Schreibpfad und Bestandsprüfung.
 
 Die Tag-Liste lebt in `docs/kaizen/process.md`, Abschnitt `## Kontext-Tags`, und wird von
-dort **gelesen** statt im Code dupliziert: `obs.py`/`lessons.py` validieren neue Einträge
-gegen sie (Meldung im Moment der Entstehung), `retro_report.py` prüft mit derselben Liste
-den Bestand inklusive der von Hand gepflegten `countermeasures.md` (Meldung für alles, was
-an keinem Script vorbeikam). Ein neuer Tag entsteht damit durch Ergänzen der Tabelle, nicht
+dort **gelesen** statt im Code dupliziert: `obs.py` validiert neue Einträge gegen sie (Meldung
+im Moment der Entstehung), `retro_report.py` prüft mit derselben Liste den Bestand inklusive
+der von Hand gepflegten `countermeasures.md` (Meldung für alles, was an keinem Script
+vorbeikam). Ein neuer Tag entsteht damit durch Ergänzen der Tabelle, nicht
 durch einen Code-Edit.
 
 Warum überhaupt geprüft wird: `retro_report.py` clustert Findings auf dem Tripel
@@ -27,7 +27,7 @@ _ZEILE = re.compile(r"^\|\s*`([^`]+)`\s*\|", re.M)
 # Platzhalter aus Format-Vorlagen (Datei-Header, Archiv-Header). Sie stehen in den
 # Dokumenten als Ausfüllhilfe und sind keine Verstöße.
 PLATZHALTER = frozenset({"KONTEXT", "–", "-", "", "<Tags oder –>",
-                         "<Kontext-Tag wie in lessons_learned>"})
+                         "<Kontext-Tag aus process.md>"})
 
 
 class TabelleFehlt(RuntimeError):

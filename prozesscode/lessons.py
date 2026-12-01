@@ -2,24 +2,32 @@
 """Zugriff auf einzelne Learnings – lesen und erfassen.
 
 Statt `docs/kaizen/lessons_learned.md` ganz zu lesen, um einen Eintrag zu sehen oder einen
-neuen anzuhängen. Der neue Eintrag entsteht formatgetreu; `retro_report.py` parst dieselbe
-Struktur.
+neuen anzuhängen. Der neue Eintrag entsteht formatgetreu; die Bedeutung der Felder steht in
+`docs/kaizen/process.md`, das Format im Header der Datei.
 
 Beispiele:
   python3 -m prozesscode.lessons get LL-S113-1
-  python3 -m prozesscode.lessons add --impact HOCH --kategorie PROZESS --kontext Doku \\
-      --titel "…" --quelle User --was "…" --warum "…" --regel "…"
+  python3 -m prozesscode.lessons add --titel "…" --quelle Orchestrator \\
+      --stufe DURCHGERUTSCHT --seit S157 --grenze committet --gefunden-durch REVIEW \\
+      --taetigkeit DOKU --fehlgriff UNVOLLSTÄNDIG \\
+      --ursache "IM KONTEXT, NICHT ANGEWENDET" --anker KPI-kommunikation \\
+      --beleg "…" --was "…" --warum "…" --behandelt "…"
 """
 import argparse
 import sys
 
 
+from . import anchors
 from ._cli import Parser
 from .lessons_entry import (  # noqa: E402
     CM_BEZUG_NEU,
-    CM_BEZUG_PFLICHT,
-    IMPACT_WERTE,
-    KATEGORIE_WERTE,
+    FEHLGRIFF_WERTE,
+    GEFUNDEN_WERTE,
+    GRENZE_WERTE,
+    STUFE_WERTE,
+    TAETIGKEIT_WERTE,
+    URSACHE_MIT_ANKER,
+    URSACHE_WERTE,
     add,
     cm_ids,
     cm_path,
@@ -27,6 +35,9 @@ from .lessons_entry import (  # noqa: E402
     laufende_session,
     ll_path,
 )
+
+ANKER_FEHLT = ("Anker: '{anker}' ist nirgends im Repo definiert. Suchen: "
+               "python3 -m prozesscode.anchors list")
 
 
 def cmd_get(args) -> int:
@@ -59,20 +70,34 @@ def _pruefe_cm_existenz(bezug: str | None) -> None:
         )
 
 
+def _pruefe_anker_existenz(anker: str | None) -> None:
+    """Die Form prüft das Modul; ob es den Abschnitt gibt, nur der Bestand."""
+    if anker and anker.strip() not in anchors.index(anchors.lies_bestand()):
+        raise ValueError(ANKER_FEHLT.format(anker=anker.strip()))
+
+
 def cmd_add(args) -> int:
     _pruefe_cm_existenz(args.cm_bezug)
+    _pruefe_anker_existenz(args.anker)
     path = ll_path()
     neu, lid = add(
         path.read_text(encoding="utf-8"),
         args.session or laufende_session(),
         titel=args.titel,
-        impact=args.impact,
-        kategorie=args.kategorie,
-        kontext=args.kontext,
         quelle=args.quelle,
+        stufe=args.stufe,
+        seit=args.seit,
+        grenze=args.grenze,
+        gefunden_durch=args.gefunden_durch,
+        durchgelassen_von=args.durchgelassen_von,
+        taetigkeit=args.taetigkeit,
+        fehlgriff=args.fehlgriff,
+        ursache=args.ursache,
+        anker=args.anker,
+        beleg=args.beleg,
         was=args.was,
         warum=args.warum,
-        regel=args.regel,
+        behandelt=args.behandelt,
         cm_bezug=args.cm_bezug,
     )
     path.write_text(neu, encoding="utf-8")
@@ -97,18 +122,31 @@ def main() -> None:
 
     p_add = sub.add_parser("add", help="neues Learning erfassen")
     p_add.add_argument("--titel", required=True)
-    p_add.add_argument("--impact", required=True, choices=IMPACT_WERTE)
-    p_add.add_argument("--kategorie", required=True, choices=KATEGORIE_WERTE)
-    p_add.add_argument("--kontext", required=True,  # gegen process.md geprüft, s. kontext_tags.py
-                       help="z.B. TDD, C#-Code, TS-Code, Hook/Script, Review, Doku, Testing")
     p_add.add_argument("--quelle", required=True, help="User | Subagent | Orchestrator")
-    p_add.add_argument("--was", required=True, help="Was ist passiert?")
-    p_add.add_argument("--warum", required=True, help="Ursache.")
-    p_add.add_argument("--regel", required=True, help="Destillierte Erkenntnis, imperativ.")
+    p_add.add_argument("--stufe", required=True, choices=STUFE_WERTE)
+    p_add.add_argument("--seit", metavar="S<NNN>|?", help="nur bei DURCHGERUTSCHT, dort Pflicht")
+    p_add.add_argument("--grenze", choices=GRENZE_WERTE, help="nur bei DURCHGERUTSCHT, dort Pflicht")
+    p_add.add_argument("--gefunden-durch", dest="gefunden_durch", required=True,
+                       choices=GEFUNDEN_WERTE)
+    p_add.add_argument("--durchgelassen-von", dest="durchgelassen_von",
+                       help="wo erkennbar: der Schritt, der es hätte finden müssen")
+    p_add.add_argument("--taetigkeit", required=True, choices=TAETIGKEIT_WERTE,
+                       help="wobei das falsche Ergebnis zuerst entstand")
+    # Wertebereich und Pflicht hängen an der Ursache – das prüft lessons_entry mit Begründung.
+    p_add.add_argument("--fehlgriff", help="in Prüfreihenfolge, der erste zutreffende: "
+                       + " | ".join(FEHLGRIFF_WERTE) + ". Entfällt bei Ursache WERKZEUG.")
+    p_add.add_argument("--ursache", required=True, choices=URSACHE_WERTE)
+    p_add.add_argument("--anker", help="die Regel, um die es geht – Pflicht bei "
+                       + " | ".join(URSACHE_MIT_ANKER) + ", sonst nicht erlaubt")
+    p_add.add_argument("--beleg", required=True, help="woran die Ursache am Log geprüft ist")
+    p_add.add_argument("--was", required=True, help="falsches Ergebnis und Folgen")
+    p_add.add_argument("--warum", required=True, help="wie es dazu kam, ein bis zwei Sätze")
+    p_add.add_argument("--behandelt", required=True,
+                       help="Fix-Commit / Maßnahme | Rückfall an CM-… | keine Pflicht "
+                            "(gefangen, erstmals) | begründet keine: <Grund>")
     p_add.add_argument("--cm-bezug", dest="cm_bezug", metavar="CM-ID|neu",
-                       help=f"Pflicht für {'/'.join(CM_BEZUG_PFLICHT)}: bestehende CM-ID "
-                            f"(z.B. CM-S116-1) oder '{CM_BEZUG_NEU}', wenn die Maßnahme "
-                            f"erst entstehen muss.")
+                       help=f"optional: die Maßnahme, an der der Rückfall vermerkt ist, oder "
+                            f"'{CM_BEZUG_NEU}', wenn sie erst entstehen muss.")
     p_add.add_argument("--session", type=int, help="überschreibt die erkannte Session-Nummer")
     p_add.set_defaults(func=cmd_add)
 

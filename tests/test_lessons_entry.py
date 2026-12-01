@@ -1,7 +1,9 @@
 """Tests für lessons_entry.py – einzelne Learnings lesen und erfassen.
 
 Die Struktur ist parse-kritisch: `retro_report.py` liest dieselben Bullets. Deshalb prüfen die
-Tests die exakte Klammerform und dass bestehende Einträge beim Anhängen unberührt bleiben.
+Tests die exakte Form und dass bestehende Einträge beim Anhängen unberührt bleiben. Der Bestand
+mischt beide Formate, wie die Datei nach der Umstellung: Einträge im alten Format mit Tags
+bleiben bis zur nächsten Retro stehen.
 """
 import pytest
 
@@ -9,7 +11,9 @@ from prozesscode import lessons_entry as le
 
 BESTAND = """# Lessons Learned
 
-<!-- Header -->
+<!-- Header
+  - **LL-S<NNN>-<n> – Kurztitel**
+-->
 
 ## Session 113 – 2026-08-01
 
@@ -32,18 +36,37 @@ BESTAND = """# Lessons Learned
   Was: Drittens.
   Warum: Weil.
   Regel: Denk dran.
+
+## Session 114 – 2026-08-02
+
+- **LL-S114-1 – Vierter Titel**
+  Quelle: Orchestrator
+  Stufe: GEFANGEN
+  Gefunden durch: SELBST
+  Ursache: WERKZEUG (geprüft: Lauf in Zeile 3)
+  Was: Viertens.
+  Warum: Das Werkzeug.
+  Behandelt: Fix in abc1234
 """
 
 FELDER = dict(
     titel="Neuer Titel",
-    impact="MITTEL",
-    kategorie="PROZESS",
-    kontext="Testing",
     quelle="Orchestrator",
+    stufe="GEFANGEN",
+    gefunden_durch="REVIEW",
+    taetigkeit="DOKU",
+    fehlgriff="UNGEPRÜFT",
+    ursache="IM KONTEXT, NICHT ANGEWENDET",
+    anker="KPI-kommunikation",
+    beleg="principles.md per Session-Start geladen",
     was="Es geschah dies.",
     warum="Weil jenes.",
-    regel="Tu künftig das.",
+    behandelt="Fix in abc1234",
 )
+
+
+def _mit(**abweichung) -> dict:
+    return {**FELDER, **abweichung}
 
 
 # --- Lesen -------------------------------------------------------------------
@@ -70,8 +93,14 @@ def test_get_returns_none_for_unknown_ids():
     assert le.get(BESTAND, "LL-S999-9") is None
 
 
-def test_spans_cover_every_entry():
-    assert sorted(le.entry_spans(BESTAND)) == ["LL-S112-1", "LL-S113-1", "LL-S113-2"]
+def test_spans_cover_every_entry_of_both_formats_but_not_the_header():
+    assert sorted(le.entry_spans(BESTAND)) == ["LL-S112-1", "LL-S113-1", "LL-S113-2", "LL-S114-1"]
+
+
+def test_get_reads_an_entry_in_the_new_format():
+    eintrag = le.get(BESTAND, "LL-S114-1")
+    assert eintrag.startswith("- **LL-S114-1 – Vierter Titel**")
+    assert eintrag.endswith("Behandelt: Fix in abc1234")
 
 
 # --- ID-Vergabe --------------------------------------------------------------
@@ -79,49 +108,165 @@ def test_next_id_continues_the_session_series():
     assert le.next_id(BESTAND, 113) == "LL-S113-3"
 
 
+def test_next_id_continues_after_an_entry_in_the_new_format():
+    assert le.next_id(BESTAND, 114) == "LL-S114-2"
+
+
 def test_next_id_starts_at_one_for_a_fresh_session():
-    assert le.next_id(BESTAND, 114) == "LL-S114-1"
+    assert le.next_id(BESTAND, 115) == "LL-S115-1"
 
 
 # --- Format ------------------------------------------------------------------
-def test_bullet_matches_the_canonical_shape():
-    bullet = le.format_entry("LL-S114-1", **FELDER)
-    erste = bullet.splitlines()[0]
-    assert erste == "- **[MITTEL] [PROZESS] [Testing] LL-S114-1 – Neuer Titel**"
-
-
-def test_bullet_carries_all_four_body_lines():
-    zeilen = le.format_entry("LL-S114-1", **FELDER).splitlines()[1:]
-    assert [z.split(":")[0].strip() for z in zeilen] == ["Quelle", "Was", "Warum", "Regel"]
-    assert all(z.startswith("  ") for z in zeilen)
+def test_bullet_has_the_canonical_form():
+    assert le.format_entry("LL-S115-1", **FELDER) == (
+        "- **LL-S115-1 – Neuer Titel**\n"
+        "  Quelle: Orchestrator\n"
+        "  Stufe: GEFANGEN\n"
+        "  Gefunden durch: REVIEW\n"
+        "  Tätigkeit: DOKU\n"
+        "  Fehlgriff: UNGEPRÜFT\n"
+        "  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation"
+        " (geprüft: principles.md per Session-Start geladen)\n"
+        "  Was: Es geschah dies.\n"
+        "  Warum: Weil jenes.\n"
+        "  Behandelt: Fix in abc1234\n"
+    )
 
 
 def test_generated_bullet_is_found_by_the_own_parser():
     """Rundlauf: Was `format_entry` schreibt, muss `entry_spans` wiederfinden."""
-    neu, lid = le.add(BESTAND, 114, **FELDER)
-    assert le.get(neu, lid) is not None
+    neu, lid = le.add(BESTAND, 115, **FELDER)
+    assert le.get(neu, lid) == le.format_entry(lid, **FELDER).rstrip()
 
 
-def test_rejects_unknown_impact_and_category():
-    # Kontext steht bewusst mit dabei: Er ist die feinste der drei Clustering-Dimensionen und
-    # war als einzige lange ungeprüft – ein Tag außerhalb von process.md bildet nie ein
-    # Muster, ohne dass etwas fehlschlägt (OBS-S116-4).
-    for feld, wert in (("impact", "SEHR HOCH"), ("kategorie", "SONSTIGES"),
-                       ("kontext", "Kaizen")):
-        try:
-            le.format_entry("LL-S114-1", **{**FELDER, feld: wert})
-        except ValueError:
-            continue
-        raise AssertionError(f"ungültiger Wert für {feld} wurde akzeptiert")
+# --- Stufe ---------------------------------------------------------------------
+@pytest.mark.parametrize("seit, grenze, zeile", [
+    ("S110", "committet", "  Stufe: DURCHGERUTSCHT seit S110 (committet)"),
+    ("?", "an den User", "  Stufe: DURCHGERUTSCHT seit ? (an den User)"),
+    ("S099", "in Betrieb", "  Stufe: DURCHGERUTSCHT seit S099 (in Betrieb)"),
+])
+def test_durchgerutscht_nennt_seit_und_grenze(seit, grenze, zeile):
+    bullet = le.format_entry("LL-S115-1", **_mit(stufe="DURCHGERUTSCHT", seit=seit, grenze=grenze))
+    assert zeile in bullet.splitlines()
 
 
-def test_rejects_empty_required_texts():
-    for feld in ("titel", "was", "warum", "regel"):
-        try:
-            le.format_entry("LL-S114-1", **{**FELDER, feld: "  "})
-        except ValueError:
-            continue
-        raise AssertionError(f"leeres {feld} wurde akzeptiert")
+@pytest.mark.parametrize("abweichung", [
+    dict(stufe="DURCHGERUTSCHT"),
+    dict(stufe="DURCHGERUTSCHT", seit="S110"),
+    dict(stufe="DURCHGERUTSCHT", grenze="committet"),
+    dict(stufe="GEFANGEN", seit="S110", grenze="committet"),
+    dict(stufe="GEFANGEN", grenze="committet"),
+    dict(stufe="DURCHGERUTSCHT", seit="110", grenze="committet"),
+    dict(stufe="DURCHGERUTSCHT", seit="S110", grenze="gepusht"),
+], ids=["ohne beides", "ohne grenze", "ohne seit", "gefangen mit beidem",
+        "gefangen mit grenze", "seit ohne S", "unbekannte grenze"])
+def test_seit_und_grenze_genau_bei_durchgerutscht(abweichung):
+    with pytest.raises(ValueError) as fehler:
+        le.format_entry("LL-S115-1", **_mit(**abweichung))
+    assert str(fehler.value) == le.STUFE_FEHLER.format(
+        grenzen="committet | in Betrieb | an den User")
+
+
+# --- Gefunden durch --------------------------------------------------------------
+def test_durchgelassen_von_steht_in_der_zeile_gefunden_durch():
+    bullet = le.format_entry("LL-S115-1", **_mit(gefunden_durch="USER",
+                                                 durchgelassen_von="review-code"))
+    assert "  Gefunden durch: USER; durchgelassen von: review-code" in bullet.splitlines()
+
+
+# --- Aufzählungen ------------------------------------------------------------------
+@pytest.mark.parametrize("feld, wert, meldung", [
+    ("stufe", "GEFUNDEN", "Stufe: 'GEFUNDEN' ist nicht zulässig. Erlaubt: GEFANGEN, DURCHGERUTSCHT"),
+    ("gefunden_durch", "AGENT", "Gefunden durch: 'AGENT' ist nicht zulässig. Erlaubt: USER, "
+                                "REVIEW, AUTOMATIK, SELBST, ANDERER AGENT"),
+    ("taetigkeit", "CODE", "Tätigkeit: 'CODE' ist nicht zulässig. Erlaubt: AUSSAGE, AUFTRAG, "
+                           "PRÜFURTEIL, PROZESSCODE, PRODUKTCODE, DOKU, BETRIEB"),
+    ("fehlgriff", "WERKZEUG", "Fehlgriff: 'WERKZEUG' ist nicht zulässig. Erlaubt: SCHUTZ ENTFERNT, "
+                              "PRÜFUNG UNTAUGLICH, UNGEPRÜFT, UNVOLLSTÄNDIG, ANDERE GRÖSSE, "
+                              "REGEL VERFEHLT, AUSFÜHRUNG, SONSTIGES"),
+    ("ursache", "UNBEKANNT", "Ursache: 'UNBEKANNT' ist nicht zulässig. Erlaubt: WERKZEUG, LÜCKE, "
+                             "REGEL FALSCH, NICHT IM KONTEXT, IM KONTEXT, NICHT ANGEWENDET, "
+                             "SONSTIGES"),
+])
+def test_wert_ausserhalb_der_aufzaehlung_wird_mit_feld_und_liste_abgewiesen(feld, wert, meldung):
+    with pytest.raises(ValueError) as fehler:
+        le.format_entry("LL-S115-1", **_mit(**{feld: wert}))
+    assert str(fehler.value) == meldung
+
+
+def test_fehlgriffe_stehen_in_pruefreihenfolge():
+    """Die Reihenfolge ist die Entscheidungsregel (process.md), nicht Dekoration: Die Hilfe
+    nennt die Werte in dieser Folge, und der erste zutreffende gilt."""
+    assert le.FEHLGRIFF_WERTE == (
+        "SCHUTZ ENTFERNT", "PRÜFUNG UNTAUGLICH", "UNGEPRÜFT", "UNVOLLSTÄNDIG",
+        "ANDERE GRÖSSE", "REGEL VERFEHLT", "AUSFÜHRUNG", "SONSTIGES")
+
+
+@pytest.mark.parametrize("feld, name", [("titel", "Titel"), ("was", "Was"), ("warum", "Warum"),
+                                        ("behandelt", "Behandelt"), ("beleg", "Beleg")])
+def test_rejects_empty_required_texts_naming_the_field(feld, name):
+    with pytest.raises(ValueError, match=f"^{name} darf nicht leer sein"):
+        le.format_entry("LL-S115-1", **_mit(**{feld: "  "}))
+
+
+# --- Fehlgriff und Ursache ---------------------------------------------------------
+def test_bei_ursache_werkzeug_entfaellt_der_fehlgriff():
+    bullet = le.format_entry("LL-S115-1", **_mit(ursache="WERKZEUG", fehlgriff=None, anker=None,
+                                                 beleg="Lauf zeigt den Absturz"))
+    zeilen = bullet.splitlines()
+    assert not any(z.startswith("  Fehlgriff:") for z in zeilen)
+    assert "  Ursache: WERKZEUG (geprüft: Lauf zeigt den Absturz)" in zeilen
+
+
+def test_bei_ursache_werkzeug_wird_ein_fehlgriff_abgewiesen():
+    """Kein Denkfehler beteiligt – ein Fehlgriff behauptete einen."""
+    with pytest.raises(ValueError, match="Fehlgriff"):
+        le.format_entry("LL-S115-1", **_mit(ursache="WERKZEUG", anker=None))
+
+
+@pytest.mark.parametrize("ursache", ["LÜCKE", "SONSTIGES", "IM KONTEXT, NICHT ANGEWENDET"])
+def test_sonst_ist_der_fehlgriff_pflicht_und_die_meldung_nennt_die_werte(ursache):
+    anker = "KPI-kommunikation" if ursache.startswith("IM KONTEXT") else None
+    with pytest.raises(ValueError) as fehler:
+        le.format_entry("LL-S115-1", **_mit(ursache=ursache, anker=anker, fehlgriff=None))
+    assert str(fehler.value) == le.FEHLGRIFF_PFLICHT.format(
+        werte="SCHUTZ ENTFERNT, PRÜFUNG UNTAUGLICH, UNGEPRÜFT, UNVOLLSTÄNDIG, ANDERE GRÖSSE, "
+              "REGEL VERFEHLT, AUSFÜHRUNG, SONSTIGES")
+
+
+@pytest.mark.parametrize("ursache", ["REGEL FALSCH", "NICHT IM KONTEXT",
+                                     "IM KONTEXT, NICHT ANGEWENDET"])
+def test_ursache_mit_regel_verlangt_den_anker(ursache):
+    with pytest.raises(ValueError) as fehler:
+        le.format_entry("LL-S115-1", **_mit(ursache=ursache, anker=None))
+    assert str(fehler.value) == le.ANKER_PFLICHT.format(ursache=ursache)
+
+
+@pytest.mark.parametrize("ursache", ["LÜCKE", "SONSTIGES"])
+def test_ursache_ohne_regel_traegt_keinen_anker(ursache):
+    """Gegenprobe zur Pflicht: Bei LÜCKE gibt es die Regel nicht, die der Anker nennte."""
+    with pytest.raises(ValueError) as fehler:
+        le.format_entry("LL-S115-1", **_mit(ursache=ursache))
+    assert str(fehler.value) == le.ANKER_VERBOTEN.format(
+        ursache=ursache, mit_anker="REGEL FALSCH, NICHT IM KONTEXT, IM KONTEXT, NICHT ANGEWENDET")
+
+
+def test_anker_muss_die_form_eines_ankers_haben():
+    with pytest.raises(ValueError) as fehler:
+        le.format_entry("LL-S115-1", **_mit(anker="principles.md"))
+    assert str(fehler.value) == le.ANKER_FORM.format(anker="principles.md")
+
+
+def test_prinzip_ist_bei_nicht_im_kontext_kein_zulaessiger_anker():
+    """Prinzipien lädt jeder Session-Start – sie waren im Kontext."""
+    with pytest.raises(ValueError, match="KPI-"):
+        le.format_entry("LL-S115-1", **_mit(ursache="NICHT IM KONTEXT"))
+
+
+def test_bei_nicht_im_kontext_steht_die_konkrete_regel():
+    bullet = le.format_entry("LL-S115-1", **_mit(ursache="NICHT IM KONTEXT",
+                                                 anker="CGP-echtes-artefakt"))
+    assert "  Ursache: NICHT IM KONTEXT – CGP-echtes-artefakt (geprüft: " in bullet
 
 
 # --- Anhängen ----------------------------------------------------------------
@@ -144,21 +289,21 @@ def test_add_keeps_existing_entries_of_the_same_session():
 
 
 def test_add_creates_the_section_when_the_session_is_new():
-    neu, lid = le.add(BESTAND, 114, heute="2026-08-03", **FELDER)
-    assert "## Session 114 – 2026-08-03" in neu
-    assert lid == "LL-S114-1"
+    neu, lid = le.add(BESTAND, 115, heute="2026-08-03", **FELDER)
+    assert "## Session 115 – 2026-08-03" in neu
+    assert lid == "LL-S115-1"
     assert le.get(neu, lid) is not None
 
 
 def test_new_section_is_appended_at_the_end():
-    neu, _ = le.add(BESTAND, 114, heute="2026-08-03", **FELDER)
-    assert neu.index("## Session 114") > neu.index("## Session 112")
+    neu, _ = le.add(BESTAND, 115, heute="2026-08-03", **FELDER)
+    assert neu.index("## Session 115") > neu.index("## Session 114")
 
 
 def test_blank_line_separates_appended_entries():
     neu, lid = le.add(BESTAND, 113, **FELDER)
     vorher = neu.split(f"{lid} –")[0]
-    assert vorher.endswith("\n\n- **[MITTEL] [PROZESS] [Testing] ")
+    assert vorher.endswith("Regel: Mach es so.\n\n- **")
 
 
 # --- Session-Abschnitt -------------------------------------------------------
@@ -174,52 +319,25 @@ def test_session_span_ends_before_the_next_heading():
 
 
 # --- CM-Bezug ----------------------------------------------------------------
-# `process.md` verlangt für jedes KRITISCH-/HOCH-Finding einen Countermeasure-Eintrag; der
-# Bezug entsteht bei der Erfassung, wo der Kontext noch frisch ist, statt in der Retro.
-def _mit(**abweichung) -> dict:
-    return {**FELDER, **abweichung}
+def test_cm_reference_is_optional():
+    assert "CM-Bezug" not in le.format_entry("LL-S115-1", **FELDER)
 
 
-def test_high_impact_requires_a_cm_reference():
-    for impact in ("HOCH", "KRITISCH"):
-        try:
-            le.format_entry("LL-S114-1", **_mit(impact=impact))
-        except ValueError:
-            continue
-        raise AssertionError(f"{impact} ohne CM-Bezug wurde akzeptiert")
-
-
-def test_lower_impact_does_not_require_a_cm_reference():
-    """Gegenprobe: Ein Fix, der den Bezug pauschal für alle fordert, fällt hier auf."""
-    for impact in ("MITTEL", "GERING"):
-        le.format_entry("LL-S114-1", **_mit(impact=impact))
-
-
-def test_cm_reference_appears_as_its_own_body_line():
-    zeilen = le.format_entry("LL-S114-1", **_mit(impact="HOCH", cm_bezug="CM-S116-1")).splitlines()
-    assert "  CM-Bezug: CM-S116-1" in zeilen
-    assert zeilen[-1].startswith("  CM-Bezug:"), "das Feld steht hinter Regel, sonst brechen Parser"
+def test_cm_reference_appears_as_the_last_body_line():
+    zeilen = le.format_entry("LL-S115-1", **_mit(cm_bezug="CM-S116-1")).splitlines()
+    assert zeilen[-1] == "  CM-Bezug: CM-S116-1"
 
 
 def test_cm_reference_accepts_neu_when_no_measure_exists_yet():
-    """Ohne diesen Wert wäre ein Finding ohne passende Bestands-CM nicht erfassbar."""
-    bullet = le.format_entry("LL-S114-1", **_mit(impact="HOCH", cm_bezug="neu"))
+    bullet = le.format_entry("LL-S115-1", **_mit(cm_bezug="neu"))
     assert "  CM-Bezug: neu" in bullet
 
 
-def test_cm_reference_rejects_free_text():
-    """Gegenprobe: Ohne Formprüfung wäre die Pflicht eine Formalie – jeder String erfüllte sie."""
-    for wert in ("irgendwas", "siehe oben", "CM", "S116-1", ""):
-        try:
-            le.format_entry("LL-S114-1", **_mit(impact="HOCH", cm_bezug=wert))
-        except ValueError:
-            continue
-        raise AssertionError(f"ungültiger CM-Bezug '{wert}' wurde akzeptiert")
-
-
-def test_cm_reference_is_kept_when_given_for_lower_impact():
-    bullet = le.format_entry("LL-S114-1", **_mit(impact="MITTEL", cm_bezug="CM-S047-1"))
-    assert "  CM-Bezug: CM-S047-1" in bullet
+@pytest.mark.parametrize("wert", ["irgendwas", "siehe oben", "CM", "S116-1"])
+def test_cm_reference_rejects_free_text(wert):
+    """Gegenprobe: Ohne Formprüfung bliebe der Bezug eine Formalie – jeder String ginge durch."""
+    with pytest.raises(ValueError, match="CM-Bezug"):
+        le.format_entry("LL-S115-1", **_mit(cm_bezug=wert))
 
 
 def test_known_cm_ids_are_read_from_the_measures_file():
@@ -240,15 +358,8 @@ def test_cm_ids_ignores_mentions_outside_headings():
     assert le.cm_ids(bestand) == {"CM-S116-1"}
 
 
-def test_entry_with_cm_reference_is_found_by_the_own_parser():
-    """Rundlauf: Das neue Feld darf `entry_spans` nicht aus dem Tritt bringen."""
-    neu, lid = le.add(BESTAND, 114, **_mit(impact="HOCH", cm_bezug="neu"))
-    assert le.get(neu, lid) is not None
-    assert "CM-Bezug: neu" in le.get(neu, lid)
-
-
 @pytest.mark.parametrize("quelle", ["Agent", "User + Orchestrator"])
 def test_quelle_ausserhalb_des_wertebereichs_wird_abgewiesen(quelle):
     """LL-S131-1 trug 'Agent'. Ein LL hat genau eine Herkunft – kombiniert nur bei OBS."""
     with pytest.raises(ValueError):
-        le.format_entry("LL-S114-1", **_mit(quelle=quelle))
+        le.format_entry("LL-S115-1", **_mit(quelle=quelle))

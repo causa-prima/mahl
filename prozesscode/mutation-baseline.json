@@ -325,13 +325,13 @@
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.lessons": {
-    "beurteilbar": 253,
-    "getoetet": 125,
+    "beurteilbar": 370,
+    "getoetet": 183,
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.lessons_entry": {
-    "beurteilbar": 185,
-    "getoetet": 130,
+    "beurteilbar": 278,
+    "getoetet": 254,
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.mutmut-run": {
