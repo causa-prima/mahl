@@ -3,18 +3,20 @@
 Aufruf:
   python3 -m prozesscode.retro_report [--current <pfad>] [--archive <dir>] [--cm <pfad>]
 
-Abschnitte:
-  Gruppen im Fenster – die Defekte der Datenbasis (`--current`) je Tätigkeit, Fehlgriff, Zelle
-    Tätigkeit × Fehlgriff, Ursache und Ursache-Anker; gelistet wird jede Gruppe ab zwei Fällen
-    mit ihren IDs. Ob eine Gruppe eine gemeinsame Maßnahme trägt, entscheidet die Retro (Skill
-    kaizen, Quer-Blick). Einträge ohne diese Felder (älteres Format) stehen gesondert: Sie stuft
-    die Retro von Hand ein.
-  Reichweite – Stufe × Gefunden durch und die Leitkennzahl (docs/kaizen/process.md, Reichweite).
-  AKTIV ohne Wirksamkeitskriterium.
-  Eskalierte Maßnahmen – nach zwei Retros noch OFFEN; gezählt an den Archivdateien
-    `session_<X>_to_<Y>.md` in `--archive`, deren Start X nach der Maßnahme liegt.
+Das Fenster ist die Datenbasis (`--current`) und die jüngsten Archivperioden
+(`session_<X>_to_<Y>.md` in `--archive`) – Umfang und Zweck: Skill kaizen, Quer-Blick-Fenster.
 
-Den Vergleich mit früheren Perioden macht die Retro von Hand: Das Archiv trägt die Felder nicht.
+Abschnitte:
+  Gruppen im Fenster – die Defekte mit Feldern je Tätigkeit, Fehlgriff, Zelle Tätigkeit ×
+    Fehlgriff, Ursache und Ursache-Anker; gelistet wird jede Gruppe ab zwei Fällen mit ihren IDs.
+    Ob eine Gruppe eine gemeinsame Maßnahme trägt, entscheidet die Retro (Skill kaizen,
+    Quer-Blick). Einträge ohne diese Felder (älteres Format) stehen je Periode gesondert: Sie
+    stuft die Retro von Hand ein.
+  Reichweite – Stufe × Gefunden durch über das Fenster und die Leitkennzahl je Periode
+    (docs/kaizen/process.md, Reichweite).
+  AKTIV ohne Wirksamkeitskriterium.
+  Eskalierte Maßnahmen – nach zwei Retros noch OFFEN; gezählt an den Archivdateien, deren Start X
+    nach der Maßnahme liegt.
 """
 
 import os
@@ -33,6 +35,8 @@ DEFAULT_ARCHIVE = os.path.join(REPO_ROOT, "docs", "kaizen", "archive")
 DEFAULT_CM = os.path.join(REPO_ROOT, cm_tracker.CM_FILE)
 
 MIN_FAELLE = 2
+FENSTER_VORPERIODEN = 3
+DATENBASIS = "Datenbasis"
 LEITKENNZAHL_FUND = "USER"
 TRENNER = "═" * 64
 
@@ -76,6 +80,33 @@ def lies_defekte(text: str) -> tuple[list[Defekt], list[str]]:
             anker=ursache["anker"],
         ))
     return defekte, ohne
+
+
+@dataclass(frozen=True)
+class Periode:
+    name: str                # „S133–S139" oder DATENBASIS
+    defekte: list[Defekt]
+    ohne: list[str]          # IDs ohne Felder – von Hand einzustufen
+
+
+_ARCHIV = re.compile(r"session_(\d+)_to_(\d+)\.md$")
+
+
+def _archivdateien(archive_dir: str) -> list[tuple[int, int, str]]:
+    """(Start, Ende, Dateiname) jeder Retro-Archivdatei, nach Start geordnet."""
+    if not os.path.isdir(archive_dir):
+        return []
+    return sorted((int(m.group(1)), int(m.group(2)), f) for f in os.listdir(archive_dir)
+                  if (m := _ARCHIV.match(f)))
+
+
+def lies_fenster(current: str, archive_dir: str) -> list[Periode]:
+    """Die jüngsten Archivperioden, älteste zuerst, dann die Datenbasis."""
+    perioden = []
+    for start, ende, name in _archivdateien(archive_dir)[-FENSTER_VORPERIODEN:]:
+        with open(os.path.join(archive_dir, name), encoding="utf-8") as f:
+            perioden.append(Periode(f"S{start:03d}–S{ende:03d}", *lies_defekte(f.read())))
+    return [*perioden, Periode(DATENBASIS, *lies_defekte(current))]
 
 
 _PROJEKTIONEN = (
@@ -129,10 +160,7 @@ def massnahmen(text: str) -> list[Massnahme]:
 
 def retro_starts(archive_dir: str) -> list[int]:
     """Start-Session jeder Retro-Archivdatei (session_<X>_to_<Y>.md → X)."""
-    if not os.path.isdir(archive_dir):
-        return []
-    return [int(m.group(1)) for f in os.listdir(archive_dir)
-            if (m := re.match(r"session_(\d+)_to_\d+\.md$", f))]
+    return [start for start, _, _ in _archivdateien(archive_dir)]
 
 
 # ---------------------------------------------------------------------------
@@ -142,21 +170,36 @@ def abschnitt(titel: str) -> str:
     return f"\n{TRENNER}\n  {titel}\n{TRENNER}"
 
 
-def render_gruppen(defekte: list[Defekt], ohne: list[str]) -> str:
-    zeilen = [abschnitt(f"Gruppen im Fenster ({len(defekte)} Defekte mit Feldern)")]
+def _alle(perioden: list[Periode]) -> list[Defekt]:
+    return [d for p in perioden for d in p.defekte]
+
+
+def render_gruppen(perioden: list[Periode]) -> str:
+    defekte = _alle(perioden)
+    zeilen = [abschnitt(f"Gruppen im Fenster ({len(defekte)} Defekte mit Feldern, "
+                        f"{len(perioden)} Perioden)")]
     for name, liste in gruppen(defekte):
         if not liste:
             zeilen.append(f"  {name}: keine Gruppe ab {MIN_FAELLE} Fällen")
             continue
         zeilen.append(f"  {name}")
         zeilen += [f"    {wert} ({len(ids)}): {', '.join(ids)}" for wert, ids in liste]
-    if ohne:
-        zeilen.append(f"  Ohne Felder – von Hand einstufen: {', '.join(ohne)}")
+    zeilen += [f"  Ohne Felder – von Hand einstufen, {p.name}: {', '.join(p.ohne)}"
+               for p in perioden if p.ohne]
     return "\n".join(zeilen)
 
 
-def render_reichweite(defekte: list[Defekt]) -> str:
-    zeilen = [abschnitt("Reichweite: Stufe × Gefunden durch")]
+def _leitkennzahl(p: Periode) -> str:
+    if not p.defekte:
+        return f"    {p.name}: keine Defekte mit Feldern"
+    vom_user = sum(d.gefunden_durch == LEITKENNZAHL_FUND for d in p.defekte)
+    return (f"    {p.name}: {vom_user} von {len(p.defekte)} Defekten mit Feldern "
+            f"({round(100 * vom_user / len(p.defekte))} %)")
+
+
+def render_reichweite(perioden: list[Periode]) -> str:
+    zeilen = [abschnitt("Reichweite im Fenster: Stufe × Gefunden durch")]
+    defekte = _alle(perioden)
     if not defekte:
         zeilen.append("  Keine Defekte mit Feldern.")
         return "\n".join(zeilen)
@@ -166,9 +209,8 @@ def render_reichweite(defekte: list[Defekt]) -> str:
         zellen = [f"{sum(d.stufe == stufe and d.gefunden_durch == fund for d in defekte):>{len(fund)}}"
                   for fund in le.GEFUNDEN_WERTE]
         zeilen.append(f"  {stufe:<{breite}}  " + "  ".join(zellen))
-    vom_user = sum(d.gefunden_durch == LEITKENNZAHL_FUND for d in defekte)
-    zeilen.append(f"  Leitkennzahl – Gefunden durch {LEITKENNZAHL_FUND}: {vom_user} von "
-                  f"{len(defekte)} Defekten mit Feldern ({round(100 * vom_user / len(defekte))} %)")
+    zeilen.append(f"  Leitkennzahl – Gefunden durch {LEITKENNZAHL_FUND}, je Periode:")
+    zeilen += [_leitkennzahl(p) for p in perioden]
     return "\n".join(zeilen)
 
 
@@ -204,7 +246,8 @@ def render_eskaliert(alle: list[Massnahme], archive_dir: str) -> str:
 def main() -> int:
     parser = Parser(description="Kaizen-Retro-Bericht.")
     parser.add_argument("--current", default=DEFAULT_CURRENT, help="Datenbasis (lessons_learned.md)")
-    parser.add_argument("--archive", default=DEFAULT_ARCHIVE, help="Retro-Archiv (für die Eskalation)")
+    parser.add_argument("--archive", default=DEFAULT_ARCHIVE,
+                        help="Retro-Archiv (vorige Perioden des Fensters, Eskalation)")
     parser.add_argument("--cm", default=DEFAULT_CM, help="countermeasures.md")
     args = parser.parse_args()
 
@@ -215,12 +258,12 @@ def main() -> int:
             print(f"Fehler: {pfad} nicht gefunden.", file=sys.stderr)
             return 1
     with open(args.current, encoding="utf-8") as f:
-        defekte, ohne = lies_defekte(f.read())
+        perioden = lies_fenster(f.read(), args.archive)
     with open(args.cm, encoding="utf-8") as f:
         alle = massnahmen(f.read())
 
-    print(render_gruppen(defekte, ohne))
-    print(render_reichweite(defekte))
+    print(render_gruppen(perioden))
+    print(render_reichweite(perioden))
     print(render_ohne_kriterium(alle))
     print(render_eskaliert(alle, args.archive))
     return 0

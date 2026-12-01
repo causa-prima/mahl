@@ -2,7 +2,7 @@
 
 <!--
 wann-lesen: Wird automatisch am Session-Start geladen (Startup-Hook).
-wann-schreiben: Nach einer Retro oder wenn ein KRITISCH/HOCH-Finding offensichtlich hierher gehört.
+wann-schreiben: Nach einer Retro, oder wenn die Maßnahme zu einem Defekt eine querschnittliche Regel ist.
 Kriterium: Verhaltensregel die in jeder Session gilt – zu querschnittlich für eine einzelne Guideline/Skill.
 Einträge wandern hierher aus lessons_learned.md oder countermeasures.md (wenn BEWÄHRT + dauerhaft relevant).
 -->

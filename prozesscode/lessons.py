@@ -20,7 +20,6 @@ import sys
 from . import anchors
 from ._cli import Parser
 from .lessons_entry import (  # noqa: E402
-    CM_BEZUG_NEU,
     FEHLGRIFF_WERTE,
     GEFUNDEN_WERTE,
     GRENZE_WERTE,
@@ -40,9 +39,9 @@ from .lessons_entry import (  # noqa: E402
 
 ANKER_FEHLT = ("Anker: '{anker}' ist nirgends im Repo definiert. Suchen: "
                "python3 -m prozesscode.anchors list")
-CM_BEZUG_FEHLT = ("CM-Bezug: '{bezug}' existiert nicht in docs/kaizen/countermeasures.md. "
-                  "Entweder die richtige ID nennen oder '" + CM_BEZUG_NEU + "', wenn die "
-                  "Maßnahme erst noch entstehen muss.")
+CM_BEZUG_FEHLT = ("CM-Bezug: '{bezug}' existiert nicht in docs/kaizen/countermeasures.md. Die "
+                  "richtige ID nennen; fehlt die Maßnahme noch, zuerst anlegen (Status OFFEN mit "
+                  "Termin, wenn sie nicht bis Session-Ende steht).")
 VERMERK_FEHLT = ("CM-Bezug: {cm_id} nennt {lid} noch nicht. Erst dort vermerken – Rückfall oder "
                  "neue Maßnahme, mit der ID {lid} (docs/kaizen/process.md, Reaktion auf einen "
                  "Defekt) –, dann erneut erfassen.")
@@ -74,11 +73,11 @@ def _pruefe_massnahmen(bezug: str | None, behandelt: str, lid: str) -> None:
     keinen – sie muss nur existieren."""
     bezug = (bezug or "").strip()
     erwaehnt = cm_erwaehnt(behandelt)
-    if bezug in ("", CM_BEZUG_NEU) and not erwaehnt:
+    if not bezug and not erwaehnt:
         return
     text = cm_path().read_text(encoding="utf-8")
     bekannt = cm_ids(text)
-    if bezug not in ("", CM_BEZUG_NEU):
+    if bezug:
         if bezug not in bekannt:
             raise ValueError(CM_BEZUG_FEHLT.format(bezug=bezug))
         if not cm_nennt(text, bezug, lid):
@@ -120,9 +119,6 @@ def cmd_add(args) -> int:
     _pruefe_massnahmen(args.cm_bezug, args.behandelt, lid)
     path.write_text(neu, encoding="utf-8")
     print(f"✓ {lid} erfasst.")
-    if args.cm_bezug and args.cm_bezug.strip() == CM_BEZUG_NEU:
-        print("  ⚠ CM-Bezug 'neu' – die Maßnahme muss noch entstehen "
-              "(spätestens in der nächsten Retro nach countermeasures.md übertragen).")
     return 0
 
 
@@ -160,11 +156,11 @@ def main() -> None:
     p_add.add_argument("--was", required=True, help="falsches Ergebnis und Folgen")
     p_add.add_argument("--warum", required=True, help="wie es dazu kam, ein bis zwei Sätze")
     p_add.add_argument("--behandelt", required=True,
-                       help="Fix-Commit / Maßnahme | Rückfall an CM-… | keine Pflicht "
-                            "(gefangen, erstmals) | begründet keine: <Grund>")
-    p_add.add_argument("--cm-bezug", dest="cm_bezug", metavar="CM-ID|neu",
-                       help=f"optional: die Maßnahme, an der der Rückfall vermerkt ist, oder "
-                            f"'{CM_BEZUG_NEU}', wenn sie erst entstehen muss.")
+                       help="Fix-Commit / Maßnahme | Rückfall an CM-… | "
+                            "begründet keine: <Grund>")
+    p_add.add_argument("--cm-bezug", dest="cm_bezug", metavar="CM-ID",
+                       help="optional: die Maßnahme, an der der Rückfall vermerkt oder die neue "
+                            "Maßnahme angelegt ist – sie muss die neue LL-ID schon nennen.")
     p_add.add_argument("--session", type=int, help="überschreibt die erkannte Session-Nummer")
     p_add.set_defaults(func=cmd_add)
 

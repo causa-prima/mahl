@@ -71,7 +71,7 @@ def test_retro_report_liest_die_uebergebenen_pfade(tmp_path, monkeypatch, capsys
                 "--archive", str(tmp_path / "archiv"), "--cm", str(tmp_path / "cm.md"))
     ausgabe = capsys.readouterr().out
     assert code == 0
-    assert "von Hand einstufen: LL-S200-1, LL-S200-2" in ausgabe  # IDs aus genau dieser Datei
+    assert "von Hand einstufen, Datenbasis: LL-S200-1, LL-S200-2" in ausgabe  # IDs aus genau dieser Datei
 
 
 @pytest.mark.aufrufpfad("td_due")

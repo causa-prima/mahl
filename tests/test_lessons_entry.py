@@ -328,12 +328,7 @@ def test_cm_reference_appears_as_the_last_body_line():
     assert zeilen[-1] == "  CM-Bezug: CM-S116-1"
 
 
-def test_cm_reference_accepts_neu_when_no_measure_exists_yet():
-    bullet = le.format_entry("LL-S115-1", **_mit(cm_bezug="neu"))
-    assert "  CM-Bezug: neu" in bullet
-
-
-@pytest.mark.parametrize("wert", ["irgendwas", "siehe oben", "CM", "S116-1"])
+@pytest.mark.parametrize("wert", ["neu", "irgendwas", "siehe oben", "CM", "S116-1"])
 def test_cm_reference_rejects_free_text(wert):
     """Gegenprobe: Ohne Formprüfung bliebe der Bezug eine Formalie – jeder String ginge durch."""
     with pytest.raises(ValueError, match="CM-Bezug"):

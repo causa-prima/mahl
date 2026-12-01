@@ -157,8 +157,9 @@ def test_cm_bezug_auf_eine_unbekannte_massnahme_wird_abgewiesen(
                         encoding="utf-8")
     assert _add(monkeypatch, "--cm-bezug", "CM-S777-7") == 1
     assert capsys.readouterr().err == (
-        "✗ CM-Bezug: 'CM-S777-7' existiert nicht in docs/kaizen/countermeasures.md. Entweder die "
-        "richtige ID nennen oder 'neu', wenn die Maßnahme erst noch entstehen muss.\n")
+        "✗ CM-Bezug: 'CM-S777-7' existiert nicht in docs/kaizen/countermeasures.md. Die richtige "
+        "ID nennen; fehlt die Maßnahme noch, zuerst anlegen (Status OFFEN mit Termin, wenn sie "
+        "nicht bis Session-Ende steht).\n")
 
 
 def test_cm_id_im_text_von_behandelt_muss_es_geben(ll_datei, cm_datei, monkeypatch, capsys):
@@ -173,15 +174,24 @@ def test_erwaehnte_massnahme_ohne_cm_bezug_braucht_keinen_vermerk(ll_datei, cm_d
     """Gegenprobe: Eine bloße Erwähnung („reiht sich in die Klasse von … ein“) behauptet keinen
     Vermerk – nur der CM-Bezug tut das."""
     cm_datei.write_text(CM_BESTAND.format(vermerk="", vermerk_danach=""), encoding="utf-8")
-    assert _add(monkeypatch, behandelt="keine Pflicht; Klasse von CM-S116-1") == 0
+    assert _add(monkeypatch, behandelt="begründet keine: kein zuverlässiger Fix (gefangen); "
+                                       "vgl. CM-S116-1") == 0
 
 
-@pytest.mark.parametrize("zusatz", [(), ("--cm-bezug", "neu")], ids=["ohne Bezug", "neu"])
 def test_ohne_genannte_massnahme_wird_die_massnahmen_datei_nicht_gebraucht(
-        ll_datei, cm_datei, monkeypatch, zusatz):
+        ll_datei, cm_datei, monkeypatch):
     """Die Datei gibt es hier nicht – ein Lesen schlüge fehl."""
-    assert _add(monkeypatch, *zusatz) == 0
+    assert _add(monkeypatch) == 0
     assert not cm_datei.exists()
+
+
+def test_cm_bezug_neu_wird_abgewiesen(ll_datei, cm_datei, monkeypatch, capsys):
+    """Eine noch fehlende Maßnahme wird angelegt, bevor der Eintrag sie nennt – kein Platzhalter,
+    den später niemand mehr einlöst."""
+    vorher = ll_datei.read_text(encoding="utf-8")
+    assert _add(monkeypatch, "--cm-bezug", "neu") == 1
+    assert "CM-Bezug: 'neu' ist keine CM-ID" in capsys.readouterr().err
+    assert ll_datei.read_text(encoding="utf-8") == vorher
 
 
 def test_lessons_add_weist_eine_unbekannte_quelle_ab(ll_datei, monkeypatch, capsys):

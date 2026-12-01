@@ -42,7 +42,8 @@ Modellwechsel?
 - Schwelle für „stabil" bei der Messung der Einstufung; `studie.py` auf die neuen Merkmale umstellen.
 - Verteilung der Einstufungen über Retro-Perioden mechanisch sichtbar machen – für die Defekt-Skala
   und die OBS-Skala. Bei Impact stieg der HOCH-Anteil über rund 50 Sessions von 6 % auf 75–91 %, ohne
-  dass es ein Werkzeug zeigte. Bis dahin nennt die Retro sie von Hand (Skill `kaizen`, Stichprobe).
+  dass es ein Werkzeug zeigte. Die Leitkennzahl nennt `retro_report` schon je Periode; die übrigen
+  Verteilungen nennt die Retro bis dahin von Hand (Skill `kaizen`, Stichprobe).
 - Für den Altbestand ist offen, ob das Feld `Quelle:` zuverlässig den Finder meint oder den Melder
   (ungeprüft) – relevant für die Leitkennzahl über alte Perioden.
 - Brauchen OBS den Kontext-Tag noch? Kein Script wertet ihn aus; `obs.py` prüft ihn beim Anlegen

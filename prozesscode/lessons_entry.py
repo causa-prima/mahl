@@ -40,7 +40,6 @@ URSACHE_OHNE_FEHLGRIFF = "WERKZEUG"
 NICHT_IM_KONTEXT = "NICHT IM KONTEXT"
 PRINZIP_PRAEFIX = "KPI-"
 
-CM_BEZUG_NEU = "neu"  # zulässig, wenn (noch) keine passende Maßnahme existiert
 _CM_ID = re.compile(r"CM-S\d+-\d+")
 _SEIT = re.compile(r"S\d{3,}|\?")
 
@@ -138,10 +137,10 @@ def cm_erwaehnt(text: str) -> list[str]:
 def _pruefe_cm_bezug(cm_bezug: str | None) -> str:
     """Gibt den normalisierten Bezug zurück ('' = keiner)."""
     wert = (cm_bezug or "").strip()
-    if wert and wert != CM_BEZUG_NEU and not _CM_ID.fullmatch(wert):
+    if wert and not _CM_ID.fullmatch(wert):
         raise ValueError(
-            f"CM-Bezug: '{wert}' ist keine CM-ID und nicht '{CM_BEZUG_NEU}'. "
-            f"Freitext ist unzulässig – er benennt keine Maßnahme."
+            f"CM-Bezug: '{wert}' ist keine CM-ID. Freitext ist unzulässig – er benennt keine "
+            f"Maßnahme; eine fehlende wird vorher angelegt."
         )
     return wert
 

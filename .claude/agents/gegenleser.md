@@ -73,6 +73,7 @@ selbst ein Schluss aus womöglich unvollständig zerlegtem Raum.
 | Retro: [Findings präsentieren](../skills/kaizen/SKILL.md#KZN-findings-praesentieren) | einfach; enthält sie Guard- oder Gate-Vorschläge: doppelt |
 | Drain: [je vorgelegtem Block](../skills/draining-observations/SKILL.md#DRN-discovery-entscheidung) (Vorentscheidungen samt Kandidaten) | einfach; ist ein Kandidat Hook, Guard oder Prüfung: doppelt |
 | Architektur-Änderung, die dem User vorgelegt wird ([Entscheidungsfreiheit](../../AGENTS.md#CLA-entscheidungsfreiheit)) | doppelt |
+| Maßnahme aus der [Reaktion auf einen Defekt](../../docs/kaizen/process.md#KPR-reaktion), vor der Umsetzung | einfach; ist sie Hook, Guard oder Gate: doppelt |
 
 Rückfragen im Gespräch über eine schon gegengelesene Vorlage lösen keinen neuen Lauf aus.
 
@@ -87,8 +88,9 @@ Rückfragen im Gespräch über eine schon gegengelesene Vorlage lösen keinen ne
 - **Verwerfen von Review-Findings als invalide.** Belegter blinder Fleck: Findings, die nach dem
   Wortlaut statt nach der Absicht einer Regel verworfen wurden, fand im Pilot keiner von fünf
   Läufen, einer bestärkte den Fehler. Dort bleibt die Rückfrage beim User der Schutz.
-- **Erfassen von OBS und LL.** Erfassung bleibt billig und lösungsfrei; Befunde mit „Folge" würden
-  die spätere Discovery vorprägen. Geprüft wird im Drain.
+- **Erfassen von OBS.** Erfassung bleibt billig und lösungsfrei; Befunde mit „Folge" würden
+  die spätere Discovery vorprägen. Geprüft wird im Drain. (Ein LL dagegen wählt seine Maßnahme
+  beim Erfassen – sie steht oben in der Tabelle.)
 - **Stellen mit eigenem frischem Prüfer** (`review-code`, Review im `gherkin-workshop`,
   `workflow-auditor`, `review-docs`) – ein zweiter Prüfer für denselben Zweck.
 - **Rückfragen mitten in der Arbeit** (Klärungsfragen, UI-Skizzen): Der User antwortet in Minuten,

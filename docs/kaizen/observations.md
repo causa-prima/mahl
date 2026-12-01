@@ -1,9 +1,9 @@
 # Observations – Beobachtungs-Backlog
 
 <!--
-Zweck: Vorausschauende System-Design-Beobachtungen / Optimierungen (proaktiver Track).
-       Ergänzt das reaktive lessons_learned.md. Zählt NICHT für den Retro-Auslöser.
-aufnahmebedingung: Hier steht eine vorausschauende Beobachtung am **Prozess** – wie gearbeitet
+Zweck: Umwege und Reibung – schon eingetreten oder absehbar – sowie Optimierungen am System.
+       Falsche Ergebnisse (Defekte) gehören nach lessons_learned.md. Zählt NICHT für den Retro-Auslöser.
+aufnahmebedingung: Hier steht eine Beobachtung am **Prozess** – wie gearbeitet
        wird (`prozesscode/`, `.claude/**`, `docs/process/`, `docs/kaizen/`). NICHT hierher gehört eine
        Beobachtung am **Produkt**, also am Code samt Build-/Test-Kette: die läuft über
        ADR/TD/OQ ([„Ablage: in welchen Tracker gehört dieser Eintrag?"](../../AGENTS.md#CLA-ablage)).
@@ -68,12 +68,12 @@ Eintrag-Format:
   Bestands-Eintrag); für genanntes Lösungswissen ist er nicht mehr der Weg – dafür gibt es das Feld.
   - Bezug: (optional) LL-S<NNN>-<n> / OBS-S<NNN>-<n> / CM-S<NNN>-<n>
 
-  Impact = dieselben vier Werte wie die Impact-Stufe in lessons_learned (geteiltes Vokabular); Impact × Häufigkeit = Prioritäts-Matrix.
+  Impact = Schaden je Vorfall (process.md, Impact-Skala für Beobachtungen); Impact × Häufigkeit = Prioritäts-Matrix.
   Erfassungs-Regel: sofort & problemlos umsetzbare Einmal-Optimierung → einfach machen, kein Eintrag;
                     aufgeschoben → Eintrag.
 
-Zwei-Brillen-Modell, Erfassungs-Tests, Gefahr/Kandidaten-Bewertung, Evaluierungs-Gate,
-Drain-Mechanismus (Wert-/Alters-/Wiedervorlage-Lane), Quer-Bewegung LL↔OBS: docs/kaizen/process.md
+Schnitt Defekt/Reibung, Impact-Skala, Gefahr/Kandidaten-Bewertung, Drain-Mechanismus
+(Wert-/Alters-/Wiedervorlage-Lane), Wann gehört etwas wohin: docs/kaizen/process.md
 -->
 
 > **Mechanismus & Prozess:** `docs/kaizen/process.md`

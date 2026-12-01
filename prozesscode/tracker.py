@@ -29,10 +29,10 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 # Eintrags. Die Abgrenzung untereinander steht kanonisch in AGENTS.md.
 TRACKER = [
     ("docs/kaizen/observations.md", "obs",
-     "Vorausschauende Beobachtung: wie das System besser wäre (Prozess)",
+     "Umweg oder Reibung, eingetreten oder absehbar – kein falsches Ergebnis (Prozess)",
      "wird im Drain entschieden, dann archiviert"),
     ("docs/kaizen/lessons_learned.md", "lessons",
-     "Konkreter schlechter Ausgang, der schon eingetreten ist (Prozess)",
+     "Defekt: ein falsches Ergebnis ist entstanden (Prozess)",
      "bleibt, wird zur Retro archiviert"),
     ("docs/history/adr.md", "decisions",
      "Entschiedene Sache am Produkt, die weiter zu erklären ist",

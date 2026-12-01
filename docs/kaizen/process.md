@@ -1,7 +1,7 @@
 # Kaizen-Prozess
 
 <!--
-wann-lesen: Beim Erfassen eines Defekts (Art, Stufe, Ursache, Reaktion, Maßnahme) oder einer
+wann-lesen: Beim Erfassen eines Defekts (Schnitt, Stufe, Ursache, Reaktion, Maßnahme) oder einer
             Beobachtung, beim Starten einer Retro, beim Bewerten einer Maßnahme.
 -->
 
@@ -237,29 +237,30 @@ SRE-Book). Sonst kommt in der Retro zu viel auf einmal zur Entscheidung. Zwei ge
 
 | Stufe | erstmals | wiederholt |
 |---|---|---|
-| GEFANGEN | bis Session-Ende, **außer** kein zuverlässiger Fix ist möglich oder er kostet zu viel (unten) – dann keine Pflicht, die Retro sieht es im Quer-Blick | bis Session-Ende (die bestehende Regel oder Maßnahme hat nicht gehalten) |
+| GEFANGEN | bis Session-Ende | bis Session-Ende (die bestehende Regel oder Maßnahme hat nicht gehalten) |
 | DURCHGERUTSCHT | bis Session-Ende | **[Andon](#KPR-andon):** vor dem Weiterarbeiten an der betroffenen Tätigkeit |
 
 - **Wiederholt** heißt: **genau dasselbe Problem** ist nachweislich schon einmal aufgetreten, **oder**
   der fehlerhafte Mechanismus wird in der laufenden Arbeit erkennbar wieder benutzt (ein kaputter
   Guard, der in derselben Session gleich wieder greift). Prüfsatz: *Hätte eine **wirksame** Behebung
   des ersten Falls auch diesen verhindert?* Hatte der erste Fall schon eine Maßnahme, ist das
-  zugleich ein Rückfall auf sie. Hätte nur ein Prinzip oder eine Klassen-Maßnahme beide abgedeckt,
-  ist es nicht „wiederholt", sondern dieselbe Klasse. Ob es den Fall schon gab, wird beim Erfassen
-  **gesucht** (LL und Archiv der letzten Perioden, `cm list`), nicht geschätzt.
-- **Zwei Ebenen zählen beide hoch:** Der **Fall** zählt als „wiederholt" in dieser Tabelle; die
-  **Klasse** zählt als Rückfall an der Maßnahme, deren Klasse der Fall angehört – über die Reaktion
-  darauf entscheidet die Retro ([Rückfall](#KPR-rueckfall)).
+  zugleich ein Rückfall auf sie. Hätte nur ein Prinzip oder eine breitere Maßnahme beide abgedeckt,
+  ist es nicht „wiederholt", sondern ein Rückfall auf diese. Ob es den Fall schon gab, wird beim
+  Erfassen **gesucht** (LL und Archiv der letzten Perioden, `cm list`), nicht geschätzt.
+- **Zwei Ebenen zählen beide hoch:** Der **Fall** zählt als „wiederholt" in dieser Tabelle; an
+  jeder Maßnahme, die die eingetretene Situation verhindern soll, zählt er als Rückfall – über die
+  Reaktion darauf entscheidet die Retro ([Rückfall](#KPR-rueckfall)).
 - **Rückfall sofort vermerken, unabhängig vom Track:** Tritt die Situation ein, die eine Maßnahme
   verhindern soll, wird das sofort an der Maßnahme vermerkt – gleich ob mit Schaden und ob als LL
   oder OBS erfasst. Sonst sähe eine Maßnahme rückfallfrei aus, deren Lücke sich nur in einer
   Abweichung ohne Schaden zeigte (S154: Ein Subagent übersprang die Test-Freigabe; der Blob-Anker
   der zugehörigen Maßnahme erkennt nur Teständerungen nach einer Freigabe, nicht eine ausgelassene).
 - **Ohne Maßnahme bleibt ein Defekt nur aus einem dieser Gründe:** (a) **kein zuverlässiger Fix
-  möglich** – er ginge nur als Anweisung im Workflow, nicht mechanisch; gilt nur bei GEFANGEN, weil
-  bei einer Lücke eine Anweisung die richtige Maßnahme sein kann; (b) die **Umsetzung kostet zu
-  viel** – vom User bestätigt; (c) die Abwägung in der [Wahl der Maßnahme](#KPR-massnahme) ergibt
-  „begründet keine". Der Grund steht im Eintrag.
+  möglich** – er ginge nur als Anweisung im Workflow, nicht mechanisch; gilt nur bei GEFANGEN, erstmals, weil bei einer Lücke eine Anweisung die richtige
+  Maßnahme sein kann und eine Wiederholung zeigt, dass die bestehende nicht hält; die Retro sieht
+  den Fall im Quer-Blick; (b) die **Umsetzung kostet zu viel** – vom User bestätigt; (c) die
+  Abwägung in der [Wahl der Maßnahme](#KPR-massnahme) ergibt „begründet keine". Der Eintrag nennt
+  den Grund unter `Behandelt: begründet keine: <Grund>`.
 - **Umformulieren ist kein neues Anweisen:** Grund (a) schließt nicht aus, eine bestehende Regel
   unwesentlich nachzuschärfen. Unwesentlich heißt alle drei: Die **Absicht** der Regel bleibt (der
   Fall lag in ihrer Absicht, nur nicht in ihrem Wortlaut), es entsteht **kein neuer Schritt und
@@ -320,7 +321,7 @@ Frage nicht – seine Kosten wägt die Formfrage.
 
 **Zulässige Ausgänge** – „begründet keine" ist ein regulärer Ausgang, kein Restfall:
 - begründet keine – Gewicht zu klein, Reichweiten-Test negativ, kein zuverlässiger Fix möglich (nur
-  bei GEFANGEN), Kosten zu hoch (vom User bestätigt);
+  bei GEFANGEN, erstmals), Kosten zu hoch (vom User bestätigt);
 - Mechanismus;
 - belegte Prüfung, die im Bericht oder in der Vorlage erscheint und dort gegengeprüft wird – auch als
   Ersatz einer bestehenden, wirkungslosen Anweisung;
@@ -712,7 +713,7 @@ die Scripte **laut** (`TabelleFehlt`) – eine stumme Leerliste wäre der gefäh
 - *Stehende, verifizierbare* Änderung (wiederkehrende Klasse, dauerhafte Leitplanke) → **CM** anlegen; das OBS schließt mit `Bezug: → CM-…` und Status `UMGESETZT`.
 - *Einmal-Änderung ohne Tracking* → inline als `Maßnahme:` im OBS festgehalten, Status `UMGESETZT` (keine CM – sie wäre sofort obsolet).
 
-**principles.md ⇄ countermeasures.md:** Ein Prinzip in `principles.md` ist die **Fließtext-Leitplanke** (wird jede Session geladen, keine Tags). Jedes Prinzip hat **zusätzlich** einen Tracking-Eintrag in `countermeasures.md` (Tupel Impact/Kategorie/Kontext + Status) – nur so bleibt es **evaluierbar** (BEWÄHRT/Rückfall) und wird von `retro_report.py` als „abgedeckt" erkannt. Die CM-Maßnahme verweist aufs Prinzip („Regel in principles.md dokumentiert"). BEWÄHRT-CMs bleiben in der Datei (Abschnitt „Bewährte Maßnahmen", Regressionserkennung). Konsequenz: Ein neu angelegtes Prinzip **immer** mit einem CM-Eintrag spiegeln – sonst ist es unsichtbar fürs Script und nicht bewertbar.
+**principles.md ⇄ countermeasures.md:** Ein Prinzip in `principles.md` ist die **Fließtext-Leitplanke** (wird jede Session geladen, keine Tags). Jedes Prinzip hat **zusätzlich** einen Tracking-Eintrag in `countermeasures.md` mit Status – nur dort lassen sich Rückfälle vermerken, und nur so bleibt es **evaluierbar** (BEWÄHRT/Rückfall). Die CM-Maßnahme verweist aufs Prinzip („Regel in principles.md dokumentiert"). BEWÄHRT-CMs bleiben in der Datei (Abschnitt „Bewährte Maßnahmen", Regressionserkennung). Konsequenz: Ein neu angelegtes Prinzip **immer** mit einem CM-Eintrag spiegeln – sonst ist es nicht bewertbar.
 
 **Messwerkzeug bei CM-Definition (gilt für alle Maßnahmen):** Beim Festlegen einer Maßnahme zugleich bestimmen, **woran** ihre Wirksamkeit später beurteilt wird (sonst lässt sich BEWÄHRT/Rückfall nie belegen). Default-Kanal: lessons_learned + Session-Dateien – reicht für **selbst-berichtbare** Probleme. Adressiert die Maßnahme ein Verhalten, das der Agent **nicht** selbst als Problem loggt (z.B. Bash-Permission), muss schon jetzt eine **harte Datenquelle** benannt oder geschaffen werden (z.B. ein Log). Der Check ist leichtgewichtig: Default genügt meistens; nur die Lücke „nicht selbst-berichtet" erzwingt eine explizite Datenquelle.
 
@@ -774,11 +775,12 @@ Output: eine Zeile, z. B. `Retro-Auslöser: 4/15 Defekte, 2/15 Sessions  [OK]`.
 <a id="KPR-retro-report-script"></a>
 ### retro_report.py
 Läuft zu Beginn jeder Retro (im `kaizen`-Skill).
-Input: aktuelle `lessons_learned.md`, `countermeasures.md`, die Dateinamen in `docs/kaizen/archive/`
-(nur für die Eskalation).
+Input: aktuelle `lessons_learned.md`, `countermeasures.md`, die jüngsten Retro-Archivdateien in
+`docs/kaizen/archive/` (vorige Perioden des Fensters; ihre Namen auch für die Eskalation).
 Output: die Gruppen im Fenster ab zwei Fällen je Tätigkeit, Fehlgriff, Zelle Tätigkeit × Fehlgriff,
-Ursache und Ursache-Anker, mit IDs; Einträge ohne diese Felder gesondert; Stufe × Gefunden durch mit
-der [Leitkennzahl](#KPR-reichweite); AKTIV ohne Wirksamkeitskriterium; eskalierte Maßnahmen.
+Ursache und Ursache-Anker, mit IDs; Einträge ohne diese Felder je Periode gesondert; Stufe × Gefunden
+durch über das Fenster, die [Leitkennzahl](#KPR-reichweite) je Periode; AKTIV ohne
+Wirksamkeitskriterium; eskalierte Maßnahmen.
 Details: Kommentar-Header in `prozesscode/retro_report.py`.
 
 ---

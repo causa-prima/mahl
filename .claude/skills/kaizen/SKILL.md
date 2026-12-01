@@ -21,8 +21,8 @@ beim Auftreten erledigt – eingestuft, eingedämmt, mit Maßnahme oder begründ
 [BEWÄHRT](../../../docs/kaizen/process.md#KPR-bewaehrt)- und
 [Obsolet-Kriterien](../../../docs/kaizen/process.md#KPR-obsolet).
 
-**Nicht mehr Teil der Retro:** Musterjagd über Tag-Tripel (die Wiederholung wird beim Erfassen
-gezählt), Einlösen der CM-Bezüge (geschieht beim Erfassen), Grooming der OBS (macht der Drain).
+**Nicht Teil der Retro:** die Wiederholung eines Falls (wird beim Erfassen gezählt), das Anlegen
+von Maßnahmen zu einzelnen Defekten (geschieht beim Erfassen), Grooming der OBS (macht der Drain).
 
 <a id="KZN-vorbereitung"></a>
 ## Vorbereitung: Datenbasis, Fenster, Modellversion
@@ -34,7 +34,9 @@ gezählt), Einlösen der CM-Bezüge (geschieht beim Erfassen), Grooming der OBS 
   [Tätigkeit und Fehlgriff](../../../docs/kaizen/process.md#KPR-taetigkeit-fehlgriff), die Ursache
   am Session-Log.
 - **Quer-Blick-Fenster:** die Datenbasis und die drei vorigen (die jüngsten drei Archivdateien
-  `docs/kaizen/archive/session_*.md`). Für Perioden bis S155 steht die Einstufung von Hand in
+  `docs/kaizen/archive/session_*.md`, `FENSTER_VORPERIODEN` in `retro_report`) – damit eine Ursache,
+  die je Periode nur einmal auftritt, als Gruppe sichtbar wird, und die Leitkennzahl einen Verlauf
+  hat. Der Report wertet aus, was Felder trägt. Für Perioden bis S155 steht die Einstufung von Hand in
   `docs/kaizen/archive/einstufung_s133_bis_s155.md` – dort nachschlagen, nicht neu erheben.
 - **Modellversion** dieser Session festhalten (`"model"` im eigenen Session-Log); sie gehört zu jeder
   Einstufung und Bewertung, damit sich Prozess- und Modelleffekte trennen lassen.
@@ -63,8 +65,8 @@ eindeutiger Abwägung und geringen Kosten steht dort als „setze ich um, wenn d
 Getrennt von der Wirksamkeit (die fragt, ob es wieder passierte; diese hier, ob überhaupt gehandelt
 wurde). Zwei Prüfungen je Defekt der Datenbasis:
 
-- **Mechanisch:** Jeder Defekt nennt eine Behandlung – Fix-Commit, Maßnahme, Rückfall an CM-…,
-  „keine Pflicht (gefangen, erstmals)" oder „begründet keine: <Grund>" mit einem zulässigen Grund
+- **Mechanisch:** Jeder Defekt nennt eine Behandlung – Fix-Commit, Maßnahme, Rückfall an CM-…
+  oder „begründet keine: <Grund>" mit einem zulässigen Grund
   ([Ausgänge](../../../docs/kaizen/process.md#KPR-massnahme)). Fehlt sie, ist das ein Befund.
 - **Inhaltlich** (anfangs jeder Defekt, später eine Stichprobe): Gibt es die genannte Maßnahme im
   Repo (Datei lesen, Check in seiner Liste, Test vorhanden)? Sind die Folgen eingedämmt – bei
@@ -128,12 +130,13 @@ erklärende Sätze gehören dazu.
   jede Gruppe ab zwei Fällen – je Tätigkeit, Fehlgriff, Zelle Tätigkeit × Fehlgriff, Ursache und
   Ursache-Anker, mit IDs. Je Gruppe die Frage: **Hätte eine einzige Maßnahme alle diese Fälle
   verhindert?** Ja → ein Vorschlag, die Fälle sind, was die Maßnahme abdecken muss. Nein → die
-  Gruppe bleibt liegen; die Häufung allein ist kein Befund. Die Einträge, die der Report „von Hand
-  einstufen" nennt, fehlen in den Gruppen – nach ihrer [Einstufung](#KZN-vorbereitung) mitprüfen.
+  Gruppe bleibt liegen; die Häufung allein ist kein Befund. Die Einträge, die der Report je Periode
+  „von Hand einstufen" nennt, fehlen in den Gruppen – nach ihrer [Einstufung](#KZN-vorbereitung)
+  (für Perioden bis S155 nachschlagen, siehe Quer-Blick-Fenster) mitprüfen.
 - **Nach „Gefunden durch" und `seit`:** Welche Prüfungen lassen Defekte lange durch? Wo findet nur der
   User? Das ist die Leitkennzahl ([Reichweite](../../../docs/kaizen/process.md#KPR-reichweite)) – der
-  Report nennt ihren Wert über die Einträge mit Feldern; von Hand eingestufte dazurechnen und mit
-  den vorigen Perioden vergleichen.
+  Report nennt sie je Periode über die Einträge mit Feldern; von Hand eingestufte dazurechnen und die
+  Perioden vergleichen.
 - **Yokoten:** Für jeden Vorschlag fragen, ob die Lösung auf gleichartige Stellen übertragen werden
   sollte – auch auf Stellen ohne bisherigen Defekt.
 
@@ -154,7 +157,9 @@ hängen:
 > Ergebnis, das ich nicht erfasst habe, eine wiederkehrende Reibung, ein Werkzeug-Wunsch?"
 
 Erfassen, nicht bewerten: Defekt der Periode → LL in die **aktuelle** `lessons_learned.md`, mit
-Reaktion wie beim Auftreten; Reibung → OBS (`Status: NEU`, `Quelle: User`), entschieden im Drain.
+Reaktion wie beim Auftreten und mit `lessons add --session <Session, in der er entstand>` – sonst
+trägt er die Nummer der Retro-Session und liegt nach dem Archivieren in der falschen Periode;
+Reibung → OBS (`Status: NEU`, `Quelle: User`), entschieden im Drain.
 Was während der Retro selbst schiefgeht, gehört zur laufenden Session und wird bei ihrem Abschluss
 erfasst. Dieselbe Ablage gilt für alles, was die anderen Schritte zutage fördern.
 
@@ -261,7 +266,7 @@ offen (in der Literatur gilt für Alpha 0,8 als belastbar, 0,667 als vorläufig 
 Gegengewicht zur Maßnahmen-Pflicht: Ohne Aufräumen wächst der Regelbestand mit jedem Defekt.
 
 1. **Netto-Zuwachs der Periode** – je Bereich zwischen dem Commit der letzten Retro
-   (`git log --oneline --grep='^Retro '`) und HEAD, getrennt nach Ladekosten:
+   (`git log --oneline --grep='^Retro S[0-9]'`) und HEAD, getrennt nach Ladekosten:
 
    ```bash
    git diff --stat <retro-commit>..HEAD -- docs/kaizen/principles.md
@@ -297,7 +302,7 @@ sagen, erst über mehrere. Jede Retro erhebt deshalb ihren Befund und legt ihn a
   Das ändert den Ablauf dieses Skills, nicht den Takt.
 
 **Ablage:** in der Commit-Nachricht der Retro eine Zeile `Takt: zu früh | passend | zu spät –
-<Beleg>`. Frühere Befunde: `git log --grep='^Retro ' --format=%B | grep '^Takt:'`.
+<Beleg>`. Frühere Befunde: `git log --grep='^Retro S[0-9]' --format=%B | grep '^Takt:'`.
 
 **Entscheidung über die Reihe:** Solange nur wenige Befunde vorliegen, wird nur ein deutliches
 „viel zu früh" oder „viel zu spät" gemeldet. Angepasst wird der [Auslöser](../../../docs/kaizen/process.md#KPR-retro-trigger)

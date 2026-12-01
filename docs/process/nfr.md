@@ -62,7 +62,7 @@ Welche Agenten bei welchem Scope laufen, regelt allein die Scope-Matrix im Skill
 <a id="NFR-gate-learnings"></a>
 ### Gate: Learnings & Dokumentation (PFLICHT)
 
-- [ ] Jeder Defekt der Session in `docs/kaizen/lessons_learned.md` erfasst, mit Behandlung; keine Defekte → im Abschluss-Commit so vermerkt
+- [ ] Jeder Defekt der Session in `docs/kaizen/lessons_learned.md` erfasst, mit Behandlung; keine Defekte → kein Eintrag
 - [ ] **Dokumentations-Änderungsvorschläge:** Für jede Kern-Dokument-Datei explizit geprüft: Anpassung nötig? Falls ja: Änderung dem User **vorschlagen** und auf Bestätigung warten – nicht eigenständig anpassen.
 - [ ] Projekt-Status und Commit über den Skill `closing-session` (dort: was in `AGENT_MEMORY.md` von Hand gepflegt wird und was nicht, Form des Abschluss-Commits)
 - [ ] Migrations erstellt (falls DB-Änderungen)

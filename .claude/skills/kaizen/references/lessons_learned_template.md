@@ -23,7 +23,7 @@ Eintrag-Format (Werte und Regeln: process.md – Reichweite, Tätigkeit und Fehl
     Ursache: <WERKZEUG | LÜCKE | REGEL FALSCH | NICHT IM KONTEXT | IM KONTEXT, NICHT ANGEWENDET | SONSTIGES>[ – <Anker>] (geprüft: <Beleg am Log>)
     Was: <falsches Ergebnis und Folgen>
     Warum: <wie es dazu kam>
-    Behandelt: <Fix-Commit / Maßnahme | Rückfall an CM-… | keine Pflicht (gefangen, erstmals) | begründet keine: <Grund>>
+    Behandelt: <Fix-Commit / Maßnahme | Rückfall an CM-… | begründet keine: <Grund>>
     CM-Bezug: <CM-ID>     (optional)
 
   Die Zeile Fehlgriff entfällt bei der Ursache WERKZEUG. Den Anker der Regel trägt die Ursache genau
@@ -33,8 +33,6 @@ Eintrag-Format (Werte und Regeln: process.md – Reichweite, Tätigkeit und Fehl
   ist; gibt es keine, entfällt die Zeile. Die Maßnahme muss existieren und den Eintrag schon
   nennen – erst vermerken, dann erfassen; die zu vermerkende ID nennt `lessons add`.
   (Zeilenanfang bewusst nicht „CM-Bezug:" – sonst zählte ein grep nach dem Feld diese Erklärung mit.)
-
-  Ältere Einträge tragen vor der ID die Tags Impact, Kategorie und Kontext und ihre Merkmale im Text.
 
 Schreiben per `python3 -m prozesscode.lessons add` (Skill closing-session) – es prüft Werte,
 Kombinationen, Anker und CM-Bezug.

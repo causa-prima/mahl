@@ -20,7 +20,7 @@ def _eintrag(lid, *, taetigkeit="DOKU", fehlgriff="UNGEPRÜFT", ursache="LÜCKE"
         lid, titel="Titel", quelle="Orchestrator", stufe=stufe, seit=seit, grenze=grenze,
         gefunden_durch=gefunden, durchgelassen_von=durchgelassen, taetigkeit=taetigkeit,
         fehlgriff=fehlgriff, ursache=ursache, anker=anker, beleg="Log", was="w", warum="w",
-        behandelt="keine Pflicht (gefangen, erstmals)")
+        behandelt="begründet keine: kein zuverlässiger Fix (gefangen)")
 
 
 def _datei(*eintraege: str) -> str:
@@ -112,12 +112,48 @@ def test_ohne_fehlgriff_fehlt_der_eintrag_in_fehlgriff_und_zelle():
     assert (gruppen["Fehlgriff"], gruppen["Tätigkeit × Fehlgriff"]) == ([], [])
 
 
+def _periode(text: str, name: str = "Datenbasis") -> "rr.Periode":
+    return rr.Periode(name, *rr.lies_defekte(text))
+
+
 def test_bericht_meldet_eine_leere_projektion_ausdruecklich():
     """Gegenprobe – eine leere Zeile wäre nicht von „prüft nichts" zu unterscheiden."""
-    defekte, ohne = rr.lies_defekte(_datei(_eintrag("LL-S200-1"), _ALT))
-    ausgabe = rr.render_gruppen(defekte, ohne)
+    ausgabe = rr.render_gruppen([_periode(_datei(_eintrag("LL-S200-1"), _ALT))])
     assert "Tätigkeit: keine Gruppe ab 2 Fällen" in ausgabe
-    assert "Ohne Felder – von Hand einstufen: LL-S199-1" in ausgabe
+    assert "Ursache-Anker: keine Gruppe ab 2 Fällen" in ausgabe  # eine leere bricht nicht ab
+    assert "Ohne Felder – von Hand einstufen, Datenbasis: LL-S199-1" in ausgabe
+
+
+# --- Fenster: die Datenbasis und die vorigen Perioden --------------------------------
+
+def _archiv_mit(tmp_path, inhalt: dict[int, str]) -> str:
+    """Archivdateien session_<X>_to_<X+8>.md mit Inhalt, dazu eine fremde Datei im Ordner."""
+    d = tmp_path / "archive"
+    d.mkdir()
+    for start, text in inhalt.items():
+        (d / f"session_{start:03d}_to_{start + 8:03d}.md").write_text(text, encoding="utf-8")
+    (d / "einstufung_s133_bis_s155.md").write_text(_datei(_eintrag("LL-S140-9")), encoding="utf-8")
+    return str(d)
+
+
+def test_fenster_sind_die_drei_juengsten_archivperioden_und_die_datenbasis(tmp_path):
+    # Given – vier Archivperioden, numerisch statt alphabetisch zu ordnen (S99 vor S100)
+    archiv = _archiv_mit(tmp_path, {s: _datei(_eintrag(f"LL-S{s:03d}-1"))
+                                    for s in (99, 100, 120, 110)})
+    # When
+    perioden = rr.lies_fenster(_datei(_eintrag("LL-S200-1")), archiv)
+    # Then – die älteste Periode und die fremde Datei fallen heraus
+    assert [(p.name, [d.lid for d in p.defekte]) for p in perioden] == [
+        ("S100–S108", ["LL-S100-1"]), ("S110–S118", ["LL-S110-1"]),
+        ("S120–S128", ["LL-S120-1"]), ("Datenbasis", ["LL-S200-1"])]
+
+
+def test_gruppe_reicht_ueber_die_perioden_und_von_hand_steht_je_periode(tmp_path):
+    archiv = _archiv_mit(tmp_path, {120: _datei(_eintrag("LL-S120-1"), _ALT)})
+    ausgabe = rr.render_gruppen(rr.lies_fenster(_datei(_eintrag("LL-S200-1")), archiv))
+    assert "DOKU (2): LL-S120-1, LL-S200-1" in ausgabe
+    assert "Ohne Felder – von Hand einstufen, S120–S128: LL-S199-1" in ausgabe
+    assert "Datenbasis:" not in ausgabe  # Gegenprobe: ohne Fälle keine Zeile
 
 
 # --- Reichweite: Stufe × Gefunden durch und die Leitkennzahl -------------------------
@@ -131,17 +167,32 @@ def test_reichweite_zaehlt_stufe_mal_fundstelle_und_den_anteil_des_users():
         _eintrag("LL-S200-3", gefunden="USER"),
         _eintrag("LL-S200-4", gefunden="SELBST")))
     # When
-    zeilen = rr.render_reichweite(defekte).splitlines()
+    zeilen = rr.render_reichweite([rr.Periode("Datenbasis", defekte, [])]).splitlines()
     # Then – 3 von 4: Ein Rechenfehler im Prozentwert verschöbe 75 sichtbar
     gefangen = next(z for z in zeilen if z.strip().startswith("GEFANGEN"))
     durch = next(z for z in zeilen if z.strip().startswith("DURCHGERUTSCHT"))
     assert gefangen.split()[1:] == ["2", "0", "0", "1", "0"]
     assert durch.split()[1:] == ["1", "0", "0", "0", "0"]
-    assert "  Leitkennzahl – Gefunden durch USER: 3 von 4 Defekten mit Feldern (75 %)" in zeilen
+    assert "    Datenbasis: 3 von 4 Defekten mit Feldern (75 %)" in zeilen
+
+
+def test_reichweite_zaehlt_ueber_das_fenster_und_nennt_die_leitkennzahl_je_periode():
+    # Given – eine Vorperiode nur im alten Format, eine mit einem Fund durch den User
+    alt = rr.Periode("S100–S108", [], ["LL-S100-1"])
+    vor = _periode(_datei(_eintrag("LL-S110-1", gefunden="USER")), "S110–S118")
+    jetzt = _periode(_datei(_eintrag("LL-S200-1")))
+    # When
+    zeilen = rr.render_reichweite([alt, vor, jetzt]).splitlines()
+    # Then
+    assert next(z for z in zeilen if z.strip().startswith("GEFANGEN")).split()[1:] == [
+        "1", "0", "0", "1", "0"]
+    assert zeilen[-3:] == ["    S100–S108: keine Defekte mit Feldern",
+                           "    S110–S118: 1 von 1 Defekten mit Feldern (100 %)",
+                           "    Datenbasis: 0 von 1 Defekten mit Feldern (0 %)"]
 
 
 def test_reichweite_ohne_defekte_mit_feldern_rechnet_keine_quote():
-    assert "Keine Defekte mit Feldern" in rr.render_reichweite([])
+    assert "Keine Defekte mit Feldern" in rr.render_reichweite([rr.Periode("Datenbasis", [], [])])
 
 
 # --- Maßnahmen: ohne Wirksamkeitskriterium, eskaliert ------------------------------
@@ -220,8 +271,8 @@ def test_bericht_ueber_main_verdrahtet_jeden_abschnitt(tmp_path, monkeypatch, ca
     ausgabe = capsys.readouterr().out
     assert code == 0
     assert "DOKU (2): LL-S200-1, LL-S200-2" in ausgabe
-    assert "Ohne Felder – von Hand einstufen: LL-S199-1" in ausgabe
-    assert "Leitkennzahl – Gefunden durch USER: 0 von 2" in ausgabe
+    assert "Ohne Felder – von Hand einstufen, Datenbasis: LL-S199-1" in ausgabe
+    assert "Datenbasis: 0 von 2 Defekten mit Feldern" in ausgabe
     assert "CM-S082-1 (seit S082) – Ohne Kriterium" in ausgabe
     assert "ESKALIERT CM-S100-1" in ausgabe
 
