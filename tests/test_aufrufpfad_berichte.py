@@ -65,12 +65,13 @@ def test_retro_report_liest_die_uebergebenen_pfade(tmp_path, monkeypatch, capsys
     ll.write_text("## Session 200 – 2026-01-01\n\n"
                   "- **[MITTEL] [PROZESS] [Doku] LL-S200-1 – Erster Fall**\n"
                   "- **[MITTEL] [PROZESS] [Doku] LL-S200-2 – Zweiter Fall**\n", encoding="utf-8")
+    (tmp_path / "cm.md").write_text("", encoding="utf-8")
     (tmp_path / "archiv").mkdir()
     code = cli_aufruf(monkeypatch, import_module("prozesscode.retro_report"), "--current", str(ll),
                 "--archive", str(tmp_path / "archiv"), "--cm", str(tmp_path / "cm.md"))
     ausgabe = capsys.readouterr().out
     assert code == 0
-    assert "LL-S200-2 – Zweiter Fall" in ausgabe  # Kandidat aus genau dieser Datei
+    assert "von Hand einstufen: LL-S200-1, LL-S200-2" in ausgabe  # IDs aus genau dieser Datei
 
 
 @pytest.mark.aufrufpfad("td_due")

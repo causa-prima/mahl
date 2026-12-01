@@ -1,370 +1,151 @@
-"""Tests für retro_report.py – CM-Matching (volles Tripel, severity-exakt) und Finding-Parser."""
-import sys
+"""Tests für retro_report.py – Gruppen im Fenster, Reichweite und der Zustand der Maßnahmen."""
 import textwrap
+from importlib import import_module
 from pathlib import Path
 
 import pytest
 
+from prozesscode import lessons_entry as le
 from prozesscode import retro_ausloeser as ra
 from prozesscode import retro_report as rr
 from prozesscode._util import REPO_ROOT
 
-
-def _cm(impact="HOCH", kategorie="AGENT", kontexte=None, status="AKTIV", cm_id=""):
-    return rr.Countermeasure(
-        problem="x", impact=impact, kategorie=kategorie,
-        kontexte=kontexte if kontexte is not None else [], status=status, cm_id=cm_id,
-    )
+from conftest import cli_aufruf
 
 
-def _session(kontext: str, num=99):
-    f = rr.Finding(session_num=num, impact="MITTEL", kategorie="PROZESS",
-                   kontext=kontext, titel="t")
-    return rr.SessionData(num=num, date="2026-01-01", findings=[f])
+def _eintrag(lid, *, taetigkeit="DOKU", fehlgriff="UNGEPRÜFT", ursache="LÜCKE", anker=None,
+             stufe="GEFANGEN", seit=None, grenze=None, gefunden="SELBST", durchgelassen=None):
+    """Ein Eintrag in Bestandsform – gebaut vom selben Schreiber wie `lessons add`."""
+    return le.format_entry(
+        lid, titel="Titel", quelle="Orchestrator", stufe=stufe, seit=seit, grenze=grenze,
+        gefunden_durch=gefunden, durchgelassen_von=durchgelassen, taetigkeit=taetigkeit,
+        fehlgriff=fehlgriff, ursache=ursache, anker=anker, beleg="Log", was="w", warum="w",
+        behandelt="keine Pflicht (gefangen, erstmals)")
 
 
-# --- cm_matches: Match auf das volle Tripel (Impact exakt) -------------------
-def test_cm_matches_full_tuple():
-    cm = _cm(impact="HOCH", kategorie="AGENT", kontexte=["Review"])
-    assert rr.cm_matches(cm, "HOCH", "AGENT", "Review")
+def _datei(*eintraege: str) -> str:
+    return "# Lessons Learned\n\n## Session 200 – 2026-12-01\n\n" + "\n".join(eintraege)
 
 
-def test_cm_matches_requires_exact_severity():
-    cm = _cm(impact="HOCH", kategorie="AGENT", kontexte=["Review"])
-    # MITTEL ≠ HOCH → bewusst kein Match (severity-agnostisch über-maskiert, s. Kommentar im Script)
-    assert not rr.cm_matches(cm, "MITTEL", "AGENT", "Review")
+_ALT = ("- **[MITTEL] [AGENT] [Doku] LL-S199-1 – Eintrag im älteren Format**\n"
+        "  Quelle: Orchestrator\n  Was: w\n  Warum: w\n")
 
 
-def test_cm_matches_requires_kategorie():
-    cm = _cm(impact="HOCH", kategorie="AGENT", kontexte=["Review"])
-    assert not rr.cm_matches(cm, "HOCH", "PROZESS", "Review")
+# --- lies_defekte: die Felder je Eintrag -------------------------------------------
 
-
-def test_cm_matches_wildcard_kontext_matches_any_kontext():
-    cm = _cm(impact="MITTEL", kategorie="PROZESS", kontexte=[])
-    assert rr.cm_matches(cm, "MITTEL", "PROZESS", "Tooling")
-    assert rr.cm_matches(cm, "MITTEL", "PROZESS", "Gherkin")
-
-
-def test_cm_matches_kontext_not_in_list():
-    cm = _cm(impact="HOCH", kategorie="AGENT", kontexte=["Review"])
-    assert not rr.cm_matches(cm, "HOCH", "AGENT", "Tooling")
-
-
-def test_has_cm_matches_full_tuple():
-    cm = _cm(impact="HOCH", kategorie="AGENT", kontexte=["Review"])
-    assert rr.has_cm("HOCH", "AGENT", "Review", [cm])
-    assert not rr.has_cm("MITTEL", "AGENT", "Review", [cm])
-
-
-# --- Parser: Titel mit '*' (z.B. JSX-Kommentar) darf nicht durchfallen --------
-def test_finding_re_parses_title_with_asterisk():
-    line = "- **[GERING] [TOOLING] [Tooling] StrykerJS JSX-`{/* x */}`-Kommentar**\n"
-    m = rr.FINDING_RE.match(line)
-    assert m is not None
-    assert m.group("impact") == "GERING"
-    assert "JSX" in m.group("titel")
-
-
-def test_finding_re_parses_plain_title():
-    line = "- **[HOCH] [PROZESS] [TDD] Ganz normaler Titel ohne Sonderzeichen**\n"
-    m = rr.FINDING_RE.match(line)
-    assert m is not None
-    assert m.group("titel") == "Ganz normaler Titel ohne Sonderzeichen"
-
-
-def test_finding_re_parses_slash_kontext():
-    line = "- **[HOCH] [TOOLING] [Bash/Permission] Irgendein Titel**\n"
-    m = rr.FINDING_RE.match(line)
-    assert m is not None
-    assert m.group("kontext") == "Bash/Permission"
-
-
-# --- Kontext-Tag mit Sonderzeichen ------------------------------------------
-# Das Muster ließ kein '#' zu: Einträge mit dem offiziellen Tag `C#-Code` fielen still aus dem
-# Bericht. Ob ein Tag gültig ist, entscheidet unbekannte_tags – das Muster darf ihn deshalb
-# nicht vorher verschlucken, sonst erreicht die Prüfung ihn nie.
-def _datei_mit_finding(tmp_path, kontext: str) -> str:
-    datei = tmp_path / "lessons_learned.md"
-    datei.write_text(
-        "# Lessons Learned\n\n## Session 200 – 2026-01-01\n\n"
-        "- **[HOCH] [TOOLING] [Hook/Script] LL-S200-1 – Erster**\n"
-        "  Was: a\n"
-        f"- **[MITTEL] [QUALITÄT] [{kontext}] LL-S200-2 – Zweiter**\n"
-        "  Was: b\n",
-        encoding="utf-8",
-    )
-    return str(datei)
-
-
-def test_parse_file_liest_finding_mit_kontext_csharp_code(tmp_path):
+def test_liest_jedes_feld_eines_durchgerutschten_eintrags():
+    # Given – Ursache mit Komma im Wert und Anker, Fundstelle mit Zusatz
+    text = _datei(_eintrag("LL-S200-1", taetigkeit="AUSSAGE", fehlgriff="UNVOLLSTÄNDIG",
+                           ursache="IM KONTEXT, NICHT ANGEWENDET", anker="KPI-kommunikation",
+                           stufe="DURCHGERUTSCHT", seit="S195", grenze="an den User",
+                           gefunden="USER", durchgelassen="REVIEW"))
     # When
-    sessions = rr.parse_file(_datei_mit_finding(tmp_path, "C#-Code"))
+    defekte, ohne = rr.lies_defekte(text)
     # Then
-    assert [(f.kontext, f.titel) for f in sessions[0].findings] == [
-        ("Hook/Script", "LL-S200-1 – Erster"),
-        ("C#-Code", "LL-S200-2 – Zweiter"),
-    ]
+    assert defekte == [rr.Defekt(lid="LL-S200-1", stufe="DURCHGERUTSCHT", gefunden_durch="USER",
+                                 taetigkeit="AUSSAGE", fehlgriff="UNVOLLSTÄNDIG",
+                                 ursache="IM KONTEXT, NICHT ANGEWENDET",
+                                 anker="KPI-kommunikation")]
+    assert ohne == []
 
 
-def test_finding_re_entfernt_leerraum_um_den_kontext():
-    line = "- **[MITTEL] [QUALITÄT] [ C#-Code ] Titel**\n"
-    m = rr.FINDING_RE.match(line)
-    assert m is not None
-    assert (m.group("kontext"), m.group("titel")) == ("C#-Code", "Titel")
+def test_ursache_werkzeug_hat_weder_fehlgriff_noch_anker():
+    text = _datei(_eintrag("LL-S200-1", fehlgriff=None, ursache="WERKZEUG"))
+    (defekt,), _ = rr.lies_defekte(text)
+    assert (defekt.fehlgriff, defekt.ursache, defekt.anker) == (None, "WERKZEUG", None)
 
 
-def test_kontext_in_unerwarteter_schreibweise_erreicht_die_tag_pruefung(tmp_path):
-    # liest die echte Tag-Liste aus process.md – bricht, falls `Hook Script` dort je erlaubt wird
+def test_eintrag_ohne_die_felder_landet_bei_den_von_hand_einzustufenden():
+    defekte, ohne = rr.lies_defekte(_datei(_ALT, _eintrag("LL-S200-1")))
+    assert ([d.lid for d in defekte], ohne) == (["LL-S200-1"], ["LL-S199-1"])
+
+
+def test_kein_eintrag_des_echten_bestands_faellt_still_heraus():
+    """Gegen die echte Datei: Was der Auslöser als Defekt zählt, steht im Bericht – mit Feldern
+    oder als von Hand einzustufen. Ein Eintrag, an dem ein Muster scheitert, fiele sonst still aus."""
+    text = (Path(REPO_ROOT) / le.LL_FILE).read_text(encoding="utf-8")
+    defekte, ohne = rr.lies_defekte(text)
+    assert len(defekte) + len(ohne) == ra.defekte(text)
+
+
+# --- gruppen: jede Gruppe ab zwei Fällen, je Projektion ----------------------------
+
+def _gruppen_von(*eintraege):
+    return dict(rr.gruppen(rr.lies_defekte(_datei(*eintraege))[0]))
+
+
+def test_gruppe_ab_zwei_faellen_nennt_ihre_ids_einzelfaelle_fehlen():
+    # Given – DOKU zweimal, PROZESSCODE einmal
+    gruppen = _gruppen_von(_eintrag("LL-S200-1"), _eintrag("LL-S200-2"),
+                           _eintrag("LL-S200-3", taetigkeit="PROZESSCODE"))
+    # Then
+    assert gruppen["Tätigkeit"] == [("DOKU", ["LL-S200-1", "LL-S200-2"])]
+
+
+def test_zelle_braucht_dieselbe_taetigkeit_und_denselben_fehlgriff():
+    # Given – Tätigkeit gleich, Fehlgriff gleich, aber nie beides zugleich bei zwei Fällen
+    gruppen = _gruppen_von(_eintrag("LL-S200-1", taetigkeit="DOKU", fehlgriff="UNGEPRÜFT"),
+                           _eintrag("LL-S200-2", taetigkeit="DOKU", fehlgriff="AUSFÜHRUNG"),
+                           _eintrag("LL-S200-3", taetigkeit="AUSSAGE", fehlgriff="UNGEPRÜFT"),
+                           _eintrag("LL-S200-4", taetigkeit="AUSSAGE", fehlgriff="UNGEPRÜFT"))
+    assert gruppen["Tätigkeit × Fehlgriff"] == [("AUSSAGE × UNGEPRÜFT", ["LL-S200-3", "LL-S200-4"])]
+
+
+def test_ursache_und_anker_gruppieren_getrennt():
+    gruppen = _gruppen_von(
+        _eintrag("LL-S200-1", ursache="REGEL FALSCH", anker="KPR-ursache"),
+        _eintrag("LL-S200-2", ursache="NICHT IM KONTEXT", anker="KPR-ursache"),
+        _eintrag("LL-S200-3", ursache="REGEL FALSCH", anker="KPR-schnitt"))
+    assert gruppen["Ursache"] == [("REGEL FALSCH", ["LL-S200-1", "LL-S200-3"])]
+    assert gruppen["Ursache-Anker"] == [("KPR-ursache", ["LL-S200-1", "LL-S200-2"])]
+
+
+def test_groessere_gruppe_steht_zuerst():
+    gruppen = _gruppen_von(*(_eintrag(f"LL-S200-{n}", taetigkeit="AUSSAGE") for n in (1, 2)),
+                           *(_eintrag(f"LL-S200-{n}") for n in (3, 4, 5)))
+    assert [wert for wert, _ in gruppen["Tätigkeit"]] == ["DOKU", "AUSSAGE"]
+
+
+def test_ohne_fehlgriff_fehlt_der_eintrag_in_fehlgriff_und_zelle():
+    gruppen = _gruppen_von(*(_eintrag(f"LL-S200-{n}", fehlgriff=None, ursache="WERKZEUG")
+                             for n in (1, 2)))
+    assert (gruppen["Fehlgriff"], gruppen["Tätigkeit × Fehlgriff"]) == ([], [])
+
+
+def test_bericht_meldet_eine_leere_projektion_ausdruecklich():
+    """Gegenprobe – eine leere Zeile wäre nicht von „prüft nichts" zu unterscheiden."""
+    defekte, ohne = rr.lies_defekte(_datei(_eintrag("LL-S200-1"), _ALT))
+    ausgabe = rr.render_gruppen(defekte, ohne)
+    assert "Tätigkeit: keine Gruppe ab 2 Fällen" in ausgabe
+    assert "Ohne Felder – von Hand einstufen: LL-S199-1" in ausgabe
+
+
+# --- Reichweite: Stufe × Gefunden durch und die Leitkennzahl -------------------------
+
+def test_reichweite_zaehlt_stufe_mal_fundstelle_und_den_anteil_des_users():
     # Given
-    sessions = rr.parse_file(_datei_mit_finding(tmp_path, "Hook Script"))
+    defekte, _ = rr.lies_defekte(_datei(
+        _eintrag("LL-S200-1", gefunden="USER"),
+        _eintrag("LL-S200-2", stufe="DURCHGERUTSCHT", seit="S199", grenze="committet",
+                 gefunden="USER"),
+        _eintrag("LL-S200-3", gefunden="USER"),
+        _eintrag("LL-S200-4", gefunden="SELBST")))
     # When
-    treffer = rr.unbekannte_tags(sessions, [])
-    # Then
-    assert [tag for _, tag in treffer] == ["Hook Script"]
+    zeilen = rr.render_reichweite(defekte).splitlines()
+    # Then – 3 von 4: Ein Rechenfehler im Prozentwert verschöbe 75 sichtbar
+    gefangen = next(z for z in zeilen if z.strip().startswith("GEFANGEN"))
+    durch = next(z for z in zeilen if z.strip().startswith("DURCHGERUTSCHT"))
+    assert gefangen.split()[1:] == ["2", "0", "0", "1", "0"]
+    assert durch.split()[1:] == ["1", "0", "0", "0", "0"]
+    assert "  Leitkennzahl – Gefunden durch USER: 3 von 4 Defekten mit Feldern (75 %)" in zeilen
 
 
-def _bestandsdateien() -> list[Path]:
-    kaizen = Path(REPO_ROOT) / "docs" / "kaizen"
-    return [kaizen / "lessons_learned.md", *sorted((kaizen / "archive").glob("session_*.md"))]
+def test_reichweite_ohne_defekte_mit_feldern_rechnet_keine_quote():
+    assert "Keine Defekte mit Feldern" in rr.render_reichweite([])
 
 
-@pytest.mark.parametrize("datei", _bestandsdateien(), ids=lambda p: p.name)
-def test_beide_parser_lesen_jeden_eintrag_des_echten_bestands(datei):
-    """Gegen den echten Bestand, nicht gegen eine Fixture: Ein Eintrag, an dem ein Muster
-    scheitert, fällt sonst still aus Auslöser und Bericht (S155: `C#-Code`, 11 statt 12)."""
-    # Given
-    text = datei.read_text(encoding="utf-8")
-    erwartet = sum(1 for z in text.splitlines()
-                   if z.startswith("- **["))
-    # When
-    im_bericht = sum(len(s.findings) for s in rr.parse_file(str(datei)))
-    im_ausloeser = ra.defekte(text)
-    # Then
-    assert (im_bericht, im_ausloeser) == (erwartet, erwartet)
-
-
-# --- load_cm: Fließtext-Format (OBS-S085-14) ---------------------------------
-_CM_SAMPLE = textwrap.dedent("""\
-    # Countermeasures
-
-    ## Aktive Maßnahmen
-
-    ### CM-S070-3 – Multi-Kontext-Maßnahme
-    **Impact:** HOCH | **Kategorie:** TOOLING | **Kontext:** Bash/Permission, Mutation-Testing | **Status:** AKTIV | **Seit:** S070
-    **Problem:** Tatsächlicher Problemtext, nicht der Titel
-    **Maßnahme:** irgendwas
-
-    ### CM-S047-1 – Wildcard-Kontext
-    **Impact:** HOCH | **Kategorie:** PROZESS | **Kontext:** – | **Status:** AKTIV | **Seit:** S047
-    **Problem:** P
-    **Maßnahme:** M
-
-    ## Bewährte Maßnahmen
-
-    ### CM-S078-2 – Offene Maßnahme
-    **Impact:** MITTEL | **Kategorie:** PROZESS | **Kontext:** Skill-Nutzung | **Status:** OFFEN | **Seit:** S078
-    **Problem:** P2
-    **Maßnahme:** M2
-    """)
-
-
-def _write_cm(tmp_path):
-    p = tmp_path / "countermeasures.md"
-    p.write_text(_CM_SAMPLE, encoding="utf-8")
-    return str(p)
-
-
-def test_load_cm_parses_ids_and_fields(tmp_path):
-    cms = rr.load_cm(_write_cm(tmp_path))
-    assert [c.cm_id for c in cms] == ["CM-S070-3", "CM-S047-1", "CM-S078-2"]
-    first = cms[0]
-    assert first.impact == "HOCH"
-    assert first.kategorie == "TOOLING"
-    assert first.status == "AKTIV"
-    assert first.seit_session == 70
-
-
-def test_load_cm_splits_multi_kontext(tmp_path):
-    cms = rr.load_cm(_write_cm(tmp_path))
-    assert cms[0].kontexte == ["Bash/Permission", "Mutation-Testing"]
-
-
-def test_load_cm_dash_kontext_is_wildcard(tmp_path):
-    cms = rr.load_cm(_write_cm(tmp_path))
-    wildcard = next(c for c in cms if c.cm_id == "CM-S047-1")
-    assert wildcard.kontexte == []  # – → leer → Wildcard (matcht jeden Kontext)
-    assert rr.cm_matches(wildcard, "HOCH", "PROZESS", "BeliebigerKontext")
-
-
-def test_load_cm_problem_line_overrides_title(tmp_path):
-    cms = rr.load_cm(_write_cm(tmp_path))
-    assert cms[0].problem == "Tatsächlicher Problemtext, nicht der Titel"
-
-
-def test_load_cm_parses_status_across_sections(tmp_path):
-    cms = rr.load_cm(_write_cm(tmp_path))
-    offen = next(c for c in cms if c.cm_id == "CM-S078-2")
-    assert offen.status == "OFFEN"
-
-
-# --- archive_start_sessions: speist die CM-Eskalation (Section 9) -------------
-
-def test_archive_start_sessions(tmp_path):
-    d = tmp_path / "archive"
-    d.mkdir()
-    for s in (70, 78, 85):
-        (d / f"session_{s:03d}_to_{s + 8:03d}.md").write_text("x", encoding="utf-8")
-    (d / "README.md").write_text("x", encoding="utf-8")  # Nicht-Pattern-Datei wird ignoriert
-    assert sorted(rr.archive_start_sessions(str(d))) == [70, 78, 85]
-
-
-# --- unbekannte_tags: Bestandsprüfung gegen process.md ------------------------
-# Der Wert liegt darin, dass die Prüfung auch CMs erreicht: countermeasures.md wird von Hand
-# editiert, an obs.py/lessons.py vorbei – eine Validierung beim Anlegen sieht sie nie.
-def test_unbekannter_tag_in_einem_finding_wird_gemeldet():
-    treffer = rr.unbekannte_tags([_session("Kaizen")], [])
-    assert [tag for _, tag in treffer] == ["Kaizen"]
-
-
-def test_bekannter_tag_wird_nicht_gemeldet():
-    """Gegenprobe – ohne sie wäre ein leeres Ergebnis nicht von 'prüft nichts' zu trennen."""
-    assert rr.unbekannte_tags([_session("Hook/Script")], []) == []
-
-
-def test_unbekannter_tag_in_einer_cm_wird_gemeldet():
-    cm = _cm(kontexte=["Hook/Script", "tech-debt"], cm_id="CM-S999-1")
-    assert rr.unbekannte_tags([], [cm]) == [("CM-S999-1", "tech-debt")]
-
-
-def test_cm_ohne_kontext_ist_kein_verstoss():
-    """Leere Kontextliste heißt Wildcard, nicht 'fehlerhaft'."""
-    assert rr.unbekannte_tags([], [_cm(kontexte=[])]) == []
-
-
-# --- render_pattern: was die Retro zum Prüfen eines Kandidaten braucht ---------
-def _periode(num: int, *titel: str, impact="MITTEL", kategorie="AGENT", kontext="Doku"):
-    findings = [rr.Finding(session_num=num, impact=impact, kategorie=kategorie,
-                           kontext=kontext, titel=t) for t in titel]
-    return rr.SessionData(num=num, date="2026-01-01", findings=findings)
-
-
-def test_load_cm_behaelt_den_kurztitel_neben_dem_problemtext(tmp_path):
-    """Die Problem-Zeile überschreibt `problem`; der Kurztitel wird für die Anzeige gebraucht."""
-    cms = rr.load_cm(_write_cm(tmp_path))
-    assert cms[0].titel == "Multi-Kontext-Maßnahme"
-
-
-def test_neuer_kandidat_zeigt_jedes_mitglied_nicht_nur_die_aeltesten():
-    """S127: Ein 4×-Cluster zeigte nur zwei Alt-Mitglieder – das aus der aktuellen Periode fehlte."""
-    archiv = [[_periode(10, "LL-S010-1 – alt eins", "LL-S010-2 – alt zwei")]]
-    aktuell = [_periode(20, "LL-S020-1 – neu")]
-    ausgabe = rr.render_pattern(aktuell, archiv, [])
-    for titel in ("alt eins", "alt zwei", "LL-S020-1 – neu"):
-        assert titel in ausgabe
-
-
-def test_mitglied_der_aktuellen_periode_ist_markiert_alte_nicht():
-    archiv = [[_periode(10, "LL-S010-1 – alt")]]
-    aktuell = [_periode(20, "LL-S020-1 – neu")]
-    zeilen = rr.render_pattern(aktuell, archiv, []).splitlines()
-    neu = next(z for z in zeilen if "LL-S020-1" in z)
-    alt = next(z for z in zeilen if "LL-S010-1" in z)
-    assert rr.MARKE_AKTUELL in neu
-    assert rr.MARKE_AKTUELL not in alt
-
-
-def test_abgedeckter_kandidat_nennt_die_abdeckende_cm():
-    """Nur so fällt auf, wenn das Tripel zufällig von einer fachfremden CM abgedeckt wird."""
-    cm = _cm(impact="MITTEL", kategorie="AGENT", kontexte=["Doku"], cm_id="CM-S105-1")
-    cm.titel = "Postgres-Init-Config"
-    aktuell = [_periode(20, "LL-S020-1 – eins", "LL-S020-2 – zwei")]
-    zeile = next(z for z in rr.render_pattern(aktuell, [], [cm]).splitlines()
-                 if "[MITTEL] [AGENT] [Doku]" in z)
-    assert "CM-S105-1" in zeile
-    assert "Postgres-Init-Config" in zeile
-
-
-def test_fenster_nimmt_nur_die_letzten_archiv_perioden():
-    """Das Fenster sind aktuelle Periode + PATTERN_WINDOW Archiv-Perioden – eine ältere zählt nicht mit."""
-    # Given – eine Periode mehr als das Fenster, jede mit einem Mitglied desselben Tripels
-    archiv = [[_periode(10 * (i + 1), f"LL-S0{i + 1}0-1 – periode {i + 1}")]
-              for i in range(rr.PATTERN_WINDOW + 1)]
-    aktuell = [_periode(90, "LL-S090-1 – aktuell")]
-    # When
-    ausgabe = rr.render_pattern(aktuell, archiv, [])
-    # Then
-    assert "periode 1" not in ausgabe
-    assert all(f"periode {i}" in ausgabe for i in range(2, rr.PATTERN_WINDOW + 2))
-    assert f"letzte {rr.PATTERN_WINDOW} Archiv-Perioden ({rr.PATTERN_WINDOW + 1} Sessions gesamt)" in ausgabe
-
-
-# --- Laden aus dem Archiv: Form des Bestands ------------------------------------
-_KOPF = (Path(__file__).resolve().parent.parent
-         / ".claude" / "skills" / "kaizen" / "references" / "lessons_learned_template.md")
-
-
-def _periodendatei(pfad, *sessions: int) -> None:
-    """Archiv-Datei wie im Bestand: echter Datei-Header (mit Beispielzeilen), dann Sessions."""
-    rumpf = "".join(
-        f"\n## Session {n} – 2026-10-0{i + 1}\n\n"
-        f"- **[HOCH] [AGENT] [Doku] LL-S{n}-1 – Eintrag {n}**\n  Was: w\n  Warum: x\n"
-        for i, n in enumerate(sessions))
-    pfad.write_text(_KOPF.read_text(encoding="utf-8") + rumpf, encoding="utf-8")
-
-
-def test_archiv_perioden_sind_nach_dateiname_sortiert_und_ohne_fremde_dateien(tmp_path):
-    # Given – wie docs/kaizen/archive/: Perioden, ein OBS-Archiv ohne Sessions, eine .legacy-Datei
-    _periodendatei(tmp_path / "session_133_to_139.md", 133, 139)
-    _periodendatei(tmp_path / "session_127_to_132.md", 127, 132)
-    (tmp_path / "observations_archive.md").write_text("# OBS-Archiv\n\n## OBS-S100-1 – x\n",
-                                                      encoding="utf-8")
-    _periodendatei(tmp_path / "session_001_to_046.legacy", 1)
-    # When
-    perioden = rr.load_archive_periods(str(tmp_path))
-    # Then – älteste zuerst; die Beispielzeilen des Headers zählen nicht als Session oder Finding
-    assert [[s.num for s in p] for p in perioden] == [[127, 132], [133, 139]]
-    assert [len(s.findings) for p in perioden for s in p] == [1, 1, 1, 1]
-
-
-def test_load_all_vereint_archiv_und_aktuelle_periode_aufsteigend(tmp_path):
-    # Given
-    archiv = tmp_path / "archive"
-    archiv.mkdir()
-    _periodendatei(archiv / "session_133_to_139.md", 133)
-    aktuell = tmp_path / "lessons_learned.md"
-    _periodendatei(aktuell, 141, 140)
-    # When
-    nummern = [s.num for s in rr.load_all(str(aktuell), str(archiv))]
-    # Then
-    assert nummern == [133, 140, 141]
-
-
-@pytest.mark.aufrufpfad("retro_report")
-def test_bericht_ueber_main_nennt_periodengrenze_und_kandidat(tmp_path, monkeypatch, capsys):
-    # Given – Bestand in echter Form: Archiv bis S139, aktuelle Periode S140/S141
-    archiv = tmp_path / "archive"
-    archiv.mkdir()
-    _periodendatei(archiv / "session_133_to_139.md", 133)
-    aktuell = tmp_path / "lessons_learned.md"
-    _periodendatei(aktuell, 140, 141)
-    cm = tmp_path / "countermeasures.md"
-    cm.write_text(_CM_SAMPLE, encoding="utf-8")
-    monkeypatch.setattr(sys, "argv", ["retro_report", "--current", str(aktuell),
-                                      "--archive", str(archiv), "--cm", str(cm)])
-    # When
-    code = rr.main()
-    # Then
-    ausgabe = capsys.readouterr().out
-    assert code == 0
-    assert "Letzte Retro: nach Session 139  |  Neue Sessions ab: 140" in ausgabe
-    assert "[HOCH] [AGENT] [Doku] – 3×" in ausgabe
-    # die Liste aus KPR-wirksamkeitskriterium ist verdrahtet – das Sample trägt kein Kriterium
-    assert "CM-S070-3 (seit S70) – Multi-Kontext-Maßnahme" in ausgabe
-
-
-# --- AKTIV ohne Wirksamkeitskriterium (process.md, KPR-wirksamkeitskriterium) ----
-_CM_KRITERIUM = textwrap.dedent("""\
+# --- Maßnahmen: ohne Wirksamkeitskriterium, eskaliert ------------------------------
+_CM = textwrap.dedent("""\
     ## Aktive Maßnahmen
 
     ### CM-S140-1 – Mit Kriterium
@@ -377,6 +158,10 @@ _CM_KRITERIUM = textwrap.dedent("""\
     **Problem:** P
     **Maßnahme:** M ohne Kriterium
 
+    ### CM-S100-1 – Lange offen
+    **Impact:** MITTEL | **Kategorie:** PROZESS | **Kontext:** Doku | **Status:** OFFEN | **Seit:** S100
+    **Problem:** P
+
     ## Bewährte Maßnahmen
 
     ### CM-S124-3 – Bewährt ohne Kriterium
@@ -386,32 +171,63 @@ _CM_KRITERIUM = textwrap.dedent("""\
     """)
 
 
-def test_nur_aktive_massnahmen_ohne_kriterium_werden_gelistet(tmp_path):
-    # Given
-    p = tmp_path / "countermeasures.md"
-    p.write_text(_CM_KRITERIUM, encoding="utf-8")
-    # When
-    ausgabe = rr.render_ohne_kriterium(rr.load_cm(str(p)))
-    # Then – BEWÄHRT braucht keins mehr, die mit Kriterium bleibt draußen
-    assert "CM-S082-1" in ausgabe
-    assert "Ohne Kriterium" in ausgabe
-    assert "CM-S140-1" not in ausgabe
-    assert "CM-S124-3" not in ausgabe
+def test_nur_aktive_massnahmen_ohne_kriterium_werden_gelistet():
+    ausgabe = rr.render_ohne_kriterium(rr.massnahmen(_CM))
+    # BEWÄHRT braucht keins mehr, OFFEN ist noch nicht live, die mit Kriterium bleibt draußen
+    assert "CM-S082-1 (seit S082) – Ohne Kriterium" in ausgabe
+    for fremd in ("CM-S140-1", "CM-S124-3", "CM-S100-1"):
+        assert fremd not in ausgabe
 
 
-def test_ohne_luecke_meldet_die_liste_das_ausdruecklich(tmp_path):
+def test_ohne_luecke_meldet_die_liste_das_ausdruecklich():
     """Gegenprobe – ein leerer Abschnitt wäre nicht von „prüft nichts" zu unterscheiden."""
-    p = tmp_path / "countermeasures.md"
-    p.write_text(_CM_KRITERIUM.split("### CM-S082-1")[0], encoding="utf-8")
-    assert "Jede AKTIV-Maßnahme trägt ein Wirksamkeitskriterium" in rr.render_ohne_kriterium(
-        rr.load_cm(str(p)))
+    assert rr.OHNE_LUECKE in rr.render_ohne_kriterium(rr.massnahmen(_CM.split("### CM-S082-1")[0]))
 
 
-def test_abgedeckter_kandidat_zeigt_nur_die_mitglieder_der_aktuellen_periode():
-    """Alte Mitglieder lagen früheren Retros vor; neu zu prüfen sind nur die aktuellen."""
-    cm = _cm(impact="MITTEL", kategorie="AGENT", kontexte=["Doku"], cm_id="CM-S105-1")
-    archiv = [[_periode(10, "LL-S010-1 – alt")]]
-    aktuell = [_periode(20, "LL-S020-1 – neu")]
-    ausgabe = rr.render_pattern(aktuell, archiv, [cm])
-    assert "LL-S020-1 – neu" in ausgabe
-    assert "LL-S010-1" not in ausgabe
+def _archiv(tmp_path, *starts: int) -> str:
+    d = tmp_path / "archive"
+    d.mkdir()
+    for s in starts:
+        (d / f"session_{s:03d}_to_{s + 8:03d}.md").write_text("x", encoding="utf-8")
+    (d / "einstufung_s133_bis_s155.md").write_text("x", encoding="utf-8")  # zählt nicht
+    return str(d)
+
+
+@pytest.mark.parametrize(("starts", "eskaliert"), [
+    ((101, 110), True),     # zwei Retros nach S100
+    ((90, 101), False),     # nur eine danach
+    ((100, 101), False),    # Grenze: Archiv ab S100 lag nicht nach der Maßnahme
+])
+def test_offen_nach_zwei_retros_eskaliert(tmp_path, starts, eskaliert):
+    ausgabe = rr.render_eskaliert(rr.massnahmen(_CM), _archiv(tmp_path, *starts))
+    assert ("ESKALIERT CM-S100-1 (seit S100, 2 Retros OFFEN) – Lange offen" in ausgabe) is eskaliert
+    assert "CM-S082-1" not in ausgabe  # AKTIV eskaliert nie
+
+
+# --- Aufrufpfad ---------------------------------------------------------------------
+
+@pytest.mark.aufrufpfad("retro_report")
+def test_bericht_ueber_main_verdrahtet_jeden_abschnitt(tmp_path, monkeypatch, capsys):
+    # Given – Bestand in echter Form
+    ll = tmp_path / "lessons_learned.md"
+    ll.write_text(_datei(_eintrag("LL-S200-1"), _eintrag("LL-S200-2"), _ALT), encoding="utf-8")
+    cm = tmp_path / "countermeasures.md"
+    cm.write_text(_CM, encoding="utf-8")
+    # When
+    code = cli_aufruf(monkeypatch, import_module("prozesscode.retro_report"), "--current", str(ll),
+                      "--archive", _archiv(tmp_path, 101, 110), "--cm", str(cm))
+    # Then
+    ausgabe = capsys.readouterr().out
+    assert code == 0
+    assert "DOKU (2): LL-S200-1, LL-S200-2" in ausgabe
+    assert "Ohne Felder – von Hand einstufen: LL-S199-1" in ausgabe
+    assert "Leitkennzahl – Gefunden durch USER: 0 von 2" in ausgabe
+    assert "CM-S082-1 (seit S082) – Ohne Kriterium" in ausgabe
+    assert "ESKALIERT CM-S100-1" in ausgabe
+
+
+def test_fehlende_datenbasis_bricht_mit_meldung_ab(tmp_path, monkeypatch, capsys):
+    code = cli_aufruf(monkeypatch, import_module("prozesscode.retro_report"),
+                      "--current", str(tmp_path / "fehlt.md"))
+    assert code == 1
+    assert "fehlt.md nicht gefunden" in capsys.readouterr().err

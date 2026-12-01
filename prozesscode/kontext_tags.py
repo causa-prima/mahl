@@ -1,18 +1,14 @@
 #!/usr/bin/env python3
-"""Erlaubte Kontext-Tags – eine Quelle für Schreibpfad und Bestandsprüfung.
+"""Erlaubte Kontext-Tags – die Liste für den Schreibpfad der OBS.
 
 Die Tag-Liste lebt in `docs/kaizen/process.md`, Abschnitt `## Kontext-Tags`, und wird von
 dort **gelesen** statt im Code dupliziert: `obs.py` validiert neue Einträge gegen sie (Meldung
-im Moment der Entstehung), `retro_report.py` prüft mit derselben Liste den Bestand inklusive
-der von Hand gepflegten `countermeasures.md` (Meldung für alles, was an keinem Script
-vorbeikam). Ein neuer Tag entsteht damit durch Ergänzen der Tabelle, nicht
+im Moment der Entstehung). Ein neuer Tag entsteht damit durch Ergänzen der Tabelle, nicht
 durch einen Code-Edit.
 
-Warum überhaupt geprüft wird: `retro_report.py` clustert Findings auf dem Tripel
-Impact/Kategorie/Kontext und ordnet Countermeasures über `cm.kontexte` zu. Ein Tag außerhalb
-der Liste kann mit nichts zusammenfallen – der Eintrag zählt in der Statistik mit, bildet
-aber nie ein Muster, und eine so getaggte CM deckt über diesen Tag nie ein Finding ab.
-Der Ausfall ist still: Nichts schlägt fehl, es fehlt nur ein Treffer (OBS-S116-4).
+Warum überhaupt geprüft wird: Ein Tag außerhalb der Liste fällt mit keinem anderen zusammen –
+wer OBS nach Kontext sichtet, sieht den Eintrag nie neben seinesgleichen. Der Ausfall wäre
+still: Nichts schlägt fehl, es fehlt nur ein Treffer.
 """
 import re
 from pathlib import Path

@@ -13,8 +13,7 @@ Eintrag-Format (Fließtext, ein Block pro Maßnahme):
     (Pflicht für AKTIV – process.md, „Ohne Wirksamkeitskriterium kein AKTIV")
 
   ID: CM-S<NNN>-<n> – 3-stellige Session (= „Seit"), laufende Nummer innerhalb der Session.
-  Die Metadaten-Zeile (Impact|Kategorie|Kontext|Status|Seit) wird von retro_report.py geparst –
-  Reihenfolge und `**…:**`-Marker beibehalten.
+  Den Status liest `prozesscode/cm.py` (`**Status:** <Wert> |`) – den Marker beibehalten.
 
 Status-Lifecycle: OFFEN → [IN UMSETZUNG] → AKTIV → BEWÄHRT
   OFFEN: Problem bekannt, Maßnahme noch nicht definiert oder noch nicht implementiert.
@@ -26,11 +25,7 @@ Status-Lifecycle: OFFEN → [IN UMSETZUNG] → AKTIV → BEWÄHRT
 
 Außerhalb des Lifecycles: OBSOLET (Abschnitt „Verworfene / Obsolete Maßnahmen").
   Das Problem existiert nicht mehr – Tool/Prozess weg, strukturell unmöglich, oder
-  einmalige Situation. Der Wert steht bewusst NICHT in der Status-Regex von
-  retro_report.py: Ein solcher Eintrag fällt dadurch aus load_cm() heraus und deckt
-  keine Pattern-Kandidaten mehr ab, was genau die Absicht ist. Der Ausfall ist
-  allerdings still (der Regex matcht einfach nicht) – wer den Wert ändert, prüft
-  vorher, ob der Eintrag danach ungewollt wieder als Abdeckung zählt.
+  einmalige Situation.
 
 Kontext-Feld:
   Welche Kontext-Tags (aus process.md) diese Maßnahme abdeckt.
@@ -271,7 +266,11 @@ Reaktionsregeln je Impact: docs/kaizen/process.md
 **Impact:** MITTEL | **Kategorie:** TOOLING | **Kontext:** Hook/Script, Doku | **Status:** BEWÄHRT | **Seit:** S124
 **Problem:** `retro_report.py` clustert Findings auf dem Tripel Impact/Kategorie/Kontext und ordnet Countermeasures über `cm.kontexte` zu. Impact und Kategorie waren durch `argparse`-`choices` in `obs.py`/`lessons.py` abgesichert – ausgerechnet der **feinste** der drei Werte, der Kontext-Tag, war als freier String deklariert und wurde nirgends gegen die Tabelle in `process.md` geprüft (OBS-S116-4). Ein Tag außerhalb der Liste kann mit keinem anderen Eintrag zusammenfallen: Der Eintrag zählt in der Statistik mit, bildet aber nie ein Muster, und eine so getaggte CM deckt über diesen Tag nie ein Finding ab. Der Ausfall ist **still** – nichts schlägt fehl, es fehlt nur ein Treffer, weshalb drei betroffene LL-Einträge in S116 bis zu 17 Sessions unbemerkt lagen. Die Lücke ist zudem größer als der Schreibpfad: `countermeasures.md` wird ausschließlich von Hand editiert, eine Validierung in den Schreibscripten kann sie prinzipiell nie erreichen (Befund S124: CM-S114-1 trug den Nicht-Tag `tech-debt`). In `observations.md` liegen ~19 abweichende Werte, dort heute folgenlos, weil kein Script den OBS-Kontext auswertet – ein latenter Bestand, sobald einer es täte.
 **Maßnahme:** Zwei Wege gegen dieselbe Klasse, weil kein einzelner beide Entstehungsorte erreicht. **(1) Beim Anlegen:** `prozesscode/kontext_tags.py` liest die Tabelle aus `docs/kaizen/process.md` zur Laufzeit; `obs_entry.format_entry`/`lessons_entry.format_entry` weisen einen unbekannten Tag mit `ValueError` ab – bewusst dort statt als `argparse`-`choices`, damit die Prüfung für **jeden** Schreibweg gilt und ein fehlendes `process.md` nicht auch die Lesepfade (`get`) lahmlegt. **(2) Im Bestand:** `retro_report.unbekannte_tags()` prüft LL-Bestand **inklusive Archiv** und `countermeasures.md` gegen dieselbe Liste und meldet Fundstellen im Berichtsabschnitt „Sonstiges-Einträge (Tag-Pflege)" – das ist der einzige Kanal, der die handgepflegte CM-Datei erreicht. Bewusst **keine** Kopie der Liste im Code: Die Tabelle in `process.md` bleibt die einzige Quelle, ein neuer Tag entsteht durch Ergänzen dort. Ein nicht auffindbarer Abschnitt scheitert **laut** (`TabelleFehlt`) statt auf eine leere Liste zurückzufallen – ein Prüfer ohne Prüfstoff meldet nie einen Verstoß und fiele lautlos aus (CM-S116-1, Ausprägung b). Abgesichert durch 15 Tests in `tests/test_kontext_tags.py` plus je einen Ablehnungs-Test in `test_obs_entry.py`/`test_lessons_entry.py` und vier in `test_retro_report.py`, jeweils mit Gegenprobe (bekannter Tag → kein Treffer). Selbstnachweis geführt: Der Bestandsprüfer meldete am realen Bestand `'tech-debt' ← CM-S114-1` und nach dessen Korrektur „keine" – beide Zustände unterscheidbar; zusätzlich fing der Test einen echten Bug in der Meldezeile (`SessionData` hat kein `session_num`), den der Reallauf nicht traf. **Wirksamkeit prüfen:** Harte Datenquelle statt Selbstbericht – der Retro-Berichtsabschnitt „Sonstiges-Einträge (Tag-Pflege)". BEWÄHRT, wenn er über mehrere Retros hinweg leer bleibt, obwohl in der Zwischenzeit LL- und CM-Einträge entstanden sind; ein neuer Fund → zurück auf AKTIV. **Bekannte Grenze und damit der Regressions-Kanal:** Geprüft wird die Zugehörigkeit zur Liste, nicht die **Passung** – ein formal gültiger, sachlich falscher Tag bildet ebenso ein falsches Muster und bleibt unsichtbar. Ebenfalls ungeprüft bleibt der Kontext in `observations.md` (kein Leser, daher kein Meldekanal). Bezug: OBS-S116-4, CM-S064-2, CM-S116-1. **S127 BEWÄHRT.** Der Retro-Bericht meldet „Unbekannte Tags: keine (Bestand deckt sich mit `process.md`)" – geprüft über 191 Findings inklusive Archiv **und** über `countermeasures.md`, also genau den handgepflegten Kanal, den der Schreibpfad nicht erreicht. In der Zwischenzeit sind 22 LL-Einträge und mehrere OBS entstanden, die relevante Situation trat also weit häufiger als dreimal ein. Dass die Prüfung ihren Gegenstand tatsächlich berührt, ist belegt und nicht bloß grün: Dieselbe Prüfung meldete in S124 am realen Bestand `'tech-debt' ← CM-S114-1` und nach der Korrektur „keine" – beide Zustände sind unterscheidbar. Regressions-Kanal bleibt derselbe Berichtsabschnitt; ein neuer Fund führt zurück auf AKTIV. Unverändert ungedeckt: die **Passung** eines formal gültigen Tags und der Kontext in `observations.md`.
-**LL-Einträge tragen keinen Kontext-Tag mehr** – Teil (1) prüft nur noch `obs_entry`.
+**LL-Einträge tragen keinen Kontext-Tag mehr** – Teil (1) prüft nur noch `obs_entry`. **Teil (2)
+entfällt:** `retro_report.py` gruppiert nicht mehr nach Tags, `unbekannte_tags` und der
+Berichtsabschnitt sind weg; damit auch der Regressions-Kanal und die Prüfung der Tags in dieser
+Datei. Über den Status wird zusammen mit der Frage entschieden, ob OBS den Kontext-Tag noch
+brauchen.
 
 ### CM-S102-2 – Poka-Yoke-Hook: Referenz-Richtung volatil→stabil
 **Impact:** GERING | **Kategorie:** TOOLING | **Kontext:** Hook/Script, Doku | **Status:** BEWÄHRT | **Seit:** S102

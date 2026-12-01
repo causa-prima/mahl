@@ -9,9 +9,8 @@ die Maßnahmen hatten nur einen grep-Sonderweg in closing-session.
 **Nur lesend.** Maßnahmen entstehen und ändern sich in der Retro per Edit; ein Schreibweg
 käme mit eigenem Format-Risiko und hat bisher keinen Bedarf.
 
-**Eigener, toleranter Status-Leser** statt `retro_report.load_cm`: Dessen Muster kennt nur
-OFFEN, IN UMSETZUNG, AKTIV und BEWÄHRT und überspringt Einträge mit anderem Status (OBSOLET)
-still – für die Retro-Auswertung gewollt, für eine Liste ein stiller Verlust.
+Der Status wird tolerant gelesen (jeder Wert, auch OBSOLET); `retro_report.py` liest die
+Maßnahmen über `eintraege`.
 
 Beispiele:
   python3 -m prozesscode.cm list
@@ -25,15 +24,13 @@ from pathlib import Path
 
 from ._cli import Parser
 from ._util import REPO_ROOT
-from .retro_report import CM_HEADER_RE
 
 CM_FILE = "docs/kaizen/countermeasures.md"
 
 # Ein Eintrag endet vor der nächsten Überschrift jeder Ebene – auch vor dem nächsten
 # Status-Abschnitt (`## Bewährte Maßnahmen`), der sonst am letzten Eintrag davor hinge.
 _UEBERSCHRIFT = re.compile(r"^#{1,6}\s", re.M)
-# Dasselbe Kopfzeilen-Muster wie die Retro-Auswertung, nur zeilenweise über die ganze Datei.
-_KOPF = re.compile(CM_HEADER_RE.pattern, re.M)
+_KOPF = re.compile(r"^###\s+(?P<id>CM-S\d+-\d+)\s+[–\-]\s+(?P<titel>.+?)\s*$", re.M)
 _STATUS = re.compile(r"\*\*Status:\*\*\s*([^|*\n]+?)\s*\|")
 
 _UNBEKANNT = "{cm_id} gibt es nicht. Vorhandene Maßnahmen: python3 -m prozesscode.cm list"

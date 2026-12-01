@@ -685,7 +685,7 @@ ein Defekt trägt keinen.
 
 **Diese Tabelle ist die einzige Quelle der erlaubten Tags – auch für die Scripte.**
 `prozesscode/kontext_tags.py` liest sie zur Laufzeit; `obs.py` weist einen
-unbekannten Tag beim Anlegen ab, `retro_report.py` meldet ihn im Bestand (Report-Abschnitt „Tag-Bestand"). Ein
+unbekannten Tag beim Anlegen ab. Ein
 neuer Tag entsteht daher durch Ergänzen **hier**, ohne Code-Änderung. Erhalten bleiben muss
 dafür nur die Form: Überschrift `## Kontext-Tags`, und jede Tag-Zeile beginnt mit
 `| `-Backtick-Tag-Backtick. Wird der Abschnitt umbenannt oder die Tabelle aufgelöst, scheitern
@@ -774,9 +774,11 @@ Output: eine Zeile, z. B. `Retro-Auslöser: 4/15 Defekte, 2/15 Sessions  [OK]`.
 <a id="KPR-retro-report-script"></a>
 ### retro_report.py
 Läuft zu Beginn jeder Retro (im `kaizen`-Skill).
-Input: aktuelle `lessons_learned.md` + alle Archiv-Dateien in `docs/kaizen/archive/`
-Output: Aggregation, Zeitreihen-Charts, Pattern-Kandidaten (Muster ≥2× im Fenster, gefiltert gegen `countermeasures.md`),
-semantisches Clustering (ab 50 Einträgen), Trendanalyse je Kategorie.
+Input: aktuelle `lessons_learned.md`, `countermeasures.md`, die Dateinamen in `docs/kaizen/archive/`
+(nur für die Eskalation).
+Output: die Gruppen im Fenster ab zwei Fällen je Tätigkeit, Fehlgriff, Zelle Tätigkeit × Fehlgriff,
+Ursache und Ursache-Anker, mit IDs; Einträge ohne diese Felder gesondert; Stufe × Gefunden durch mit
+der [Leitkennzahl](#KPR-reichweite); AKTIV ohne Wirksamkeitskriterium; eskalierte Maßnahmen.
 Details: Kommentar-Header in `prozesscode/retro_report.py`.
 
 ---

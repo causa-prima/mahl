@@ -96,8 +96,8 @@ genügt nicht.
 **Bestehende Maßnahmen durchgehen:** Übersicht mit `python3 -m prozesscode.cm list` (`--status AKTIV`
 filtert), jeden bewerteten Eintrag mit `python3 -m prozesscode.cm get <ID>` – die Datei ist größer
 als die Read-Grenze. `python3 -m prozesscode.retro_report` liefert die **eskalierten** Maßnahmen
-(nach zwei Retros noch OFFEN) und die AKTIV-Einträge **ohne Wirksamkeitskriterium**; seine
-Pattern-Kandidaten werden nicht gelesen. Je AKTIV/OFFEN-Eintrag:
+(nach zwei Retros noch OFFEN) und die AKTIV-Einträge **ohne Wirksamkeitskriterium**. Je
+AKTIV/OFFEN-Eintrag:
 
 - **Kriterium vorhanden?** Ohne `**Wirksamkeit prüfen:**` ist jede weitere Frage unbeantwortbar –
   nachtragen, oder BEWÄHRT bzw. OBSOLET nach
@@ -124,16 +124,20 @@ erklärende Sätze gehören dazu.
 
 Über das ganze Fenster, gesucht wird, was der Einzelfall nicht zeigt:
 
-- **Nach Ursache gruppieren**, dann innerhalb jeder Gruppe nach Tätigkeit (Triage-Vorlage, Auftrag an
-  Subagenten, Test-Review, Guard-Änderung, Erklärung an den User …). Eine Klasse ist eine Gruppe mit
-  derselben Tätigkeit und derselben Art Fehlgriff, nicht dieselbe Ursachen-Kategorie allein.
+- **Gruppen prüfen:** `python3 -m prozesscode.retro_report` listet im Abschnitt „Gruppen im Fenster"
+  jede Gruppe ab zwei Fällen – je Tätigkeit, Fehlgriff, Zelle Tätigkeit × Fehlgriff, Ursache und
+  Ursache-Anker, mit IDs. Je Gruppe die Frage: **Hätte eine einzige Maßnahme alle diese Fälle
+  verhindert?** Ja → ein Vorschlag, die Fälle sind, was die Maßnahme abdecken muss. Nein → die
+  Gruppe bleibt liegen; die Häufung allein ist kein Befund. Die Einträge, die der Report „von Hand
+  einstufen" nennt, fehlen in den Gruppen – nach ihrer [Einstufung](#KZN-vorbereitung) mitprüfen.
 - **Nach „Gefunden durch" und `seit`:** Welche Prüfungen lassen Defekte lange durch? Wo findet nur der
-  User? Das ist die Leitkennzahl ([Reichweite](../../../docs/kaizen/process.md#KPR-reichweite)) – ihren
-  Wert für die Datenbasis nennen und mit den vorigen Perioden vergleichen.
-- **Yokoten:** Für jede Klasse fragen, ob die Lösung eines Einzelfalls auf gleichartige Stellen
-  übertragen werden sollte – auch auf Stellen ohne bisherigen Defekt.
+  User? Das ist die Leitkennzahl ([Reichweite](../../../docs/kaizen/process.md#KPR-reichweite)) – der
+  Report nennt ihren Wert über die Einträge mit Feldern; von Hand eingestufte dazurechnen und mit
+  den vorigen Perioden vergleichen.
+- **Yokoten:** Für jeden Vorschlag fragen, ob die Lösung auf gleichartige Stellen übertragen werden
+  sollte – auch auf Stellen ohne bisherigen Defekt.
 
-Jede Klasse, die zu einem Vorschlag wird, geht durch die
+Jeder Vorschlag geht durch die
 [Wahl der Maßnahme](../../../docs/kaizen/process.md#KPR-massnahme) in deren Reihenfolge: Gewicht,
 Form, bei einer Anweisung Reichweite. Bei unsicherer Wirksamkeit und teurem Betrieb ist ein Pilot an
 Fällen mit bekannter Antwort ein eigener Ausgang.
