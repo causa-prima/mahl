@@ -693,8 +693,8 @@ Script `jenga_score.py` berechnet ihn aus der aktuellen `lessons_learned.md`.
 
 Bis zur Umstellung des Codes trägt jeder Defekt den Tag `MITTEL` ([Übergang](#KPR-uebergang)).
 Ob der Takt passt, prüft jede Retro ([Takt der Retro](../../.claude/skills/kaizen/SKILL.md#KZN-takt)).
-Der Jenga-Score wird mit der Überführungsstufe „Auslöser" durch eine Zählung der
-Defekte mit Obergrenze ersetzt.
+Mit der Umstellung des Codes ersetzt ihn eine Zählung: Retro nach 15 Defekten oder spätestens
+nach 15 Sessions seit der letzten Retro.
 
 **Bei Jenga-Score ≤ 0:** Nächste Session beginnt mit einer Retro (Skill `kaizen`).
 

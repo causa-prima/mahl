@@ -9,58 +9,35 @@ Die Datei wird gelöscht, wenn alle Stufen erledigt sind.
 ---
 
 <a id="KKZ-ausloeser"></a>
-## Auslöser der Retro (Richtung entschieden, Form offen)
+## Auslöser der Retro (entschieden, Umsetzung in der Stufe Code)
 
-Entschieden: Ein Grundtakt, den Defekte beschleunigen (Vorbild: Fehlerbudget aus SRE, geprüft:
-SRE-Workbook *Error Budget Policy*). Umwege zählen nicht mehr mit.
+**Regel:** Retro nach **15 Defekt-LL** oder spätestens nach **15 Sessions** seit der letzten Retro,
+je nachdem, was zuerst eintritt. Umwege zählen nicht mit. Datenbasis einer Retro: von jetzt
+rückwärts, bis die Regel ausgelöst hätte. Ohne Obergrenze fände bei seltenen Defekten – also gerade
+wenn es gut läuft – nie ein Check statt. Vorbild: Fehlerbudget aus SRE (geprüft: SRE-Workbook
+*Error Budget Policy*). Takt und Werte prüft jede Retro ([Takt der Retro](../../.claude/skills/kaizen/SKILL.md#KZN-takt)).
 
-Varianten in der Diskussion:
-- **Heutiges Jenga, nur Defekte:** Abzüge sammeln sich bis zur Retro an; −5 je Session ergibt eine
-  Obergrenze.
-- **Gleitendes Fenster mit konstantem Abzug:** Defekte fallen nach N Einheiten aus der Rechnung
-  (misst die aktuelle Rate, wie das SRE-Budget über ein gleitendes Zeitfenster), der konstante
-  Abzug je Einheit sorgt dafür, dass überhaupt eine Retro stattfindet.
-- **Zählung (vom User bevorzugt):** Retro nach einer festen Anzahl Defekt-LL; begrenzt zugleich die
-  Menge, die eine Retro auswerten muss. Braucht zusätzlich eine Obergrenze nach Arbeitseinheiten,
-  sonst findet bei seltenen Defekten nie eine Retro statt.
-Stand: **Zählung mit Obergrenze** – Retro nach N Defekt-LL **oder** spätestens nach M
-Arbeitseinheiten. Ohne Obergrenze fände bei seltenen Defekten – also gerade wenn es gut läuft – nie
-ein Check statt.
+**Nachgespielt** (Defekte S133–S155 aus der Einstufung, davor LL-Anzahl × 0,79 –
+abgeleitet; Zeilen und Tool-Aufrufe je Session nur S127–S157, früher fehlen Session-Grenzen in Git
+und Logs):
+- Seit S127 (rund 2 Defekte je Session) löst immer N aus, alle 5–9 Sessions; die Einheit von M
+  ändert keinen Termin.
+- M = 10 hätte in S101–S126 auch bei normaler Rate ausgelöst (nach S103, S113, S123); M = 15 greift
+  nur bei seltenen Defekten (S064–S100: nach S078 und S093), M = 20 einmal.
+- N = 10/12/15/20 ergibt über S064–S157 13/11/9/7 Retros, im Median 6/7/9/13 Sessions Abstand;
+  tatsächlich waren es 4–12, zuletzt 4–7.
+- Zeilen je Session stabil (1.400–2.750 je Periode), Tool-Aufrufe je Session ×2,7 in drei Monaten
+  (mehr Subagenten-Arbeit).
 
-**Vorläufige Werte, beim Erreichen zu prüfen:** N = 15 Defekt-LL, M = 15 Sessions.
-- N: Die zwölf Archiv-Perioden S064–S148 hatten im Mittel knapp 18 LL (geprüft: Zählung je
-  Archivdatei); im Pilot waren 10 von 12 LL Defekte. Abgeleitet (eine Stichprobe von 12, nicht
-  gemessen): rund 15 Defekte je bisheriger Periode – der Takt bliebe ungefähr wie heute. Ein erster
-  Ansatz mit N = 10 hatte den Defekt-Anteil nicht eingerechnet und war für Muster zu klein (User).
-- **Quer-Blick-Fenster größer als N:** N bestimmt nur, wie viel **neu** hinzukommt; der Quer-Blick
-  sieht auch vorige Datenbasen (Fenster: Skill `kaizen`, Vorbereitung).
-- M: heutige Obergrenze 20 Sessions, typische Perioden 4–12 Sessions.
-
-**Datenbasis einer Retro:** von jetzt rückwärts, bis die Regel ausgelöst hätte.
-
-**Einheit für die Obergrenze.** Sie misst kein Fehlerpotential (eingetretene Defekte zählt N,
-unentdeckte findet auch der Check nicht), sondern die **Arbeitsmenge**, die einen Check lohnend
-macht: neue Belege für die Wirksamkeit der Maßnahmen, Veränderung am Prozess-Code, neue Erfahrung
-des Users. Kriterien:
-
-| Kriterium | Warum |
-|---|---|
-| Zweckbezug | wächst mit dem, was den Check lohnend macht |
-| mechanisch erhebbar | ohne Schätzung |
-| unabhängig von der Zerlegung | ob Arbeit in einer oder drei Sessions oder Läufen geschieht, darf die Zahl nicht ändern – daran scheitern Session und Lauf (Läufe und Sessions sind unterschiedlich groß; S153 hatte sechs Läufe, geprüft: Git-Log) |
-| rückwirkend berechenbar | fürs Nachspielen |
-| grob genügt | nur eine Obergrenze |
-| vorhersehbar für den User | er soll abschätzen können, wann die nächste Retro kommt |
-
-Kandidaten: geänderte Zeilen (Git, ohne generierte Dateien; erfasst keine Recherche), Tool-Aufrufe
-oder Tokens aus den Session-Logs (erfasst Recherche; ob die Logs weit genug zurückreichen, ist
-ungeprüft), Kalenderzeit mit Aktivität (wie SRE), Session als Vergleichsbasis.
-
-**Vorgehen (entschieden):** Kandidaten auf der Historie nebeneinander nachspielen. Nur wenn Zeilen
-oder Tool-Aufrufe deutlich anders verlaufen als Sessions, lohnt die komplexere Einheit; sonst
-gleicht sich die Größenstreuung über viele Einheiten aus. N und M ebenfalls aus der Historie.
-Bisherige Retro-Perioden hatten 11–23 LL (geprüft: Archiv S064–S148), davon künftig nur der
-Defekt-Anteil.
+**Einheit Session – nach Plausibilität, nicht gemessen** (vom User so entschieden): Die Obergrenze
+misst kein Fehlerpotential, sondern die Arbeitsmenge, die einen Check lohnend macht. Session ist
+die einfachste und für den User vorhersehbarste Einheit, hängt aber an der Zerlegung der Arbeit
+(Sessions sind unterschiedlich groß). Wo M greift,
+fehlen die Daten zu anderen Einheiten. Abweichend vom Wortlaut der vorher festgelegten Regel („nur
+wenn Zeilen oder Tool-Aufrufe deutlich anders verlaufen als Sessions, lohnt die komplexere Einheit")
+gilt der Anstieg der Tool-Aufrufe als geänderte Arbeitsweise, nicht als mehr prüfenswerte Arbeit
+(ungeprüft). Die Takt-Prüfung sieht M erst, wenn M auslöst; bis dahin bleiben Wert und Einheit
+ungeprüft. In Kalenderzeit sind 15 Sessions je nach Tempo rund 4½ bis 6½ Wochen (gerechnet).
 
 <a id="KKZ-ueberfuehrung"></a>
 ## Überführung in den Dauerbetrieb (Fahrplan)
@@ -69,8 +46,7 @@ Offene Stufen, in der Reihenfolge ihrer Abhängigkeiten:
 
 | Stufe | Was | Grundlage |
 |---|---|---|
-| Auslöser | N, M und Einheit auf der Historie nachspielen, Entscheidung des Users ([Auslöser](#KKZ-ausloeser)) | offene Punkte |
-| Code | `lessons.py` mit den neuen Feldern (`Behandelt:` statt `Regel:`; Art, Stufe, `seit`, Gefunden durch, Ursache), Impact-Tag beim LL ersatzlos streichen (im Übergang konstant `MITTEL`, trägt nichts); Parser in `jenga_score` und `retro_report`, neuer Auslöser statt Jenga-Score; danach den Abschnitt „Übergang" in `process.md`, die Übergangsform im LL-Header und in `closing-session` entfernen | Regeln, Skills und Auslöser festgelegt |
+| Code | `lessons.py` mit den neuen Feldern (`Behandelt:` statt `Regel:`; Art, Stufe, `seit`, Gefunden durch, Ursache), Impact-Tag beim LL ersatzlos streichen (im Übergang konstant `MITTEL`, trägt nichts); Parser in `jenga_score` und `retro_report`, neuer [Auslöser](#KKZ-ausloeser) statt Jenga-Score samt Abschnitt `KPR-retro-trigger` in `process.md` (Regel und Begründung aus dem Nachspielen dorthin); danach den Abschnitt „Übergang" in `process.md`, die Übergangsform im LL-Header und in `closing-session` entfernen | Regeln, Skills und Auslöser festgelegt |
 | Werkzeuge | früherer gleicher Fall; geladene Regelquellen (baut auf dem Verlaufsleser von `check-belege.py` auf); `seit` bestimmen | offene Punkte |
 | Übergang und Altlasten | Archiv-Einträge alt → neu oder bewusster Bruch (Eingang: `docs/kaizen/archive/einstufung_s133_bis_s155.md`); jedes Vorkommen von `KRITISCH` einordnen | offene Punkte |
 | Aufräumen | dieses Konzept löschen; den Test `test_konzept_und_entwurf_der_kaizen_neuordnung_bleiben_geschuetzt` in `tests/test_ref_direction.py` auf das Nötige kürzen | – |
@@ -84,7 +60,6 @@ Modellwechsel?
 
 - Bestimmen von `seit S<NNN>` beim Erfassen: wie billig (Git bei Code; schwerer bei Aussagen und
   Entscheidungen), gegebenenfalls mit Werkzeug.
-- Nachspielen der Auslöser-Varianten auf der Historie; Wahl der Einheit.
 - OBS-Skala: In `process.md` ist sie als eigene Skala gefasst (Schaden je Vorfall); prüfen, ob
   `obs_parse`/`obs-drain` oder der OBS-Header dafür etwas ändern müssen (ungeprüft).
 - Jedes Vorkommen von `KRITISCH` einzeln einordnen: meint es die alte LL-Skala (umbenennen bzw.
