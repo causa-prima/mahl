@@ -369,3 +369,13 @@ Schnitt Defekt/Reibung, Impact-Skala, Gefahr/Kandidaten-Bewertung, Drain-Mechani
 - Zusammen-erledigen: keiner
 - Aufschubgrund: User – Umfang: die Behebung berührt den Prüfweg der Vorschau und braucht Tests und Sperrklinke (User, S156)
 - Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
+
+## OBS-S158-1 – Mutationslauf bricht ab, wenn eine Testparameter-ID ä oder ß enthält
+- Quelle: Orchestrator
+- Status: NEU
+- Impact: MITTEL    Häufigkeit: gelegentlich
+- Kategorie: TOOLING    Kontext: Mutation-Testing
+- Beobachtung: S158, tests/test_aufrufpfad_werkzeuge.py: Eine explizite parametrize-ID mit ä/ß ('an der nächsten Maßnahme') ließ mutmut-run abbrechen – pytest endete im Mutantenbaum mit Exit 4, der Testknoten war nicht auflösbar. Nach Umbenennen der ID in ASCII lief derselbe Lauf durch. Ungeklärt ist, warum ein Parameterwert mit Ü (LÜCKE) ohne explizite ID nicht stört. Der Wrapper nennt die Ursache nicht; wer es zum ersten Mal sieht, muss den Abbruch selbst eingrenzen.
+- Zusammen-erledigen: keiner
+- Aufschubgrund: Recherche – Ursache ungeklärt; sie einzugrenzen braucht mehrere Mutationsläufe mit verschiedenen IDs, je Minuten
+- Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten

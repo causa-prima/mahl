@@ -93,3 +93,86 @@ Kombinationen, Anker und CM-Bezug.
   Warum: Der Aufbau folgte dem angenommenen Verhalten des Prüflings, nicht seinem gelesenen Code (Die Gegenprobe: vor dem Messen); die Regel griff erst nach dem Lauf.
   Behandelt: ersetzt; Rückfall an CM-S116-1 vermerkt; begründet keine: kein zuverlässiger Fix (gefangen) – ginge nur als Anweisung, und die steht schon im Prinzip.
   CM-Bezug: CM-S116-1
+
+## Session 158 – 2026-12-01
+
+- **LL-S158-1 – Pflicht-Eintrag je Session gestrichen, Suche nach Abhängigen konnte den Zählcode nicht treffen**
+  Quelle: Orchestrator
+  Stufe: GEFANGEN
+  Gefunden durch: REVIEW
+  Tätigkeit: DOKU
+  Fehlgriff: PRÜFUNG UNTAUGLICH
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: Log 2263a3c7: Suche nur nach dem Wortlaut der Regel, ohne Treffer (2263a3c7.jsonl:731, :733); Befund des Gegenlesers 2263a3c7.jsonl:824; Prinzipien im Kontext; SCHUTZ ENTFERNT verworfen, weil vor dem Streichen gesucht wurde)
+  Was: Beim Umbau auf das neue Format strich ich die Pflicht 'mindestens ein Eintrag je Session' und schrieb 'keine Defekte → kein Eintrag'. jenga_score.py zog die Sessions über die Überschriften in lessons_learned.md; ohne Pflicht-Eintrag wäre die Obergrenze des Retro-Auslösers still entfallen. Gefangen vor dem Commit.
+  Warum: Ich suchte nur nach dem Text der Regel; der Zählcode enthält ihn nicht, die Suche hätte nie anschlagen können (Vor dem Ausgeben eines Prüfergebnisses fragen, ob die Prüfung hätte anschlagen können).
+  Behandelt: korrigiert: der Retro-Auslöser zählt Sessions aus Git (77ba505); Rückfall an CM-S116-1 vermerkt; begründet keine: kein zuverlässiger Fix (gefangen) – ginge nur als Anweisung, und die steht schon im Prinzip.
+  CM-Bezug: CM-S116-1
+
+- **LL-S158-2 – Vorlage zum Wegfall der CM-Bezug-Pflicht nannte die Maßnahme nicht, die daran hing**
+  Quelle: Orchestrator
+  Stufe: DURCHGERUTSCHT seit S158 (an den User)
+  Gefunden durch: SELBST; durchgelassen von: Gegenleser zum Bauplan Stufe Code (zweifach)
+  Tätigkeit: AUSSAGE
+  Fehlgriff: SCHUTZ ENTFERNT
+  Ursache: LÜCKE (geprüft: Log 2263a3c7: Vorlage 2263a3c7.jsonl:4231 ('Pflicht war er bisher nur wegen des Impact-Tags'), freigegeben :4249, bei der Gesamtprüfung vor a2892ae bemerkt (:5046); keine Regel verlangt, beim Entfernen einer Prüfung die Maßnahmen zu suchen, die sie als Mechanismus nennen; Schritt 2 des Gegenlesers prüft bestehende Regelungen nur allgemein)
+  Was: Die Vorlage für Commit 2 sagte, die CM-Bezug-Pflicht bei KRITISCH/HOCH entfalle mit dem Impact-Tag. Dass CM-S078-2 genau diese Pflicht als Mechanismus hatte, stand nicht darin; der User gab auf dieser Grundlage frei. a2892ae ging mit der Lücke als vermerkter Abweichung hinein, 2bf8bdc gab CM-S078-2 nach Entscheidung des Users einen neuen Mechanismus.
+  Warum: Ich prüfte, wozu die Pflicht im Code diente, nicht, welche Maßnahme sich auf sie stützt.
+  Behandelt: eingedämmt in 2bf8bdc; begründet keine: Gewicht zu klein – in derselben Session eingedämmt, die Gesamtprüfung beim Commit fand es, die Retro prüft jede Maßnahme auf Wirksamkeit (vom User bestätigt).
+
+- **LL-S158-3 – Rückfall-Regel aus der Erinnerung ausgelegt, Streichen von CM-Bezügen vorgeschlagen**
+  Quelle: Orchestrator
+  Stufe: DURCHGERUTSCHT seit S158 (an den User)
+  Gefunden durch: SELBST
+  Tätigkeit: AUSSAGE
+  Fehlgriff: UNGEPRÜFT
+  Ursache: NICHT IM KONTEXT – KPR-reaktion (geprüft: Log 2263a3c7: Compact bei 2263a3c7.jsonl:5606, Vorschlag :6612 ('Im neuen Sinn ist das kein Rückfall'), KPR-reaktion erst bei :6910 wieder geladen, Korrektur :7295 vor dem Schreiben)
+  Was: Ich schlug dem User vor, bei LL-S156-3 und LL-S156-4 die Zeile CM-Bezug zu streichen, weil es im neuen Sinn kein Rückfall sei. Falsch: Tritt die Situation ein, die eine Maßnahme verhindern soll, ist es ein Rückfall an ihr, auch bei einem gefangenen, erstmaligen Fall. Vor dem Schreiben korrigiert; c4f4345 trägt die Vermerke.
+  Warum: Nach dem Compact legte ich die Regel aus der Erinnerung aus und verwechselte 'erstmals' auf der Ebene des Falls mit 'kein Rückfall' auf der Ebene der Maßnahme.
+  Behandelt: korrigiert vor dem Schreiben (c4f4345); Rückfall an CM-S064-1 vermerkt; begründet keine: Gewicht zu klein – an die einmalige Umstellung der Alteinträge gebunden, ohne Folge.
+  CM-Bezug: CM-S064-1
+
+- **LL-S158-4 – Suchmuster für Retro-Commits ungeprüft dokumentiert und nach dem Bemerken liegen gelassen**
+  Quelle: Orchestrator
+  Stufe: DURCHGERUTSCHT seit S158 (committet)
+  Gefunden durch: SELBST
+  Tätigkeit: DOKU
+  Fehlgriff: UNGEPRÜFT
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: Log 2263a3c7: Muster mit 4550a7a in den Skill kaizen; erster Lauf 2263a3c7.jsonl:1920 traf 4550a7a; im Compact-Stand :2118 nur als Reibung notiert; behoben erst nach Befund B11 des Gesamt-Checks (:7148, Edit :7898); Prinzipien im Kontext)
+  Was: Der Skill kaizen nannte git log --grep='^Retro ' als Quelle für die letzte Retro und für frühere Takt-Befunde. Das Muster traf auch 4550a7a (eine Rumpfzeile beginnt mit 'Retro '); die nächste Retro hätte ihr Fenster und den Netto-Zuwachs der Regeln an einem falschen Commit gemessen. Behoben in c4f4345 ('^Retro S[0-9]').
+  Warum: Der Befehl ging ohne Lauf in den Skill (jeder dokumentierte Befehl ist eine Behauptung); als ich den Fehltreffer sah, notierte ich ihn, statt ihn sofort zu beheben.
+  Behandelt: behoben in c4f4345; Rückfall an CM-S064-1 und CM-S133-2 vermerkt; Form der Reaktion entscheidet die Retro (im Kontext, nicht angewendet: weiterer Text ist keine Maßnahme).
+  CM-Bezug: CM-S064-1
+
+- **LL-S158-5 – Reste des alten Kaizen-Modells in Doku und Werkzeugtexten nach dem Umbau**
+  Quelle: Orchestrator
+  Stufe: DURCHGERUTSCHT seit S158 (committet)
+  Gefunden durch: REVIEW; durchgelassen von: Gesamtprüfung im Skill committing (sieht je Commit nur dessen Diff)
+  Tätigkeit: DOKU
+  Fehlgriff: UNVOLLSTÄNDIG
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-doku-referenzen (geprüft: Log 2263a3c7: Gesamt-Check über git diff 71f68fa..HEAD auf Anforderung des Users (2263a3c7.jsonl:6544), Befunde :7148, je am Text nachgesehen; Prinzipien im Kontext)
+  Was: Nach vier Commits standen noch Reste des alten Modells: tracker.py und OBS-Header beschrieben OBS/LL nach der Zeitrichtung, process.md nannte einen Abgleich mit dem Prinzipien-Tupel, Kopf von countermeasures.md und CM-S116-1 die alte Musterauswertung, nfr.md eine überholte Fassung der Erfassungsregel, die Rückfall-Regel den gestrichenen Klassenbegriff, und für Defekte der Periode fehlte --session. Alles behoben in c4f4345.
+  Warum: Geändert wurden die Stellen, die der Bauplan nannte; die übrigen, die auf das alte Modell verweisen, habe ich nicht gesichtet (Ändert man eine Stelle, prüfen, ob die referenzierenden mitgepflegt werden müssen).
+  Behandelt: behoben in c4f4345; begründet keine: Gewicht zu klein – ein zusammenhängender Umbau über mehrere Commits kam seit S126 nur dieses eine Mal vor (geprüft: Commits je Session-Marke), vom User bestätigt.
+
+- **LL-S158-6 – Gesamt-Check als eingeplante Stufe behauptet, ohne es zu prüfen**
+  Quelle: Orchestrator
+  Stufe: DURCHGERUTSCHT seit S158 (an den User)
+  Gefunden durch: USER
+  Tätigkeit: AUSSAGE
+  Fehlgriff: UNGEPRÜFT
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: Log 2263a3c7: der User verlangte den Gesamt-Check (2263a3c7.jsonl:6544); der Fahrplan in konzept_kaizen_neu.md hat keine solche Stufe; Prinzipien im Kontext)
+  Was: In der Vorlage zum Abschluss schrieb ich als Argument gegen das Erfassen von LL-S158-5: 'Der Gesamt-Check war als Stufe eingeplant'. Er war es nicht; der User hatte ihn verlangt. Der User hätte auf dieser Grundlage beinahe entschieden, den Defekt nicht zu erfassen; seine Rückfrage deckte es auf.
+  Warum: Ich gab eine Erinnerung als Tatsache aus, ohne sie am Log oder am Fahrplan zu prüfen ('Unterstützt' ≠ 'beweist').
+  Behandelt: korrigiert; Rückfall an CM-S064-1 vermerkt; Form der Reaktion entscheidet die Retro (im Kontext, nicht angewendet: weiterer Text ist keine Maßnahme).
+  CM-Bezug: CM-S064-1
+
+- **LL-S158-7 – Falscher Bezug beim Erfassen einer Beobachtung gesetzt**
+  Quelle: Orchestrator
+  Stufe: GEFANGEN
+  Gefunden durch: SELBST
+  Tätigkeit: DOKU
+  Fehlgriff: AUSFÜHRUNG
+  Ursache: SONSTIGES (geprüft: Log 2263a3c7: obs add mit --bezug LL-S158-1, direkt danach in der Ausgabe von obs get bemerkt und entfernt; eine Regel für den Fall wäre sinnlos (Flüchtigkeit beim Zusammenstellen des Aufrufs), deshalb nicht LÜCKE)
+  Was: OBS-S158-1 (Mutationslauf bricht bei ä/ß in einer Testparameter-ID ab) bekam Bezug: LL-S158-1, einen Defekt ohne Zusammenhang. Vor dem Commit entfernt.
+  Warum: Beim Zusammenstellen des Aufrufs übernahm ich die zuletzt benutzte LL-ID, ohne zu fragen, ob ein Bezug besteht.
+  Behandelt: entfernt; begründet keine: kein zuverlässiger Fix (gefangen) – ob ein Bezug inhaltlich passt, kann kein Werkzeug prüfen.
