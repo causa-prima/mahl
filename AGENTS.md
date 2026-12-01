@@ -29,7 +29,7 @@
 | Review-Agent beauftragen | Skill `review-code` (Scope-Matrix + Spawning via `subagent_type`) |
 | Workflow-/Prozess-Audit durchführen | Skill `review-workflow` verwenden |
 | Projektdokumentation prüfen | Skill `review-docs` verwenden |
-| Learnings dokumentieren | `docs/kaizen/lessons_learned.md` (Format: `docs/kaizen/process.md`) |
+| Defekt erfassen (falsches Ergebnis) oder Reibung festhalten | `docs/kaizen/process.md` ([Schnitt](docs/kaizen/process.md#KPR-schnitt), [Reaktion auf einen Defekt](docs/kaizen/process.md#KPR-reaktion)); Format: Header von `docs/kaizen/lessons_learned.md` |
 | Tracker-Eintrag lesen/schreiben (OBS, LL, TD, OQ, ADR, CM) | `python3 -m prozesscode.tracker` zeigt, welches Werkzeug welchen Tracker pflegt und welche Befehle es kennt – dann `obs.py` / `lessons.py` / `td.py` / `oq.py` / `decisions.py` / `cm.py` (nur lesend), statt Read/Edit auf der ganzen Datei |
 | Wohin geht das Read-/Token-Budget? | `python3 -m prozesscode.read-breakdown` (nach Session-Art), `tool-usage.py` |
 | Güte des Prozess-Codes messen (Guard-Auslösungen, Testabdeckung, Mutation) | Skill `kaizen` (Retro-Schritte dazu), Skill `write-code` → Prozess-Code (`mutmut-run`) |

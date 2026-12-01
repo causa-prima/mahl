@@ -136,9 +136,9 @@ Volltext hast du, der User hätte ihn zu suchen. **Jeden Block vor der Vorlage g
      parametrisierten Tests – dann den tragenden Eintrag erweitern und den anderen als `VERWORFEN
      (konsolidiert in OBS-…)` schließen, oder via `Bezug:` gemeinsam lösbar halten. Senkt Backlog-Redundanz
      und Drain-Last. (Die teure „ist das dasselbe Problem?"-Beurteilung gehört hierher in den Drain, nicht in
-     die billige Erfassung – [„Erfassung ist billig, Klassifikation ist teuer"](../../../docs/kaizen/process.md#KPR-zwei-brillen).)
+     die billige Erfassung – [„Erfassung ist billig, Beurteilung gehört in den Drain"](../../../docs/kaizen/process.md#KPR-observations).)
 
-6. **Gefahr & CM-Gate** (s. [„Gefahr & Kandidaten-Bewertung"](../../../docs/kaizen/process.md#KPR-gefahr) + [„Wann gehört etwas wohin?"](../../../docs/kaizen/process.md#KPR-wohin)): Bei
+6. **Gefahr & Gewicht** (s. [„Gefahr & Kandidaten-Bewertung"](../../../docs/kaizen/process.md#KPR-gefahr) + [„Wann gehört etwas wohin?"](../../../docs/kaizen/process.md#KPR-wohin)): Bei
    höher-Gefahr/nicht-trivialen Items erst absichern/belegen, dann umsetzen – Sorgfalt und Beweisbarkeit
    skalieren mit der Gefahr. Steht eine *stehende, wiederkehrende* Leitplanke dahinter, lege eine CM an; bei
    einer Einmal-Änderung halte sie inline als `Maßnahme:` fest.

@@ -1,66 +1,325 @@
 # Kaizen-Prozess
 
 <!--
-wann-lesen: Beim Schreiben eines lessons_learned-Eintrags (Impact/Kategorie/Kontext bestimmen),
-            beim Starten einer Retro, beim Bewerten einer Maßnahme.
+wann-lesen: Beim Erfassen eines Defekts (Art, Stufe, Ursache, Reaktion, Maßnahme) oder einer
+            Beobachtung, beim Starten einer Retro, beim Bewerten einer Maßnahme.
 -->
 
-<a id="KPR-was-gehoert-rein"></a>
-## Was gehört in lessons_learned?
+<a id="KPR-schnitt"></a>
+## Schnitt nach Art des Schadens: Defekt oder Reibung
 
-Ein Eintrag ist sinnvoll wenn er ein **Agenten-Verhalten** beschreibt das wieder auftreten könnte.
+Zwei Tracks, getrennt nach der **Art des Schadens** (nicht nach der Zeitrichtung):
 
-**Nicht dokumentieren:**
-- Infrastruktur- oder Setup-Fehler die durch eine Konfigurationsänderung dauerhaft behoben sind
-  → Dieses Wissen gehört in `docs/process/dev-workflow.md`, eine Config-Datei oder einen Code-Kommentar
-- Reine Fakten über Tool-Verhalten ohne Konsequenz für künftiges Agenten-Verhalten
-- Fehler aus einer **einmaligen Situation, die grundsätzlich nicht wiederkehren kann** und unter der **keine wiederkehrende Tätigkeits-Klasse** liegt (z.B. ein Fehler, der nur an eine einmalige Repo-Umstellung gebunden war)
-  → Achtung Abstraktionsebene: Liegt unter der einmaligen konkreten Auslösung eine wiederkehrende Klasse (z.B. „programmatische String-Transforms", „Datei-Renames"), ist der Eintrag sinnvoll – aber auf der **Klassen-Ebene** formuliert, nicht auf der Einmal-Situation.
+| Track | Inhalt | Skala | Speist |
+|---|---|---|---|
+| `lessons_learned.md` – **Defekte** | nur falsche Ergebnisse: inhaltlich falsche Aussage (an den User, an einen Subagenten, in Doku oder Kommentar), fehlerhafter Code oder Test, widersprüchlicher Text | [Reichweite](#KPR-reichweite) | Retro-Auslöser, Maßnahmen-Pflicht, [Andon](#KPR-andon) |
+| `observations.md` – **Verschwendung und Reibung** | Umwege und Reibung, schon eingetreten oder absehbar | [Impact × Häufigkeit](#KPR-score) | Drain |
 
-**Test vor jedem Eintrag (alle Fragen müssen mit Ja beantwortet werden, sonst kein Eintrag):**
-1. **Wiederholbarkeit:** „Könnte ein Agent diesen Fehler wieder machen – auch wenn die Konfigurationsänderung schon vorhanden ist?" (Nein → Infra-/Config-Noise)
-2. **Wiederkehrende Situation:** „Kann die auslösende Situation grundsätzlich wiederkehren – bzw. liegt eine wiederkehrende Tätigkeits-Klasse darunter?" (Nein → einmalige Situation, kein Eintrag)
-3. **Verhalten oder Tatsache:** „Beschreibt die *Regel* ein **Agenten-Verhalten oder -Urteil**, das schiefgehen kann – oder ist sie eine **statische Tatsache**, die man einmal nachschlägt und danach kennt?" (statische Tatsache → Noise, gehört nach `docs/process/dev-workflow.md` oder in einen Code-Kommentar)
+- Ein **Umweg** ist ein korrekter, aber ineffizienter Weg. Er wandert nicht, er wiederholt sich –
+  seine Wiederholung zeigt sich im OBS als Häufigkeit.
+- Ein Umweg, hinter dem eine **nachweislich falsche Annahme** steht, auf die Entscheidungen
+  gestützt wurden, ist ein Defekt. Beispiel (S139): Ein mutmut-Fehler wurde über mehrere Sessions
+  als Eigenschaft des Werkzeugs behandelt und umgangen, bis eine neuere Version ihn behob. Die
+  Definition bleibt eng – „hätte man besser machen können" genügt nicht.
+- Eine **Abweichung vom Ablauf ohne Schaden** ist ein Beinahe-Fehler: Ließ das System sie zu, ist
+  das eine Reibung (OBS), sonst kein Eintrag. Ein Rückfall auf eine Maßnahme wird trotzdem vermerkt
+  ([Reaktion auf einen Defekt](#KPR-reaktion)).
+- Triviales ohne inhaltlichen Fehler (nackte Tracker-ID im Commit) ist Reibung, kein Defekt.
+- Ein Defekt mit einem Umweg daneben: der Defekt als LL, der Umweg als OBS, per `Bezug:` verbunden.
 
-> Warum „Verhalten oder Tatsache" nötig ist: Die Wiederholbarkeits-Frage allein trennt Tool-Fakten nicht sauber ab – ein Agent „könnte" fast jeden Tool-Fakt wiederholen, weil er Tool-Verhalten nicht auswendig kennt, womit sie fast nie Nein ergibt. Erst die Verhaltens-Frage zieht die Linie: wiederkehrendes Verhaltensmuster bleibt, nachschlagbare Tatsache ist Noise.
+**Jeder Defekt wird erfasst.** Ob er eine Maßnahme braucht, entscheidet die
+[Wahl der Maßnahme](#KPR-massnahme) – auch „begründet keine" ist ein Ausgang, und der Eintrag zählt
+weiter für die Wiederholungsprüfung. Wissen ohne Defekt (Tool-Fakt, Setup-Hinweis) gehört nicht
+hierher, sondern nach `docs/process/dev-workflow.md`, in eine Config oder einen Code-Kommentar.
 
-Überall Ja → dokumentieren (dabei auf Klassen-Ebene formulieren, nicht auf der einmaligen Auslösung).
+**Begründung:** DORA trennt Stabilität (Change Failure Rate, Rework Rate) von Durchsatz; Lean hält
+mit dem Andon nur bei Defekten an (geprüft: LEI-Lexikon *Jidoka*, *Andon*; DORA-Kennzahlen
+ungeprüft). Die frühere Impact-Skala mischte beide Schadensarten auf einer Achse und driftete
+([Warum die Rubrik so knapp ist](#KPR-impact-warum)).
 
 ---
 
-<a id="KPR-zwei-brillen"></a>
-## Zwei Brillen: lessons_learned vs. observations
+<a id="KPR-reichweite"></a>
+## Stufe eines Defekts: Reichweite
 
-Das Kaizen-System hat zwei Tracks, **keine Partition** – dieselbe Sache kann aus zwei Blickwinkeln in beiden Dateien stehen:
+Zwei Stufen, rückblickend, gezählt statt geschätzt:
 
-- `lessons_learned.md` = **konkrete schlechte Ausgänge dieser Session** (Symptome: Rework, Fehler, verschwendeter Aufwand, Defekt). Speisen den Jenga-Score.
-- `observations.md` = **vorausschauende System-Design-Beobachtungen** (Optimierungen, Reibung, „so wäre es besser"). Speisen Jenga **nicht**.
+| Stufe | Wann |
+|---|---|
+| GEFANGEN | von der Arbeitskette gefunden, bevor es die Grenze überschritt – gleich durch welche Prüfung |
+| DURCHGERUTSCHT seit S\<NNN\> | hat die Grenze überschritten; S\<NNN\> ist die Session, in der das geschah |
 
-**Billige Erfassungs-Tests (gelten bei `closing-session`, auch für user-gemeldete Punkte):**
-- LL: „Ist diese Session ein **konkreter schlechter Ausgang** aufgetreten – Rework, Fehler, verschwendeter Aufwand, ein Defekt?" → ja → `lessons_learned.md` (mit Impact). Der [Noise-Filter](#KPR-was-gehoert-rein) gilt für ALLE Einträge.
-- Observations: „Eine **vorausschauende** Notiz, wie das System besser wäre?" → `observations.md`.
-- **Beides wahr → beides**, per `Bezug:` verlinkt.
+**Die Grenze** ist eines von drei zählbaren Ereignissen: Das falsche Ergebnis wurde **committet**,
+**hat in Betrieb gewirkt** (ein Hook, der nach dem Speichern sofort greift und falsch entschied; eine
+ausgeführte Aktion mit Wirkung außerhalb der laufenden Arbeit) oder wurde **dem User übergeben**
+(Antwort, Empfehlung, Begründung, Vorlage) – auch wenn er es dann selbst bemerkte: Seine
+Aufmerksamkeit ist das, was gespart werden soll. Entscheidungen der Agenten untereinander
+überschreiten die Grenze nicht; sonst wäre fast jeder in der eigenen Kette gefangene Fehler
+durchgerutscht. Fängt die eigene Kette den Fehler an einer späteren Stelle als der ersten möglichen,
+ist nichts schiefgegangen – es war nur weniger effizient.
 
-**Quer-Bewegung (kein Duplikat-Fehler):** Eine Beobachtung darf als **Symptom** in `lessons_learned.md` UND als **Design-Fix** in `observations.md` stehen, über `Bezug:` verbunden. Das ist dieselbe Sache aus zwei Blickwinkeln, keine Duplikat-Panne.
+**Warum die Grenze und nicht die „vorgesehene Prüfung":** Welche Prüfung für einen Fehler vorgesehen
+war, lässt sich nur beurteilen; im Pilot mit blind gestellten Bewertern war genau das die einzige
+echte Uneinigkeit. Die Grenze ist ein Ereignis.
 
-**Erfassung ist billig, Klassifikation ist teuer:** Erfassung ist lokal/stabil und braucht kein Gesamt-Prozesswissen. Die teure, argumentierbare Klassifikation – Konformanz-Slip vs. Design-Mangel, beste Antwort, Quer-Bewegung LL↔Backlog – passiert in der **Retro** und ist dort jederzeit revidierbar. Die harte Frage „verstößt es gegen den Prozess?" ist **kein Erfassungs-Test**, sondern Retro-Root-Cause.
+**`seit S<NNN>`** zeigt, wie lange der Defekt unentdeckt war (Entsprechung zu „Time to Detect" bei
+SRE), und liefert den Bereich fürs Eindämmen. Liegt S\<NNN\> in der laufenden Session, steht deren
+Nummer. `seit ?` nur mit Begründung – die Retro zählt die Fragezeichen. Die Stufe bleibt
+DURCHGERUTSCHT, gleich wie weit S\<NNN\> zurückliegt: Es zählt das Auftreten des Schadens; `seit`
+informiert, es stuft nicht hoch.
+
+**`Gefunden durch:`** – der Schritt, der den Fehler fand: USER, REVIEW (Review-Agent oder Auditor),
+AUTOMATIK (Testsuite, Mutationstest, Gate, Hook, Build, Werkzeug-Meldung), SELBST (der Handelnde bei
+der eigenen Kontrolle), ANDERER AGENT. Wo erkennbar, ergänzt um `durchgelassen von:` mit der früheren
+Prüfung, die ihn hätte fangen können – ein Urteil, das nur informiert und nichts stuft.
+
+**Leitkennzahl:** Anteil der Defekte, die der User finden musste (`Gefunden durch: USER`) –
+Entsprechung zu „entwischt bis zum Kunden" (DORA) und „Eingreifen des Bereitschaftsdienstes" (SRE).
+Sie soll über die Zeit sinken.
+
+**Warum Reichweite statt Ausmaß** (Ableitung, nicht gemessen): Abnehmer der Agenten-Arbeit ist derzeit
+der User, nicht Nutzer in Produktion. Der Schaden, der zählt, sind seine Aufmerksamkeit und sein
+Vertrauen sowie die Arbeit, die auf dem Fehler aufbaut – und Agenten nehmen vorhandenen Code und Doku
+als Wahrheit, ein committeter Defekt pflanzt sich deshalb fort. Ausmaß wäre eine Schätzfrage, und
+Schätzfragen haben nachweislich gedriftet. **Bewusste blinde Flecken:** das Ausmaß (falscher
+Doku-Satz und falscher Guard landen auf derselben Stufe) und latente Schäden (ein Guard, der still
+nicht schützt, zählt erst bei eingetretenem Schaden; das Risiko kann als OBS erfasst werden).
+
+---
+
+<a id="KPR-zaehleinheit"></a>
+## Ein LL = eine Ursache
+
+Ein LL beschreibt **eine Ursache**; ihre Folgen (die falschen Ergebnisse) werden im Eintrag genannt
+und gezählt. Die Stufe richtet sich nach der Folge mit der größten Reichweite, `seit` nach der
+frühesten. Grund: Drei Defekte aus einer falschen Annahme (S151, Bash-Hook gegen ein angenommenes
+Bedrohungsmodell gehärtet) wären sonst drei Einträge mit derselben Ursache, Analyse und Maßnahme.
+Gelegenheiten (wie oft ein Defekt hätte wirken können) werden nicht erfasst.
+
+---
+
+<a id="KPR-ursache"></a>
+## Ursache eines Defekts
+
+Ziel: Der Quer-Blick der Retro soll verschieden aussehende Defekte mit derselben Art Ursache
+zusammenführen; SRE stützt seine Trendanalyse auf eine einheitlich erfasste Ursache (geprüft:
+SRE-Workbook, *Postmortem Analysis*). Prüfreihenfolge = Zeilenreihenfolge, der erste passende Wert
+gilt:
+
+| Ursache | Wann | Naheliegender Ansatzpunkt |
+|---|---|---|
+| WERKZEUG | Ein Werkzeug lieferte ein falsches Ergebnis, und der Agent durfte sich darauf verlassen | Werkzeug reparieren, Gegenprobe einbauen |
+| LÜCKE | Keine Regel deckte den **konkreten** Fall ab | Regel oder Schritt ergänzen |
+| REGEL FALSCH | Die Regel wurde befolgt und führte selbst zum Fehler | Regel korrigieren |
+| NICHT IM KONTEXT | Eine Regel oder Information deckte den Fall ab, war beim Handelnden aber nicht im Kontext (nicht gelesen, nicht übergeben, durch Compact verloren) | Ladeweg, Injektion oder Übergabe reparieren |
+| IM KONTEXT, NICHT ANGEWENDET | Die Regel war im Kontext und wurde nicht befolgt – auch wenn sie dort weit weg stand | durchsetzen; prüfen, ob der Kontext überladen ist |
+| SONSTIGES | passt nirgends | Retro sichtet; bei Häufung neuen Wert bilden |
+
+**Die Ursache wird am Session-Log belegt, nicht geschätzt.** Ob eine Regel im Kontext war, zeigt der
+Log: Wurde Datei, Abschnitt (`doc get`), Skill oder Werkzeughilfe **nach dem letzten Compact**
+geladen, oder stand sie im Subagenten-Auftrag? Subagenten-Logs enthalten Auftrag und jeden
+Read-Aufruf (`~/.claude/projects/<projekt>/<session>/subagents/agent-*.jsonl`); durchsuchen lässt sich
+der Log mit dem Skill `recall-session`. Prinzipien gelten als im Kontext – sie werden bei jedem
+Session-Start und nach jedem Compact eingespielt. Beleg in S155: Vier von sieben geschätzten
+„im Kontext, nicht angewendet" waren am Log falsch, zweimal folgte die Schätzung dem Selbstbericht
+„die Regel war bekannt"; in S156 hatte ein als LÜCKE erfasster Eintrag die Regel nachweislich
+geladen. Die Prüfung lohnt also bei jedem Wert, der von einer Regel abhängt.
+
+**Abdeckung heißt den konkreten Fall.** Die Prinzipien sind breit, fast jeder Fall ist von
+irgendeinem abgedeckt. LÜCKE und NICHT IM KONTEXT verlangen deshalb eine Regel, die genau diesen
+Fall trifft, nicht nur seine Klasse.
+
+**Mechanisierung ist bei jeder Ursache eine Option** und darf nur begründet ausgeschlossen werden:
+Eine erzwungene Regel kann nicht vergessen werden, auch eine teilweise Mechanisierung ist meist
+besser als nur eine Regel (deckt sich mit SRE, geprüft: SRE-Workbook, *Postmortem Culture*). Der
+Aufwand muss den Nutzen rechtfertigen – [Wahl der Maßnahme](#KPR-massnahme).
+
+Für Aussagen-Defekte bleiben die [Bruchstellen](#KPR-bruchstellen) eine Unterebene.
+
+---
+
+<a id="KPR-reaktion"></a>
+## Reaktion auf einen Defekt
+
+Der Einzelfall wird **beim Auftreten** erledigt, nicht in der Retro gesammelt – wie Lean (Andon,
+Jidoka) und SRE (Postmortem je Störfall ab vorab festgelegter Schwelle, geprüft: LEI-Lexikon,
+SRE-Book). Sonst kommt in der Retro zu viel auf einmal zur Entscheidung. Zwei getrennte Dinge:
+
+**Folgen eindämmen** – bei jedem Defekt, sofort; das ist kein Andon, sondern vollständiges Beheben:
+- GEFANGEN: beheben.
+- DURCHGERUTSCHT seit S\<NNN\>: beheben und prüfen, was seit S\<NNN\> darauf aufgebaut hat.
+
+**Ursache abstellen** – wann die Maßnahme stehen muss:
+
+| Stufe | erstmals | wiederholt |
+|---|---|---|
+| GEFANGEN | bis Session-Ende, **außer** kein zuverlässiger Fix ist möglich oder er kostet zu viel (unten) – dann keine Pflicht, die Retro sieht es im Quer-Blick | bis Session-Ende (die bestehende Regel oder Maßnahme hat nicht gehalten) |
+| DURCHGERUTSCHT | bis Session-Ende | **[Andon](#KPR-andon):** vor dem Weiterarbeiten an der betroffenen Tätigkeit |
+
+- **Wiederholt** heißt: **genau dasselbe Problem** ist nachweislich schon einmal aufgetreten, **oder**
+  der fehlerhafte Mechanismus wird in der laufenden Arbeit erkennbar wieder benutzt (ein kaputter
+  Guard, der in derselben Session gleich wieder greift). Prüfsatz: *Hätte eine **wirksame** Behebung
+  des ersten Falls auch diesen verhindert?* Hatte der erste Fall schon eine Maßnahme, ist das
+  zugleich ein Rückfall auf sie. Hätte nur ein Prinzip oder eine Klassen-Maßnahme beide abgedeckt,
+  ist es nicht „wiederholt", sondern dieselbe Klasse. Ob es den Fall schon gab, wird beim Erfassen
+  **gesucht** (LL und Archiv der letzten Perioden, `cm list`), nicht geschätzt.
+- **Zwei Ebenen zählen beide hoch:** Der **Fall** zählt als „wiederholt" in dieser Tabelle; die
+  **Klasse** zählt als Rückfall an der Maßnahme, deren Klasse der Fall angehört – über die Reaktion
+  darauf entscheidet die Retro ([Rückfall](#KPR-rueckfall)).
+- **Rückfall sofort vermerken, unabhängig vom Track:** Tritt die Situation ein, die eine Maßnahme
+  verhindern soll, wird das sofort an der Maßnahme vermerkt – gleich ob mit Schaden und ob als LL
+  oder OBS erfasst. Sonst sähe eine Maßnahme rückfallfrei aus, deren Lücke sich nur in einer
+  Abweichung ohne Schaden zeigte (S154: Ein Subagent übersprang die Test-Freigabe; der Blob-Anker
+  der zugehörigen Maßnahme erkennt nur Teständerungen nach einer Freigabe, nicht eine ausgelassene).
+- **Ohne Maßnahme bleibt ein Defekt nur aus einem dieser Gründe:** (a) **kein zuverlässiger Fix
+  möglich** – er ginge nur als Anweisung im Workflow, nicht mechanisch; gilt nur bei GEFANGEN, weil
+  bei einer Lücke eine Anweisung die richtige Maßnahme sein kann; (b) die **Umsetzung kostet zu
+  viel** – vom User bestätigt; (c) die Abwägung in der [Wahl der Maßnahme](#KPR-massnahme) ergibt
+  „begründet keine". Der Grund steht im Eintrag.
+- **Umformulieren ist kein neues Anweisen:** Grund (a) schließt nicht aus, eine bestehende Regel
+  unwesentlich nachzuschärfen. Unwesentlich heißt alle drei: Die **Absicht** der Regel bleibt (der
+  Fall lag in ihrer Absicht, nur nicht in ihrem Wortlaut), es entsteht **kein neuer Schritt und
+  keine neue Pflicht**, die Regel wird **höchstens um einen Halbsatz** länger. Fehlt eines, ist es
+  eine neue Regel.
+- Nicht bis Session-Ende zu schaffen (zu groß, oder braucht eine Entscheidung des Users) → offene
+  Maßnahme mit Termin ([Umsetzung offener Maßnahmen](#KPR-offene-massnahmen)), User informiert.
+
+---
+
+<a id="KPR-massnahme"></a>
+## Wahl der Maßnahme
+
+*Rechtfertigt das Problem die Mittel?* Ohne diese Abwägung lässt sich die Pflicht „Maßnahme bis
+Session-Ende" am billigsten mit einem weiteren Satz in einer bestehenden Regel erfüllen – der
+Regelbestand wächst mit jedem Defekt, belegt Kontext, und einzelne Anweisungen gehen im Rauschen
+unter. „Im Kontext, nicht angewendet" war über S133–S154 die größte Ursachengruppe (gerechnet rund
+die Hälfte der Defekte). Drei Fragen, in dieser Reihenfolge – zuerst das Problem, dann die Form,
+zuletzt die Reichweite einer Anweisung:
+
+<a id="KPR-massnahme-gewicht"></a>
+**Gewicht – braucht es eine Maßnahme?** Kann die Situation im regulären Ablauf wieder eintreten, und
+wie oft – belegt oder wahrscheinlich? Liegt eine **wiederkehrende Tätigkeits-Klasse** darunter, oder
+war die Auslösung an eine einmalige Umstellung gebunden, die grundsätzlich nicht wiederkehrt? Dazu
+Stufe, Korrekturaufwand, bleibender Schaden. Ein Mini-Problem bekommt kein Mittel mit großem
+Aufwand; ist das Gewicht zu klein, lautet die Behandlung „begründet keine", und die Abwägung endet
+hier. Eine Maßnahme wird auf der Ebene der Klasse formuliert, nicht auf der einmaligen Auslösung.
+
+<a id="KPR-massnahme-form"></a>
+**Form – welche Art Maßnahme?** Kandidaten nach erwarteter Wirksamkeit und Kosten vergleichen.
+- **Wirksamkeit**, mit Erfahrungswerten als Anker: **mechanisch** – rund 100 % des mechanisch
+  prüfbaren Teils, der Rest wird benannt; **belegte Prüfung**, die im Bericht erscheint und von einem
+  anderen Agenten oder dem User gegengeprüft wird – deutlich zuverlässiger als eine Anweisung;
+  **einfache Anweisung** in Skill, Guideline, Prinzip oder Meldung – wird häufig nicht erinnert.
+- **Kosten:** mechanisch – Bau, spätere Anpassung, in Kauf genommene Komplexität, Laufzeit je Lauf (ein
+  Regex kostet nichts, ein Mutationslauf Minuten); Workflow und Regeln – Kontext bei jedem Laden
+  (Prinzipien: jede Session und nach jedem Compact) und die zusätzliche Prüfung bei jedem Durchlauf.
+- **Die Ursache schränkt die Wahl ein:** Bei IM KONTEXT, NICHT ANGEWENDET ist weiterer Text zu
+  derselben Regel keine Maßnahme – die Regel war da. In Frage kommen ein Mechanismus, eine belegte
+  Prüfung mit Gegenprüfung, oder der Rückfall-Vermerk an der Regel bzw. Maßnahme, über deren Form
+  dann die Retro entscheidet.
+- **Was ein Mechanismus ist:** etwas, das ohne Zutun des Agenten erzwingt oder prüft (Hook, Gate,
+  Werkzeug, Test). Text ist eine Anweisung – auch in einer Hook-Meldung, einem Skill-Schritt oder
+  einer Vorlage.
+- **Pilot vor dem Einbau:** Ist die Wirksamkeit einer Form unsicher und teuer im Betrieb (etwa ein
+  zusätzlicher Subagent), erst an Fällen mit bekannter Antwort messen, dann einbauen.
+
+<a id="KPR-massnahme-reichweite"></a>
+**Reichweite – nur bei einer Anweisung: kein Overfitting.** Statt vieler kleiner Regeln für
+Einzelfälle lieber eine größere, deren Lücken bewusst akzeptiert oder anders aufgefangen werden
+(etwa durch ein Review, das solche Fälle ohnehin fängt). So allgemein formulieren, wie es trägt –
+nicht nur diesen Fall, sondern die ähnlich gelagerten, deren Auftreten wahrscheinlich ist, ohne
+beliebig zu werden. **Erst die bestehende Regel prüfen:** Gibt es eine gleichartige, die sich
+erweitern lässt oder mit der zusammenzuführen ist? Eine Regel für genau einen Fall ist zulässig,
+wenn die Gewichtsfrage eine belegte oder wahrscheinliche Wiederkehr ergab **und** die Korrektur
+aufwendig oder der bleibende Schaden hoch ist. Ein Mechanismus für einen Einzelfall braucht diese
+Frage nicht – seine Kosten wägt die Formfrage.
+
+**Zulässige Ausgänge** – „begründet keine" ist ein regulärer Ausgang, kein Restfall:
+- begründet keine – Gewicht zu klein, Reichweiten-Test negativ, kein zuverlässiger Fix möglich (nur
+  bei GEFANGEN), Kosten zu hoch (vom User bestätigt);
+- Mechanismus;
+- belegte Prüfung, die im Bericht oder in der Vorlage erscheint und dort gegengeprüft wird – auch als
+  Ersatz einer bestehenden, wirkungslosen Anweisung;
+- bestehende Regel ersetzen oder schärfen, ohne sie zu verlängern;
+- Regel oder Prüfung an die Stelle verschieben, die bei der Tätigkeit gelesen wird;
+- neue Regel – nur bei einer Lücke und nach der Reichweitenfrage.
+
+Eine Maßnahme mit Wirkung über den Einzelfall hinaus bekommt einen Eintrag in `countermeasures.md`
+mit [Wirksamkeitskriterium](#KPR-wirksamkeitskriterium). **Gegengewicht:** Die Retro sieht den
+Netto-Zuwachs des Regelbestands je Periode und räumt auf (Skill `kaizen`, Regelbestand aufräumen).
+
+---
+
+<a id="KPR-andon"></a>
+## Andon in zwei Stufen
+
+Bei Toyota ist der Andon zuerst ein Ruf nach Hilfe: Der Teamleiter kommt sofort und dämmt innerhalb
+des Takts ein; die Linie hält erst an, wenn er entscheidet, dass es nicht schnell lösbar ist
+(geprüft: LEI-Artikel, Sekundärquellen). Übertragung: Werker = Subagent oder Orchestrator;
+Teamleiter = für den Subagenten der Orchestrator, für den Orchestrator der User. Den User zu holen
+ist der teuerste Schritt – der Orchestrator ist deshalb meist sein eigener Teamleiter.
+
+1. **Melden und eindämmen (Normalfall):** fehlerhaften Mechanismus nicht weiter benutzen, darauf
+   aufbauende Ergebnisse markieren, Ursache beheben, weiterarbeiten. Der User wird im nächsten
+   Bericht informiert, nicht gefragt.
+2. **Anhalten und fragen (Ausnahme):** nur wenn die Ursache außerhalb der Reichweite des
+   Orchestrators liegt oder eine Entscheidung des Users braucht. Dann ruht die betroffene Tätigkeit,
+   Unabhängiges läuft weiter. Nie: Abbruch der ganzen Session.
+
+„Melden und eindämmen" löst die [Reaktions-Tabelle](#KPR-reaktion) aus (wiederholt und
+durchgerutscht); „Anhalten und fragen" richtet sich nicht nach der Tabelle, sondern nur danach, ob
+die Ursache außerhalb der Reichweite liegt. Nicht anwendbar, wenn die Ursache für die Agenten nicht eingrenzbar
+ist (S151: Ein mutmut-Lauf ohne Speichergrenze beendete die WSL-VM wiederholt; die Agenten sahen nur
+den Absturz, gelöst wurde es von außen).
+
+---
+
+<a id="KPR-uebergang"></a>
+## Übergang: altes LL-Format bis zur Umstellung des Prozess-Codes
+
+**Vorübergehend** – entfällt mit der Überführungsstufe „Code" (`lessons.py` mit eigenen Feldern,
+Parser in `jenga_score` und `retro_report`, neuer Retro-Auslöser). Bis dahin kennt der Prozess-Code
+nur das alte Format, die neuen Merkmale stehen im Text:
+
+- **Impact-Tag ist bei jedem Defekt `MITTEL`** (−3 im Jenga-Score), gleich welche Stufe. Die
+  Dringlichkeit eines Defekts steuert die [Reaktions-Tabelle](#KPR-reaktion), nicht der Retro-Takt;
+  die Retro prüft, was ad hoc schiefging, und das wächst mit der Zahl der Defekte, kaum mit ihrer
+  Stufe – deshalb zählt jeder gleich, wie im geplanten Auslöser. Abgeleitet, nicht gemessen: Bei
+  15 Defekten löst der Jenga-Score erst ab 11 Sessions aus ([Retro-Trigger](#KPR-retro-trigger)).
+- **Jede Session bekommt ihre Überschrift** `## Session NNN – YYYY-MM-DD` in `lessons_learned.md`,
+  auch ohne Defekt – dann von Hand mit der Zeile `Keine Defekte.` darunter. Grund: `jenga_score.py`
+  und `retro_report.py` zählen Sessions an diesen Überschriften; ohne sie entfiele das −5 je
+  Session und damit die Obergrenze, die auch ohne Defekte eine Retro auslöst.
+- **Kategorie** weiter als Pflicht-Tag nach den [Bereichs-Kategorien](#KPR-bereichs-kategorien).
+- **`Was:`** endet mit `Einstufung: DEFEKT, <Stufe> [seit S<NNN> (<Grenze>)], Gefunden durch: <…>`
+  (optional `, durchgelassen von: <…>`).
+- **`Warum:`** beginnt mit `Ursache: <WERT> (geprüft: <Beleg am Log>)`.
+- **`Regel:`** (Pflichtfeld des Werkzeugs) trägt `Behandelt: <…>` – Fix-Commit oder Maßnahme,
+  Rückfall an CM-…, oder `begründet keine: <Grund>`. Eine Regel steht dort nur, wenn sie die
+  Maßnahme ist.
+- **`--cm-bezug`** (bei `MITTEL` optional): die Maßnahme, an der der Rückfall vermerkt oder die
+  neue Maßnahme angelegt ist; gibt es keine, entfällt das Feld.
 
 ---
 
 <a id="KPR-observations"></a>
 ## observations.md – Beobachtungs-Backlog
 
-Der proaktive Track für System-Design-Beobachtungen. **Eintrags-Format, ID-Schema, Impact/Häufigkeit-Werte und Erfassungs-Regel stehen kanonisch im Header von `docs/kaizen/observations.md`** (dort werden Einträge geschrieben) – hier nicht duplizieren.
+Der Track für Verschwendung und Reibung ([Schnitt](#KPR-schnitt)). **Eintrags-Format, ID-Schema, Impact/Häufigkeit-Werte und Erfassungs-Regel stehen kanonisch im Header von `docs/kaizen/observations.md`** (dort werden Einträge geschrieben) – hier nicht duplizieren.
+
+**Erfassung ist billig, Beurteilung gehört in den Drain:** Erfasst wird lokal, ohne Gesamtwissen
+über den Backlog. Ob zwei Einträge dasselbe Problem beschreiben, welche Antwort die beste ist und ob
+sie sich lohnt, entscheidet der Drain – dort ist es revidierbar und mit Abstand beurteilt.
 
 ---
 
 <a id="KPR-gefahr"></a>
 ## Gefahr & Kandidaten-Bewertung
 
-**Gefahr ist eine Eigenschaft eines KANDIDATEN** (der geplanten Änderung), **nicht der Beobachtung/des Findings.** Sie ist daher kein Header-Feld in `observations.md`, sondern wird bei der **Kandidaten-Auswahl** abgewogen. Dieselbe Disziplin gilt beim Wählen einer **CM** für ein LL-Muster.
+**Gefahr ist eine Eigenschaft eines KANDIDATEN** (der geplanten Änderung), **nicht der Beobachtung/des Findings.** Sie ist daher kein Header-Feld in `observations.md`, sondern wird bei der **Kandidaten-Auswahl** abgewogen. Dieselbe Disziplin gilt bei der [Wahl der Maßnahme](#KPR-massnahme) für einen Defekt.
 
 - **Sorgfalt UND Beweisbarkeit skalieren mit Gefahr:** Je höher die Gefahr eines Kandidaten, desto wichtiger der nachträgliche **Beweis**, dass durch die Änderung **kein neues/anderes Problem** entstanden ist (Verifikation / Pilot / Vorher-Nachher).
-- **Evaluierungs-Gate:** Nicht-triviale oder höher-Gefahr-Antworten werden **NICHT sofort** umgesetzt → Kandidaten erarbeiten, abwägen (für OBS beim **Drain**, für ein LL-Muster bei der **CM-Wahl**), dann begründet committen. Trivial / niedrige Gefahr → sofort umsetzen + Einzeiler.
+- **Evaluierungs-Gate:** Nicht-triviale oder höher-Gefahr-Antworten werden **NICHT sofort** umgesetzt → Kandidaten erarbeiten, abwägen (für OBS beim **Drain**, für einen Defekt bei der Wahl der Maßnahme – dort mit Frist nach der [Reaktions-Tabelle](#KPR-reaktion); was bis dahin nicht zu schaffen ist, wird offene Maßnahme mit Termin), dann begründet committen. Trivial / niedrige Gefahr → sofort umsetzen + Einzeiler.
 - **Vertrauens-/Ermüdungs-Multiplikator:** Der wahre Impact einer Agent-Auffälligkeit ist **größer als ihr lokaler Defekt** – jede Auffälligkeit erodiert zusätzlich das User-Vertrauen, was mehr manuelle Kontrolle und Ermüdung nach sich zieht (sich selbst verstärkender Kreis). Konsequenzen für die Kandidaten-Bewertung: (1) den Multiplikator zum lokalen Impact **hinzuzählen** – scheinbar „geringe" Auffälligkeiten summieren sich über diesen Kanal; (2) bei gleichem lokalem Impact schlägt der **strukturelle/mechanische Guard (Poka-Yoke)** den Wachsamkeits-Guard („der Agent passt besser auf" / „der User fängt es beim Mitlesen ab"), weil letzterer den Ermüdungskreis nicht bricht, sondern speist. Priorisierungs-Linse, kein Einzel-Fix.
 
 ---
@@ -131,8 +390,13 @@ Beim Aufgreifen ist die Zusammengehörigkeit am Volltext zu prüfen und ein nich
 <a id="KPR-rolle-retro"></a>
 ### Rolle in der Retro
 
-Die Retro behandelt OBS nicht (das macht der Drain), berührt sie aber an einer Stelle:
-- **Verlinkte OBS als LL-Input:** Beim Root-Causing eines LLs die per `Bezug: LL-…` daran hängenden OBS als **Design-Input** mitdenken (Zwei-Brillen-Quer-Bewegung). Die Suche ist **ID-gezielt** (`Bezug: LL-<diese-ID>`), daher auch im Archiv (`docs/kaizen/archive/observations_archive.md`) eindeutig – kein Relevanz-Scan über alle Einträge, nur die Treffer auf genau dieses LL.
+Die Retro behandelt OBS nicht (das macht der Drain), berührt sie aber an zwei Stellen:
+- **Behandlung gegenhalten:** Ein „begründet keine" an einem Defekt wird gegen OBS und LL zum
+  selben Werkzeug oder Mechanismus gehalten (S156: „keine Abstürze" stand gegen eine vorhandene OBS
+  mit zwei Abbrüchen). Verlinkte OBS findet die ID-gezielte Suche `Bezug: LL-<ID>`, auch im Archiv
+  (`docs/kaizen/archive/observations_archive.md`).
+- **Neu erfassen:** Was der Blick des Users oder die Analyse an Reibung zutage fördert, wird als OBS
+  erfasst; entschieden wird darüber im Drain.
 
 ---
 
@@ -244,23 +508,31 @@ die Agenda läuft weiter. Ein Totalausfall wäre von „nichts zu tun" ununtersc
 <a id="KPR-eintrag-format"></a>
 ## Eintrag-Format (lessons_learned.md)
 
-**Format-Skeleton, Tags-Liste, Beispiel und Erfassungs-Test stehen kanonisch im Header von `docs/kaizen/lessons_learned.md`** (dort, wo Einträge geschrieben werden) – hier nicht duplizieren. Definitionen der Tags: Abschnitte unten. Dieser Abschnitt ergänzt nur die Prozess-Regeln zu IDs/Quelle:
+**Format-Skeleton, Tags-Liste und Beispiel stehen kanonisch im Header von `docs/kaizen/lessons_learned.md`** (dort, wo Einträge geschrieben werden) – hier nicht duplizieren. Was ein Eintrag festhält, folgt aus den Abschnitten oben (Art, Stufe, Ursache, Behandlung), seine Form bis zur Umstellung des Codes aus dem [Übergang](#KPR-uebergang). Dieser Abschnitt ergänzt nur die Prozess-Regeln zu IDs/Quelle:
 
 **ID für neue LL-Einträge:** `LL-S<NNN>-<n>` (3-stellige Session-Nummer, laufende Nummer innerhalb der Session). Platziert **HINTER den Tags** im Titel: `- **[HOCH] [PROZESS] [TDD] LL-S084-1 – Kurztitel**`. Vor `**[` würde die ID die Parsing-Regexes der Scripts brechen – daher zwingend hinter die Tags.
 
-**Quelle-Markierung:** Pflicht-Zeile `Quelle: User | Subagent | Orchestrator` – Herkunft des Eintrags (KEINE Session – die steckt in der ID); `Subagent`/`Orchestrator` machen die Feedback-Quelle beobachtbar (z.B. ob Schicht-Implementer-Feedback ankommt). Keine Noise-Filter-Ausnahme: der 3-Fragen-Test gilt auch für user-gemeldete Einträge.
+**Quelle-Markierung:** Pflicht-Zeile `Quelle: User | Subagent | Orchestrator` – Herkunft des Eintrags (KEINE Session – die steckt in der ID); `Subagent`/`Orchestrator` machen die Feedback-Quelle beobachtbar (z.B. ob Schicht-Implementer-Feedback ankommt). `Quelle` meint den Melder; wer den Fehler **fand**, steht in `Gefunden durch` ([Reichweite](#KPR-reichweite)).
 
-**CM-Bezug bei KRITISCH/HOCH:** Die Maßnahmen-Pflicht aus [„Wann gehört etwas wohin?"](#KPR-wohin) wird **bei der Erfassung** eingelöst, nicht in der Retro: `lessons.py add --cm-bezug` erzwingt für diese beiden Impacts eine in `countermeasures.md` existierende CM-ID oder `neu`. Die Übertragung dorthin zieht die Retro nach (Skill `kaizen`, [CM-Review](../../.claude/skills/kaizen/SKILL.md#KZN-countermeasures-review)). Feldform: Header von `lessons_learned.md`; Hintergrund: CM-S078-2.
+**Behandlung beim Erfassen, nicht in der Retro:** Rückfall-Vermerk und neue Maßnahme stehen in
+`countermeasures.md`, bevor der Eintrag geschrieben ist ([Reaktion auf einen Defekt](#KPR-reaktion));
+der Eintrag nennt sie unter `Behandelt:`. Die Retro prüft nur noch, ob das geschah.
 
 **Keine retroaktiven IDs:** Bestands-Einträge bekommen NICHT nachträglich IDs (bewusste Entscheidung).
 
 ---
 
 <a id="KPR-impact-kategorien"></a>
-## Impact-Kategorien
+## Impact-Skala für Beobachtungen: Schaden je Vorfall
 
-Bemessen wird, was in diesem Fall tatsächlich angerichtet war, als der Fehler auffiel – nicht, was
-schlimmstenfalls hätte passieren können.
+Die Skala bemisst bei einer Beobachtung (OBS) den Schaden, den **ein** Vorfall erwartbar anrichtet;
+mit der Häufigkeit ergibt sie den [Score](#KPR-score). Sie stammt aus der früheren LL-Rubrik und
+bewertet deshalb auch Defekt-Risiken – der Drain muss Verschwendung und Defekt-Risiko in einer
+Einheit gegeneinander priorisieren. Defekte selbst stuft die [Reichweite](#KPR-reichweite) ein,
+nicht diese Skala (bis zur Umstellung des Codes tragen sie einheitlich den Tag `MITTEL`:
+[Übergang](#KPR-uebergang)).
+
+Bemessen wird, was ein Vorfall tatsächlich anrichtet – nicht, was schlimmstenfalls passieren könnte.
 
 **Falsches Ergebnis** heißt inhaltlich falsch: eine falsche Aussage, fehlerhafter Code oder Test, ein
 widersprüchlicher Text. Unnötige, aber korrekte Arbeit ist kein falsches Ergebnis, sondern ein Umweg.
@@ -268,18 +540,18 @@ widersprüchlicher Text. Unnötige, aber korrekte Arbeit ist kein falsches Ergeb
 **Vorgesehene Prüfung** ist die erste Prüfung, deren Zweck genau diese Art Fehler ist. Fängt erst
 eine spätere Prüfung den Fehler, ist er an der vorgesehenen vorbeigekommen.
 
-| Impact | Definition | Sofortreaktion | Maßnahmen-Anspruch |
-|---------|-----------|----------------|-------------------|
-| **KRITISCH** | Der Schaden reichte über die Session hinaus: Nacharbeit über mehr als eine Session, oder ein falsches Ergebnis wurde in späteren Sessions weiterverwendet. | **Andon-Cord:** Arbeit sofort stoppen, Ursache analysieren, Gegenmaßnahme definieren – erst dann weitermachen | Poka-yoke **Pflicht** – schwächere Maßnahmen reichen nicht |
-| **HOCH** | Ein falsches Ergebnis wurde umgesetzt, committet oder einer Entscheidung zugrunde gelegt, ohne dass die vorgesehene Prüfung es gefangen hat – gleich, wer es danach fand. | In derselben Session: Eintrag in `lessons_learned.md` + `countermeasures.md` | Poka-yoke anstreben wenn verhältnismäßig; sonst expliziter Schritt in Guideline oder Skill |
-| **MITTEL** | Ein falsches Ergebnis wurde gefangen, bevor es umgesetzt, committet oder einer Entscheidung zugrunde gelegt wurde – durch die vorgesehene Prüfung, die eigene Kontrolle oder die Durchsicht des Users bei einer Vorlage. Ebenso: eine Abweichung vom vorgesehenen Ablauf ohne falsches Ergebnis, oder ein Umweg, der deutlich mehr als Minuten kostete. | Eintrag in `lessons_learned.md` | Poka-yoke anstreben wenn einfach umsetzbar; sonst Eintrag in `principles.md` wenn wiederholt |
-| **GERING** | Kein falsches Ergebnis, keine Ablaufabweichung; ein Umweg von Minuten. | Eintrag in `lessons_learned.md` | Keine Maßnahme nötig |
-
-Bei Beobachtungen (OBS), die vorausschauend eine Reibung beschreiben, gilt dieselbe Skala für den
-Schaden, den ein Vorfall erwartbar anrichtet.
+| Impact | Schaden eines Vorfalls |
+|---------|-----------|
+| **KRITISCH** | reicht über die Session hinaus: Nacharbeit über mehr als eine Session, oder ein falsches Ergebnis wird in späteren Sessions weiterverwendet. |
+| **HOCH** | Ein falsches Ergebnis wird umgesetzt, committet oder einer Entscheidung zugrunde gelegt, ohne dass die vorgesehene Prüfung es fängt – gleich, wer es danach findet. |
+| **MITTEL** | Ein falsches Ergebnis wird gefangen, bevor es umgesetzt, committet oder einer Entscheidung zugrunde gelegt wird – durch die vorgesehene Prüfung, die eigene Kontrolle oder die Durchsicht des Users bei einer Vorlage. Ebenso: eine Abweichung vom vorgesehenen Ablauf ohne falsches Ergebnis, oder ein Umweg, der deutlich mehr als Minuten kostet. |
+| **GERING** | Kein falsches Ergebnis, keine Ablaufabweichung; ein Umweg von Minuten. |
 
 <a id="KPR-impact-warum"></a>
 ### Warum die Rubrik so knapp ist (S155)
+
+Herleitung aus der Zeit, als die Skala auch Defekte einstufte; die Drift war Anlass für den
+[Schnitt nach Art des Schadens](#KPR-schnitt). Die Lehre zur Rubrik-Arbeit gilt für jede Skala hier.
 
 **Drift.** Die Vorgängerin bemaß die Fehlerklasse „falls unbemerkt" und kannte nur eine Gegenfrage
 nach oben. Retros stuften daraufhin 37 von 113 niedrig erfassten Einträgen hoch und einen herab; der
@@ -318,7 +590,9 @@ Stufe und Begründung – nie nach Unklarheiten oder Verbesserungen, sonst liefe
 <a id="KPR-bereichs-kategorien"></a>
 ## Bereichs-Kategorien
 
-Entscheidungskriterium: **Wo liegt der Fix?**
+Entscheidungskriterium: **Wo liegt der Fix?** Pflicht-Tag einer Beobachtung; bei einem Defekt nur bis
+zur Umstellung des Codes ([Übergang](#KPR-uebergang)) – seine Ursache bestimmt das
+[Ursachen-Feld](#KPR-ursache), das nach der Analyse vergeben wird, nicht davor.
 
 | Kategorie | Beschreibung | Beispiele |
 |-----------|-------------|---------|
@@ -373,23 +647,17 @@ die Scripte **laut** (`TabelleFehlt`) – eine stumme Leerliste wäre der gefäh
 
 | Ziel | Kriterium |
 |------|-----------|
-| `lessons_learned.md` | Jeder **konkrete schlechte Ausgang** (Symptom), immer |
-| `observations.md` | Jede **vorausschauende** Beobachtung/Reibung, wie das System besser wäre (Optimierung). Beides wahr → beide Dateien, per `Bezug:` verlinkt |
+| `lessons_learned.md` | Jeder **Defekt** – ein falsches Ergebnis ([Schnitt](#KPR-schnitt)), immer |
+| `observations.md` | Jeder **Umweg und jede Reibung**, eingetreten oder absehbar, und eine Abweichung ohne Schaden, die das System zuließ. Defekt mit Umweg daneben → beide Dateien, per `Bezug:` verlinkt |
 | `principles.md` | Verhaltensregel die in jeder Session gilt; zu querschnittlich für eine Guideline/Skill |
-| `countermeasures.md` | Jedes KRITISCH- oder HOCH-Finding sofort; MITTEL/GERING wenn Retro ein Muster aufdeckt |
-| Guideline / Skill | Das Problem liegt an einem fehlenden oder falschen Schritt in einem konkreten Arbeitsablauf. Die Änderung ist direkt als Regel/Schritt in einem bestehenden Dokument formulierbar. (Meist wird zusätzlich ein `countermeasures.md`-Eintrag angelegt, der auf diese Änderung verweist.) |
+| `countermeasures.md` | Eine Maßnahme mit Wirkung über den Einzelfall hinaus – beim Auftreten eines Defekts nach der [Reaktions-Tabelle](#KPR-reaktion) oder aus dem Quer-Blick der Retro; dazu jeder Rückfall, sofort an der betroffenen Maßnahme |
+| Guideline / Skill | Das Problem liegt an einem fehlenden oder falschen Schritt in einem konkreten Arbeitsablauf. Ob es dafür eine Anweisung braucht und wie weit sie reicht: [Wahl der Maßnahme](#KPR-massnahme). (Meist wird zusätzlich ein `countermeasures.md`-Eintrag angelegt, der auf diese Änderung verweist.) |
 
-**OBS-Antworten durch dasselbe CM-Eingangs-Gate:** Wird in der Retro eine OBS-Antwort beschlossen, läuft sie durch dasselbe CM-Eingangs-Gate wie ein LL-Finding:
+**OBS-Antworten durch dieselbe Gewichtsfrage:** Wird für ein OBS eine Antwort beschlossen, gilt dieselbe [Gewichtsfrage](#KPR-massnahme-gewicht) wie für einen Defekt:
 - *Stehende, verifizierbare* Änderung (wiederkehrende Klasse, dauerhafte Leitplanke) → **CM** anlegen; das OBS schließt mit `Bezug: → CM-…` und Status `UMGESETZT`.
 - *Einmal-Änderung ohne Tracking* → inline als `Maßnahme:` im OBS festgehalten, Status `UMGESETZT` (keine CM – sie wäre sofort obsolet).
 
 **principles.md ⇄ countermeasures.md:** Ein Prinzip in `principles.md` ist die **Fließtext-Leitplanke** (wird jede Session geladen, keine Tags). Jedes Prinzip hat **zusätzlich** einen Tracking-Eintrag in `countermeasures.md` (Tupel Impact/Kategorie/Kontext + Status) – nur so bleibt es **evaluierbar** (BEWÄHRT/Rückfall) und wird von `retro_report.py` als „abgedeckt" erkannt. Die CM-Maßnahme verweist aufs Prinzip („Regel in principles.md dokumentiert"). BEWÄHRT-CMs bleiben in der Datei (Abschnitt „Bewährte Maßnahmen", Regressionserkennung). Konsequenz: Ein neu angelegtes Prinzip **immer** mit einem CM-Eintrag spiegeln – sonst ist es unsichtbar fürs Script und nicht bewertbar.
-
-**CM-Eingangs-Gate (vor dem Anlegen einer Countermeasure):** Dieselbe Recurrence-Frage wie beim lessons-Eintrag, aber auf Maßnahmen-Ebene und vorgelagert (damit nicht Aufwand in eine Maßnahme fließt, die sofort obsolet wäre):
-
-> „Liegt unter dem Finding eine **wiederkehrende Tätigkeits-Klasse**, die zwangsläufig Teil des normalen Arbeitsablaufs ist – oder war die Auslösung an eine **einmalige Umstellung gebunden, die grundsätzlich nicht wiederkehrt**?"
-
-Keine verallgemeinerbare Klasse darunter → **keine CM** (sie wäre sofort obsolet, siehe Obsolet-Kriterien unten). Klasse vorhanden → CM auf **dieser** Klassen-Ebene formulieren, nicht auf der einmaligen konkreten Auslösung. Filtere nach Häufigkeit *nicht* (fast alles „kann schon wiederkehren") – entscheidend ist die strukturelle Wiederkehrbarkeit der Situation.
 
 **Messwerkzeug bei CM-Definition (gilt für alle Maßnahmen):** Beim Festlegen einer Maßnahme zugleich bestimmen, **woran** ihre Wirksamkeit später beurteilt wird (sonst lässt sich BEWÄHRT/Rückfall nie belegen). Default-Kanal: lessons_learned + Session-Dateien – reicht für **selbst-berichtbare** Probleme. Adressiert die Maßnahme ein Verhalten, das der Agent **nicht** selbst als Problem loggt (z.B. Bash-Permission), muss schon jetzt eine **harte Datenquelle** benannt oder geschaffen werden (z.B. ein Log). Der Check ist leichtgewichtig: Default genügt meistens; nur die Lücke „nicht selbst-berichtet" erzwingt eine explizite Datenquelle.
 
@@ -398,8 +666,8 @@ Keine verallgemeinerbare Klasse darunter → **keine CM** (sie wäre sofort obso
 
 Vier Prinzipien in [„Kommunikation & Argumentation"](principles.md#KPI-kommunikation) sichern
 dieselbe Kette „Frage → Erhebung → Aussage" an je einer Bruchstelle; jede trägt eine eigene
-Maßnahme in `countermeasures.md`. Wer einen Fall einer Maßnahme zuordnet (`--cm-bezug` beim
-Erfassen eines Learnings, CM-Review in der Retro), bestimmt **zuerst die Bruchstelle**: gar nichts
+Maßnahme in `countermeasures.md`. Wer einen Fall einer Maßnahme zuordnet (Rückfall-Vermerk beim
+Erfassen eines Defekts, Wirksamkeitsprüfung in der Retro), bestimmt **zuerst die Bruchstelle**: gar nichts
 erhoben, am untauglichen Aufbau erhoben, nur über einen Teil des Raums erhoben, oder korrekt
 erhoben und in einer anderen Größe berichtet. Die vier überschneiden sich inhaltlich stark – ohne
 diesen Schritt landet ein Fall beliebig bei einer von ihnen, und die Rückfallzählung der Maßnahmen
@@ -422,6 +690,11 @@ Script `jenga_score.py` berechnet ihn aus der aktuellen `lessons_learned.md`.
 | HOCH-Finding | -10 |
 | MITTEL-Finding | -3 |
 | GERING-Finding | -1 |
+
+Bis zur Umstellung des Codes trägt jeder Defekt den Tag `MITTEL` ([Übergang](#KPR-uebergang)).
+Ob der Takt passt, prüft jede Retro ([Takt der Retro](../../.claude/skills/kaizen/SKILL.md#KZN-takt)).
+Der Jenga-Score wird mit der Überführungsstufe „Auslöser" durch eine Zählung der
+Defekte mit Obergrenze ersetzt.
 
 **Bei Jenga-Score ≤ 0:** Nächste Session beginnt mit einer Retro (Skill `kaizen`).
 
@@ -461,11 +734,11 @@ Der Jenga-Score startet automatisch neu – `jenga_score.py` liest immer nur die
 <a id="KPR-offene-massnahmen"></a>
 ## Umsetzung offener Maßnahmen
 
-**Sichtbarkeit:** Die **Countermeasure entsteht immer in der Retro** – sie ist der Tracking-Anker (Impact-Tupel + Status), ohne den `retro_report.py` weder Rückfall noch BEWÄHRT zählen kann. Die Frage ist nur, wo ihre **Umsetzung** wieder vorgelegt wird.
+**Sichtbarkeit:** Eine Countermeasure entsteht beim Auftreten eines Defekts ([Reaktion](#KPR-reaktion)) oder aus dem Quer-Blick der Retro – sie ist der Tracking-Anker (Status, Wirksamkeitskriterium, Rückfall-Vermerke). Offen ist sie, wenn ihre Umsetzung nicht in derselben Session fertig wird; die Frage ist dann, wo die **Umsetzung** wieder vorgelegt wird.
 
-**Default: die Maßnahme in derselben Retro definieren.** Das Abwägen der Kandidaten für ein LL-Muster gehört laut Evaluierungs-Gate ([„Gefahr & Kandidaten-Bewertung"](#KPR-gefahr)) ausdrücklich in die **CM-Wahl**, also hierher – nicht in den Drain. Ist sie definiert (konkreter nächster Schritt + überprüfbares Done-Kriterium), bekommt sie einen Punkt unter „Nächste Prioritäten" in `docs/AGENT_MEMORY.md`, als **Kurzzusammenfassung mit Verweis** auf `countermeasures.md` – keine Kopie, das Dokument wird bei jedem Session-Start vollständig injiziert.
+**Default: die Maßnahme dort definieren, wo sie entsteht.** Das Abwägen der Kandidaten gehört in die [Wahl der Maßnahme](#KPR-massnahme) – nicht in den Drain. Ist sie definiert (konkreter nächster Schritt + überprüfbares Done-Kriterium), bekommt sie einen Punkt unter „Nächste Prioritäten" in `docs/AGENT_MEMORY.md`, als **Kurzzusammenfassung mit Verweis** auf `countermeasures.md` – keine Kopie, das Dokument wird bei jedem Session-Start vollständig injiziert.
 
-**Ausnahme, begründungspflichtig:** Steht nicht die Umsetzung aus, sondern die **Antwort selbst** – es gibt mehrere ernsthafte Kandidaten, deren Abwägung eigene Recherche braucht –, bleibt die CM auf OFFEN und die Ausgestaltung geht als Eintrag in `docs/kaizen/observations.md` (mit `Bezug:` auf die CM) in den Drain. Der Grund ist im CM-Eintrag zu notieren; „ist noch nicht definiert" allein zählt nicht, sonst wird die Ausnahme zum bequemen Standardweg. Ebenso wenig zählen mehrere Kandidaten, die sich ohne Recherche abwägen lassen: Der User sitzt in der Retro – sie werden ihm mit Empfehlung vorgelegt und jetzt entschieden. **Preis dieser Route bewusst mitdenken:** Der Drain ist ratenbegrenzt und nach Impact × Häufigkeit priorisiert – ein Eintrag kann dort viele Sessions liegen. Für KRITISCH/HOCH-Findings, die laut „Wann gehört etwas wohin?" *sofort* eine Maßnahme verlangen, ist das in aller Regel zu langsam.
+**Ausnahme, begründungspflichtig:** Steht nicht die Umsetzung aus, sondern die **Antwort selbst** – es gibt mehrere ernsthafte Kandidaten, deren Abwägung eigene Recherche braucht –, bleibt die CM auf OFFEN und die Ausgestaltung geht als Eintrag in `docs/kaizen/observations.md` (mit `Bezug:` auf die CM) in den Drain. Der Grund ist im CM-Eintrag zu notieren; „ist noch nicht definiert" allein zählt nicht, sonst wird die Ausnahme zum bequemen Standardweg. Ebenso wenig zählen mehrere Kandidaten, die sich ohne Recherche abwägen lassen: Sie werden dem User mit Empfehlung vorgelegt und jetzt entschieden. **Preis dieser Route bewusst mitdenken:** Der Drain ist ratenbegrenzt und nach Impact × Häufigkeit priorisiert – ein Eintrag kann dort viele Sessions liegen. Für einen Defekt, dessen Maßnahme laut [Reaktions-Tabelle](#KPR-reaktion) bis Session-Ende oder vor dem Weiterarbeiten stehen muss, ist das in aller Regel zu langsam.
 
 **Nicht** nach `AGENT_MEMORY.md` gehört eine unfertige Maßnahme: Die Datei hat außer der Injektion **keinen** Wiedervorlage-Mechanismus, ein Punkt ohne nächsten Schritt belastet dort nur die Prioritätenliste – das verwechselt Sichtbarkeit mit Wiedervorlage. (Diese Unterscheidung fehlte bis S116; die Regel stammt aus der Zeit vor dem kontinuierlichen Drain und kannte nur einen Ablageort.)
 
@@ -506,12 +779,14 @@ das Feld, damit eine Lücke nicht erst bei der nächsten Sichtung auffällt.
 <a id="KPR-rueckfall"></a>
 ### Rückfall: verschärfen oder begründet beibehalten
 
-Ein Rückfall ist ein Beleg, dass die Maßnahme in ihrer jetzigen Form nicht trägt. Die Reaktion
-darauf ist eine von zwei, und die Retro nennt sie ausdrücklich:
+Ein Rückfall ist ein Beleg, dass die Maßnahme in ihrer jetzigen Form nicht trägt. Vermerkt wird er
+beim Auftreten ([Reaktion auf einen Defekt](#KPR-reaktion)); die Reaktion darauf ist eine von zwei,
+und die Retro nennt sie ausdrücklich, sofern sie nicht schon beim Auftreten fiel:
 
 - **Verschärfen** – die Maßnahme ändert sich (neuer Skill-Schritt, Mechanismus, Pflichtfeld), mit
-  Bezug auf den Rückfall. Ab dem zweiten Rückfall in Folge auf dieselbe Form ist ein Mechanismus
-  zu prüfen, nicht eine weitere Regel.
+  Bezug auf den Rückfall, nach der [Wahl der Maßnahme](#KPR-massnahme). Fällt sie nach einem
+  Formwechsel wieder zurück, liegt der nächste Schritt eine Stufe höher: Anweisung → belegte Prüfung
+  mit Gegenprüfung → Mechanismus.
 - **Begründet beibehalten** – die Retro hält fest, *warum* die Form trotz Rückfall bleibt (etwa:
   Dauerrisiko eines Urteils, das sich nicht mechanisieren lässt, und der Rückfall wurde von einem
   nachgelagerten Gate gefangen).
@@ -529,3 +804,15 @@ Ein Eintrag ist obsolet wenn:
 - Es sich um eine einmalige Situation handelte, die grundsätzlich nicht wiederkehren kann
 
 **Wohin mit VERWORFEN/OBSOLET-CMs:** Wie BEWÄHRT-Einträge **in `countermeasures.md` belassen** (Abschnitt „Verworfene / Obsolete Maßnahmen"), **nicht** in ein Archiv – damit die Verwerf-/Obsolet-Begründung beim Regressions-Scan auffindbar bleibt und der Eintrag bei Wiederauftreten zurück nach „Aktive Maßnahmen" kann. (Ein CM-Archiv existiert bewusst nicht; nur OBS und lessons_learned werden archiviert.)
+
+---
+
+<a id="KPR-quellen"></a>
+## Quellen der Defekt-Regeln
+
+Grundlage für Schnitt, Reichweite, Ursache, Reaktion und Andon:
+
+- LEI-Lexikon: [Jidoka](https://www.lean.org/lexicon-terms/jidoka/), [Andon](https://www.lean.org/lexicon-terms/andon/), [Yokoten](https://lean.org/lexicon/yokoten), [Kaizen](https://www.lean.org/lexicon-terms/kaizen/)
+- LEI: [Team Leaders – The Engine of Toyota's Performance](https://www.lean.org/the-lean-post/articles/team-leaders-the-engine-of-toyotas-performance/), [4S Help Chain (NUMMI)](https://www.lean.org/the-lean-post/articles/understanding-the-4s-help-chain-part-1-lessons-from-nummi-on-how-to-manage-work-disruptions/)
+- DORA: [Report 2021](https://dora.dev/research/2021/dora-report/2021-dora-accelerate-state-of-devops-report.pdf), [Value Stream Management](https://dora.dev/guides/value-stream-management/)
+- SRE: [Book – Postmortem Culture](https://sre.google/sre-book/postmortem-culture/), [Workbook – Postmortem Culture](https://sre.google/workbook/postmortem-culture/), [Workbook – Postmortem Analysis](https://sre.google/workbook/postmortem-analysis/), [Workbook – Error Budget Policy](https://sre.google/workbook/error-budget-policy/)

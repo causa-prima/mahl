@@ -343,7 +343,8 @@ dazu Stryker-Score sowie den **TEST-FREIGABE-AUDIT**.
 3. **Stryker-Score & Survivor-Fix:** Score aus Script-Output lesen. Score < 100 % oder vom Subagenten
    gemeldete Survivors → je Survivor nach [Welcher Survivor bekommt welche Reaktion?](../../../docs/process/tdd-process.md#TDD-survivor-entscheidung)
    (dort auch, welche Fälle der User entscheidet). Bleibt der Score nach einer Korrekturrunde unter
-   100 % → STOP, User fragen; zusätzlich als `lessons_learned` dokumentieren.
+   100 % → STOP, User fragen; zusätzlich erfassen – als Defekt in `lessons_learned`, wenn ein Test
+   lückenhaft oder falsch war, sonst als OBS ([Schnitt](../../../docs/kaizen/process.md#KPR-schnitt)).
    **Timeouts zählen bei Stryker als erkannt** – ein Score von 100 % mit Timeouts ist deshalb noch
    kein Beleg. `qa-check` weist jeden Timeout in einer geänderten Datei gesondert aus und gibt dann
    kein gültiges Verdikt (Exit 1). Die Einordnung des Subagenten je Timeout prüfen: Kann der Mutant

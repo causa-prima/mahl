@@ -1,53 +1,45 @@
 # Lessons Learned
 
 <!--
-Format: Einträge pro Session gruppiert. Ein Bullet pro Erkenntnis.
-Pflicht: Jede Session endet mit mindestens einem Eintrag – "Keine Learnings" nur mit expliziter Begründung.
+Inhalt: nur Defekte – falsche Ergebnisse (falsche Aussage, fehlerhafter Code oder Test,
+widersprüchlicher Text). Umwege, Reibung und Abweichungen ohne Schaden → docs/kaizen/observations.md.
+Definitionen (Schnitt, Reichweite, Ursache, Reaktion, Wahl der Maßnahme): docs/kaizen/process.md.
 Technische Schuld gehört in docs/tech-debt.md, nicht hierher.
+Einträge pro Session gruppiert, ein Bullet je Ursache (mehrere falsche Ergebnisse aus einer
+Ursache = ein Eintrag; Stufe nach der Folge mit der größten Reichweite, seit nach der frühesten).
+Keine Defekte in einer Session → nur die Session-Überschrift mit der Zeile „Keine Defekte."
+(jenga_score.py zählt Sessions an den Überschriften).
 
-Eintrag-Format:
+Eintrag-Format (Übergang, bis der Prozess-Code eigene Felder kennt – process.md, „Übergang"):
   ## Session NNN – YYYY-MM-DD
 
   - **[IMPACT] [KATEGORIE] [KONTEXT] LL-S<NNN>-<n> – Kurztitel**
-    Quelle: User | Subagent | Orchestrator   (Herkunft des Eintrags)
-    Was: Ein Satz – was ist passiert?
-    Warum: Ein Satz – Ursache.
-    Regel: Die destillierte Erkenntnis (imperative Form).
-    CM-Bezug: <CM-ID> | neu     (Pflicht bei KRITISCH/HOCH, sonst optional)
+    Quelle: User | Subagent | Orchestrator   (Melder des Eintrags)
+    Was: <falsches Ergebnis und Folgen>. Einstufung: DEFEKT, <GEFANGEN | DURCHGERUTSCHT seit S<NNN> (<committet | in Betrieb | an den User>)>, Gefunden durch: <USER | REVIEW | AUTOMATIK | SELBST | ANDERER AGENT>[, durchgelassen von: <…>]
+    Warum: Ursache: <WERKZEUG | LÜCKE | REGEL FALSCH | NICHT IM KONTEXT | IM KONTEXT, NICHT ANGEWENDET | SONSTIGES> (geprüft: <Beleg am Log>). <ein Satz>
+    Regel: Behandelt: <Fix-Commit / Maßnahme | Rückfall an CM-… | keine Pflicht (gefangen, erstmals) | begründet keine: <Grund>>
+    CM-Bezug: <CM-ID>     (optional)
 
-  Beispiel:
-  - **[HOCH] [PROZESS] [TDD] LL-S084-1 – Content-Hash ohne stabile Sortierung nicht killbar**
-    Was: ETag-Mutant überlebte, weil die Collection-Reihenfolge nicht deterministisch war.
-    Warum: OrderBy(name) fehlte → Insertion-Order ≠ alphabetisch.
-    Regel: Content-Hash über Collections immer auf eine stabile Sortierung stützen.
-    CM-Bezug: neu
+  IMPACT ist bei jedem Defekt MITTEL, gleich welche Stufe (Begründung: process.md, „Übergang").
 
-  Zum Feld CM-Bezug: Die ID der Maßnahme, an die das Finding anschließt, oder `neu`, wenn
-  dafür erst eine entstehen muss (die ID muss in countermeasures.md existieren). Pflicht bei
-  KRITISCH und HOCH; bei MITTEL/GERING optional – besteht ein Bezug, gehört er hinein, sonst
-  entfällt die Zeile. `lessons.py add --cm-bezug` erzwingt und prüft es.
-  (Zeilenanfang bewusst nicht „CM-Bezug:" – sonst zählt der Auswertungs-grep des kaizen-Skills
-  diese Erklärung als Eintrag mit.)
+  Zum Feld CM-Bezug: die Maßnahme, an der der Rückfall vermerkt oder die neue Maßnahme angelegt
+  ist (die ID muss in countermeasures.md existieren); gibt es keine, entfällt die Zeile.
+  `lessons.py add --cm-bezug` prüft es.
+  (Zeilenanfang bewusst nicht „CM-Bezug:" – sonst zählte ein grep nach dem Feld diese Erklärung mit.)
 
   ID (neue Einträge): LL-S<NNN>-<n>, HINTER den Tags – vor [ würde es die Script-Regexes brechen.
-  Vorausschauende Beobachtungen → docs/kaizen/observations.md.
 
-Impact:     KRITISCH | HOCH | MITTEL | GERING
+Impact:     MITTEL (bis zur Umstellung des Codes)
 Kategorien: PROZESS | AGENT | QUALITÄT | TOOLING
 Kontext:    TDD | C#-Code | TS-Code | Bash/Permission | Mutation-Testing |
             Hook/Script | Review | Agent-Prompt | Skill-Nutzung | Gherkin |
             Doku | Kommunikation | Testing | Sonstiges
 
-Alle Tags sind Pflicht. Definitionen und Reaktionsregeln: docs/kaizen/process.md
-
-Vor dem Eintrag prüfen (überall Ja): (1) Gab es ein falsches Agenten-Verhalten das wieder auftreten kann – auch mit Config-Fix? (2) Kann die Situation grundsätzlich wiederkehren bzw. liegt eine wiederkehrende Tätigkeits-Klasse darunter? (3) Ist die Regel ein Agenten-Verhalten/-Urteil – keine statische, nachschlagbare Tatsache? Nein → kein Eintrag (Infra-/Tool-Fakt → docs/process/dev-workflow.md / Code-Kommentar; einmalige Situation → gar nicht). Bei (2) auf Klassen-Ebene formulieren. Details: docs/kaizen/process.md
-
-Nach der Sitzung prüfen: Gehört ein Eintrag in principles.md oder countermeasures.md?
-KRITISCH-Findings werden sofort behandelt (Andon-Cord) – hier trotzdem dokumentieren.
+Alle Tags sind Pflicht. Schreiben per `python3 -m prozesscode.lessons add` (Skill closing-session).
 -->
 
-> **Dieser Header ist die kanonische Format-Quelle** (Eintrag-Format, IDs, Erfassungs-Test).
-> **Definitionen** (Impact/Kategorie/Kontext) + Reaktionsregeln: `docs/kaizen/process.md`
+> **Dieser Header ist die kanonische Format-Quelle** (Eintrag-Format, IDs).
+> **Definitionen** und Reaktionsregeln: `docs/kaizen/process.md`
 > **Archiv:** `docs/kaizen/archive/`
 
 ---

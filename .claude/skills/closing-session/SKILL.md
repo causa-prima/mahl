@@ -11,12 +11,18 @@ user-invocable: true
 
 1. <a id="CLS-reflektieren"></a>Session intern reflektieren – **kein Output an User, kein Warten**:
    - Was war schwierig / hat nicht funktioniert – und warum?
-   - Gab es KRITISCH-Findings? (Wurden bereits per Andon-Cord behandelt – hier nur festhalten)
-   - Welche Erkenntnisse gehören in `principles.md` oder `countermeasures.md`?
-   - **Verbesserungs-/Design-Beobachtung fürs Backlog (`docs/kaizen/observations.md`)?** – Agenten tragen
-     proaktiv bei: eine vorausschauende Notiz, wie das System besser wäre (kein konkreter schlechter Ausgang nötig).
+   - **Welche falschen Ergebnisse entstanden** – falsche Aussage, fehlerhafter Code oder Test,
+     widersprüchlicher Text, auch in der eigenen Kette gefangene? Das sind die Defekte; jeder wird
+     erfasst ([Schnitt](../../../docs/kaizen/process.md#KPR-schnitt)). Steht für einen davon die
+     Maßnahme noch aus, die laut [Reaktions-Tabelle](../../../docs/kaizen/process.md#KPR-reaktion)
+     bis Session-Ende stehen muss, wird sie jetzt umgesetzt oder als offene Maßnahme mit Termin
+     angelegt (User informieren) – nicht auf die Retro verschoben.
+   - Trat eine Situation ein, die eine bestehende Maßnahme verhindern soll – auch ohne Schaden? Dann
+     ist das ein Rückfall und wird an der Maßnahme vermerkt.
+   - **Umwege und Reibung fürs Backlog (`docs/kaizen/observations.md`)?** – Agenten tragen
+     proaktiv bei: eingetretene oder absehbare Verschwendung, wie das System besser wäre.
    Diese Punkte werden beim [Umsetzen der Doku-Änderungen](#CLS-doku-umsetzen) (Beobachtungen → `observations.md`, per `obs.py add`)
-   und beim [Schreiben der Learnings](#CLS-lessons) (→ `lessons_learned.md`) dokumentiert.
+   und beim [Erfassen der Defekte](#CLS-lessons) (→ `lessons_learned.md`) dokumentiert.
 
 2. <a id="CLS-doku-bedarf"></a>Dokumentations-Änderungsbedarf prüfen + Beobachtungs-Prompt – **einziger Schritt mit User-Interaktion**:
    Prüfen: Muss irgendein Dokument angepasst werden? (AGENT_MEMORY, GLOSSARY, CODING_GUIDELINEs, etc.)
@@ -24,13 +30,13 @@ user-invocable: true
      welche Skills sie referenzieren sollen, und ob bestehende Feature-Files einen Retrofit-Workshop brauchen.
 
    **Leichter Beobachtungs-Prompt (immer stellen, kombiniert mit obigem):** Den User aktiv fragen:
-   > „Ist dir diese Session etwas aufgefallen – ein **konkreter schlechter Ausgang** (→ `lessons_learned.md`)
-   > oder eine **vorausschauende Idee/Reibung** (→ `observations.md`)? Beides möglich."
+   > „Ist dir diese Session etwas aufgefallen – ein **falsches Ergebnis** (→ `lessons_learned.md`)
+   > oder ein **Umweg, eine Reibung, eine Idee** (→ `observations.md`)? Beides möglich."
 
-   Erfasstes in die jeweils richtige Datei schreiben – Erfassungs-Tests (`docs/kaizen/process.md`,
-   Abschnitt „Zwei Brillen"): konkreter schlechter Ausgang → [`lessons_learned.md`](#CLS-lessons); vorausschauende
-   Beobachtung → `observations.md` (Format §`observations.md`, Status NEU, `Quelle: User`). Beides wahr → beide,
-   per `Bezug:` verlinkt. Noise-Filter gilt für ALLE Einträge.
+   Erfasstes nach der Art des Schadens ablegen ([Schnitt](../../../docs/kaizen/process.md#KPR-schnitt)):
+   falsches Ergebnis → [`lessons_learned.md`](#CLS-lessons); Umweg, Reibung, Abweichung ohne Schaden,
+   die das System zuließ → `observations.md` (Format §`observations.md`, Status NEU, `Quelle: User`).
+   Defekt mit Umweg daneben → beide, per `Bezug:` verlinkt.
    - **Beim Erfassen Ziel/Problem korrekt benennen** (nicht eine vermutete Lösung): die zum Verständnis nötigen Details sind *jetzt* präsent, beim späteren Drain oft nicht mehr ableitbar. Bei echter Unklarheit kurz rückfragen statt zu raten – eine falsch erfasste Beobachtung verleitet den Drain zu plausiblen, aber falschen Kandidaten.
    - **Lief unmittelbar zuvor die [Offene-Punkte-Triage aus `implementing-scenario`](../implementing-scenario/SKILL.md#IMP-abschluss)** (Szenario → direkter Abschluss): Die offenen Punkte wurden dort schon mit dem User surfacet + triagiert. Dann die als „vermerken" entschiedenen LL/OBS **hier** schreiben (gebündelt) und den obigen Prompt nur **ergänzend** stellen (was die Triage nicht abdeckte) – nicht dieselbe Frage voll wiederholen.
 
@@ -41,10 +47,10 @@ user-invocable: true
      in einen behebbaren und einen aufzuschiebenden Teil, den behebbaren jetzt erledigen und nur den
      Rest erfassen. **Spricht nur der Umfang gegen das Beheben, das so sagen** – ob er einen
      Aufschub trägt, bewertet der User; sein „später" wird `User – Umfang: …`.
-   - Falls nichts anzupassen / keine Beobachtung: direkt mit dem [Schreiben der Learnings](#CLS-lessons) weitermachen.
+   - Falls nichts anzupassen / keine Beobachtung: direkt mit dem [Erfassen der Defekte](#CLS-lessons) weitermachen.
 
 3. <a id="CLS-doku-umsetzen"></a>Dokumentations-Änderungen umsetzen (falls User zugestimmt hat):
-   - Dokumente anpassen, dann weiter mit dem [Schreiben der Learnings](#CLS-lessons).
+   - Dokumente anpassen, dann weiter mit dem [Erfassen der Defekte](#CLS-lessons).
    - **Neue Beobachtungen** (aus dem Beobachtungs-Prompt) → **per Script erfassen**, nicht per Edit:
      ```
      python3 -m prozesscode.obs list-offen        # erst die offenen Titel ansehen – für --zusammen-erledigen
@@ -65,49 +71,48 @@ user-invocable: true
      der Drain überhaupt eine Session beansprucht. `GERING` zählt 0 (höchstens ein Umweg von Minuten je Vorfall, keine Qualitätsfolge)
      und wird nie einzeln behandelt: Hochstufen aus Höflichkeit kauft dem Projekt eine Session ab,
      Abstufen aus Bequemlichkeit versenkt den Eintrag.
-     KEINE Lösung jetzt umsetzen, wenn sie aufgeschoben/nicht-trivial ist – die Retro evaluiert
+     KEINE Lösung jetzt umsetzen, wenn sie aufgeschoben/nicht-trivial ist – der Drain evaluiert
      (Evaluierungs-Gate).
 
-4. <a id="CLS-lessons"></a>`docs/kaizen/lessons_learned.md` – Einträge schreiben:
+4. <a id="CLS-lessons"></a>`docs/kaizen/lessons_learned.md` – Defekte erfassen. Nur falsche
+   Ergebnisse; Umwege und Reibung gehen nach `observations.md`. Keine Defekte → die Überschrift
+   `## Session NNN – YYYY-MM-DD` trotzdem anlegen, darunter `Keine Defekte.` – der Jenga-Score zählt
+   Sessions an diesen Überschriften ([Übergang](../../../docs/kaizen/process.md#KPR-uebergang)). Je Defekt – genauer: je **Ursache**, mehrere falsche Ergebnisse aus
+   einer Ursache sind ein Eintrag ([Ein LL = eine Ursache](../../../docs/kaizen/process.md#KPR-zaehleinheit)):
 
-   **Per Script schreiben**, nicht per Edit – das vergibt die ID, findet den Session-Abschnitt (oder legt ihn an) und erzeugt die parse-kritische Bullet-Form, die `jenga_score.py` und `retro_report.py` lesen:
+   - **Stufe und `seit`** nach der [Reichweite](../../../docs/kaizen/process.md#KPR-reichweite): Hat
+     das falsche Ergebnis die Grenze überschritten (committet, in Betrieb gewirkt, dem User
+     übergeben)? Wenn ja, in welcher Session zuerst – bei Code zeigt es `git log`, bei Aussagen der
+     Verlauf. `seit ?` nur mit Begründung.
+   - **Gefunden durch** – der Schritt, der es fand; wo erkennbar `durchgelassen von`.
+   - **Ursache am Log belegen**, nicht aus der Erinnerung
+     ([Ursache](../../../docs/kaizen/process.md#KPR-ursache)): War die zuständige Regel nach dem
+     letzten Compact geladen (Read, `doc get`, Skill, Werkzeughilfe, Subagenten-Auftrag)? Gibt es
+     für den konkreten Fall überhaupt eine Regel?
+   - **Wiederholung suchen, nicht schätzen:** gleiche Fälle in `lessons_learned.md` und den letzten
+     Archivdateien (`grep` nach Werkzeug, Datei, Mechanismus), dazu die Maßnahmen-Titel
+     (`python3 -m prozesscode.cm list`, 1–3 Kandidaten per `cm get` im Volltext prüfen – die Datei
+     ist über 100 KB). Prüfsatz: Hätte eine wirksame Behebung des früheren Falls diesen verhindert?
+   - **Reagieren** nach der [Reaktions-Tabelle](../../../docs/kaizen/process.md#KPR-reaktion): Folgen
+     eingedämmt (bei DURCHGERUTSCHT auch, was seit `S<NNN>` darauf aufbaute)? Rückfall an der
+     Maßnahme vermerkt, deren Klasse der Fall angehört? Maßnahme nach der
+     [Wahl der Maßnahme](../../../docs/kaizen/process.md#KPR-massnahme) umgesetzt – oder begründet
+     keine, oder offene Maßnahme mit Termin? Erst danach schreiben: Der Eintrag nennt, was geschah,
+     nicht was geschehen soll.
+
+   **Per Script schreiben**, nicht per Edit – das vergibt die ID, findet den Session-Abschnitt (oder
+   legt ihn an) und erzeugt die parse-kritische Bullet-Form. Bis der Prozess-Code eigene Felder
+   kennt, stehen die neuen Merkmale im Text
+   ([Übergang](../../../docs/kaizen/process.md#KPR-uebergang); Format und Impact-Tag: Header
+   von `docs/kaizen/lessons_learned.md`):
    ```
-   python3 -m prozesscode.lessons add --impact HOCH --kategorie PROZESS --kontext Doku \
-       --titel "…" --quelle User --was "…" --warum "…" --regel "…" --cm-bezug CM-S116-1
+   python3 -m prozesscode.lessons add --impact MITTEL --kategorie PROZESS --kontext Doku \
+       --titel "…" --quelle Orchestrator \
+       --was "… Einstufung: DEFEKT, DURCHGERUTSCHT seit S158 (an den User), Gefunden durch: USER" \
+       --warum "Ursache: NICHT IM KONTEXT (geprüft: Session-Log, Abschnitt nicht geladen). …" \
+       --regel "Behandelt: Rückfall an CM-S116-1 vermerkt, …" --cm-bezug CM-S116-1
    ```
    Bestehende Einträge nachlesen: `python3 -m prozesscode.lessons get LL-SNNN-N`.
-
-   **Impact nach [KPR-impact-kategorien](../../../docs/kaizen/process.md#KPR-impact-kategorien)
-   bemessen:** was im Fall tatsächlich angerichtet war, nicht der schlimmste Fall der Klasse. HOCH
-   heißt: ein inhaltlich falsches Ergebnis wurde umgesetzt, committet oder einer Entscheidung
-   zugrunde gelegt – ein falscher Vorschlag, den der User vor der Umsetzung kippt, ist MITTEL.
-
-   **`--cm-bezug` ist für KRITISCH und HOCH Pflicht**, bei MITTEL/GERING optional – gibt es dort
-   einen Bezug, gern eintragen; sonst weglassen. Zulässig ist eine in `countermeasures.md`
-   existierende CM-ID oder `neu`, falls keine bestehende Maßnahme passt. Der Anschluss entsteht
-   damit hier, solange der Kontext frisch ist; die Retro überträgt ihn.
-   **Passende Maßnahme finden, ohne die Datei (>100 KB) ganz zu lesen:** erst alle Titel listen –
-   `python3 -m prozesscode.cm list` –, daraus 1–3 Kandidaten wählen und nur deren Volltext holen
-   (`python3 -m prozesscode.cm get CM-SNNN-N`); erst der Volltext (Abgrenzung) entscheidet, ob
-   sie wirklich passt.
-
-   Eintrag-Format + Erfassungs-Test + Beispiel: **Header von `docs/kaizen/lessons_learned.md`**. Impact/Kategorie-Definitionen + Reaktionsregeln: `docs/kaizen/process.md`
-
-   **Andon-Cord:** KRITISCH-Findings wurden bereits behandelt – trotzdem dokumentieren.
-
-   **IDs für neue Einträge:** Jeder neue Eintrag bekommt eine ID `LL-S<NNN>-<n>`,
-   platziert **HINTER den Tags**: `- **[HOCH] [PROZESS] [TDD] LL-S<NNN>-<n> – Kurztitel**` (vor `[` würde
-   sie die Script-Regexes brechen).
-
-   **Nur konkrete schlechte Ausgänge hierher.** Vorausschauende Beobachtungen gehören nach
-   `docs/kaizen/observations.md` (billiger Erfassungs-Test: „vorausschauende Notiz, wie das System besser
-   wäre?" → observations; „konkreter schlechter Ausgang aufgetreten?" → hier; beides → beide, per `Bezug:`).
-
-   **Nach dem Schreiben prüfen:**
-   - Gehört ein Eintrag in `docs/kaizen/principles.md`?
-   - Gehört ein KRITISCH/HOCH-Eintrag in `docs/kaizen/countermeasures.md`?
-
-   "Keine Learnings" nur mit expliziter Begründung akzeptabel.
 
 5. <a id="CLS-projekt-status"></a>Projekt-Status aktualisieren:
    - **`docs/AGENT_MEMORY.md` schlank halten** – wird bei jedem Session-Start voll injiziert (jede Zeile kostet Token). Leitfrage: „Welche Info braucht JEDER Agent beim Start, um den Projektstatus einzuordnen?" Nur: **Phase**, **Aktuelle Story**, **Nächste Prioritäten**.

@@ -3,108 +3,156 @@ name: kaizen
 description: >
   Wird ausgelöst wenn der Jenga-Score ≤ 0 ist (der Trigger "Retro fällig (Jenga-Score ≤ 0)"
   wird am Session-Start automatisch injiziert) oder wenn der User "Retro", "Kaizen",
-  "Rückschau" oder "Retrospektive" anfordert. Analysiert lessons_learned.md, deckt Muster auf,
-  bewertet und aktualisiert Countermeasures, archiviert lessons_learned.md.
+  "Rückschau" oder "Retrospektive" anfordert. Prüft, ob Defekte beim Auftreten behandelt wurden
+  und ob die Maßnahmen wirken, sucht gemeinsame Ursachen über das Fenster, misst die Einstufung,
+  räumt den Regelbestand auf und archiviert lessons_learned.md.
 user-invocable: true
 ---
 
 # Kaizen-Retro
 
-> **Erste Retro nach dem neuen Kaizen-Modell:** Sie läuft **nicht** nach dem Ablauf unten, sondern
-> nach [docs/kaizen/entwurf_retro_ablauf.md](../../../docs/kaizen/entwurf_retro_ablauf.md) – mit der
-> Handliste daneben. Dieser Hinweis fällt weg, sobald der Entwurf in diesen Skill übergegangen ist.
+Die Retro ist der **„Check"**: Sie leistet, was ein Einzelfall nicht leisten kann. Einzelfälle sind
+beim Auftreten erledigt – eingestuft, eingedämmt, mit Maßnahme oder begründet ohne
+([Reaktion auf einen Defekt](../../../docs/kaizen/process.md#KPR-reaktion)). Grundlagen:
+[Schnitt](../../../docs/kaizen/process.md#KPR-schnitt),
+[Reichweite](../../../docs/kaizen/process.md#KPR-reichweite),
+[Ursache](../../../docs/kaizen/process.md#KPR-ursache),
+[Wahl der Maßnahme](../../../docs/kaizen/process.md#KPR-massnahme),
+[BEWÄHRT](../../../docs/kaizen/process.md#KPR-bewaehrt)- und
+[Obsolet-Kriterien](../../../docs/kaizen/process.md#KPR-obsolet).
 
-Definitionen für [Impact](../../../docs/kaizen/process.md#KPR-impact-kategorien), [Kategorien](../../../docs/kaizen/process.md#KPR-bereichs-kategorien), [Kontext-Tags](../../../docs/kaizen/process.md#KPR-kontext-tags), [BEWÄHRT](../../../docs/kaizen/process.md#KPR-bewaehrt)- und [Obsolet-Kriterien](../../../docs/kaizen/process.md#KPR-obsolet)
+**Nicht mehr Teil der Retro:** Musterjagd über Tag-Tripel (die Wiederholung wird beim Erfassen
+gezählt), Einlösen der CM-Bezüge (geschieht beim Erfassen), Grooming der OBS (macht der Drain).
 
-**Ablauf** – in dieser Reihenfolge abarbeiten:
+<a id="KZN-vorbereitung"></a>
+## Vorbereitung: Datenbasis, Fenster, Modellversion
 
-1. [Noise-Review](#KZN-noise-review) – lessons_learned + Archiv bereinigen
-2. [User-/Meta-Beobachtungen abfragen](#KZN-user-beobachtungen)
-3. [Retro-Report](#KZN-retro-report) – `retro_report.py` ausführen
-4. [Guard-Auslösungen sichten](#KZN-guard-stats) – `guard-stats`
-5. [Testabdeckung des Prozess-Codes sichten](#KZN-coverage) – `coverage-run`
-6. [CM-Review](#KZN-countermeasures-review) – countermeasures.md reviewen
-7. [OBS-Retro-Berührung](#KZN-obs-beruehrung)
-8. [Findings präsentieren](#KZN-findings-praesentieren) – Freigabe aller Änderungen einholen (weitere Rückfragen stehen in den einzelnen Schritten)
-9. [Änderungen umsetzen](#KZN-aenderungen-umsetzen)
-10. [Archivieren](#KZN-archivieren) – lessons_learned.md
+- **Datenbasis:** die Defekte in `docs/kaizen/lessons_learned.md`. Bis zur Umstellung des Codes
+  stehen Stufe, `seit`, Gefunden durch, Ursache und Behandlung im Text der Einträge
+  ([Übergang](../../../docs/kaizen/process.md#KPR-uebergang)); ein Eintrag ohne diese Angaben wird
+  zuerst nach der [Rubrik](references/einstufung_rubrik.md) eingestuft, die Ursache am Session-Log.
+- **Quer-Blick-Fenster:** die Datenbasis und die drei vorigen (die jüngsten drei Archivdateien
+  `docs/kaizen/archive/session_*.md`). Für Perioden bis S155 steht die Einstufung von Hand in
+  `docs/kaizen/archive/einstufung_s133_bis_s155.md` – dort nachschlagen, nicht neu erheben.
+- **Modellversion** dieser Session festhalten (`"model"` im eigenen Session-Log); sie gehört zu jeder
+  Einstufung und Bewertung, damit sich Prozess- und Modelleffekte trennen lassen.
+
+**Ablauf** – in dieser Reihenfolge. Die Schritte bis zur Vorlage sammeln und schlagen vor, entschieden wird
+gebündelt in der Vorlage. Was der User entscheiden muss, soll **wenig** sein; ein Vorschlag mit
+eindeutiger Abwägung und geringen Kosten steht dort als „setze ich um, wenn du nicht widersprichst".
+
+1. [Behandlung geprüft](#KZN-behandlung) – fand die Reaktion beim Auftreten statt?
+2. [Wirksamkeit der Maßnahmen](#KZN-wirksamkeit) – Rückfälle, BEWÄHRT, obsolet
+3. [Quer-Blick](#KZN-quer-blick) – gemeinsame Ursachen, Lösungen übertragen
+4. [Blick des Users](#KZN-user)
+5. [Gesundheit des Prozess-Codes](#KZN-guard-stats) – Guard-Auslösungen und [Testabdeckung](#KZN-coverage)
+6. [Stichprobe der Einstufungen](#KZN-stichprobe)
+7. [Regelbestand aufräumen](#KZN-aufraeumen)
+8. [Vorlage und Freigabe](#KZN-findings-praesentieren)
+9. [Umsetzen](#KZN-aenderungen-umsetzen)
+10. [Archivieren](#KZN-archivieren)
 11. [Session-Abschluss anbieten](#KZN-session-abschluss)
 
 ---
 
-<a id="KZN-noise-review"></a>
-## Noise-Review: lessons_learned + Archiv bereinigen
+<a id="KZN-behandlung"></a>
+## Behandlung geprüft
 
-Lies `docs/kaizen/lessons_learned.md` und die **zuletzt archivierte Periode** (die jüngste `*.md`-Datei in `docs/kaizen/archive/`). Wende auf jeden Eintrag den [Filter-Test](../../../docs/kaizen/process.md#KPR-was-gehoert-rein) an:
+Getrennt von der Wirksamkeit (die fragt, ob es wieder passierte; diese hier, ob überhaupt gehandelt
+wurde). Zwei Prüfungen je Defekt der Datenbasis:
 
-**Test (alle Fragen müssen mit Ja beantwortet werden, damit der Eintrag bleibt):**
-1. „Könnte ein Agent diesen Fehler wieder machen – auch wenn die Konfigurationsänderung schon vorhanden ist?"
-2. „Kann die auslösende Situation grundsätzlich wiederkehren – bzw. liegt eine wiederkehrende Tätigkeits-Klasse darunter?"
-3. „Beschreibt die *Regel* ein Agenten-Verhalten/-Urteil, das schiefgehen kann – oder eine **statische Tatsache**, die man einmal nachschlägt?" (statische Tatsache → Noise, gehört in Doku/Code-Kommentar). Begründung dieser Frage: [„Was gehört in lessons_learned?"](../../../docs/kaizen/process.md#KPR-was-gehoert-rein).
+- **Mechanisch:** Jeder Defekt nennt eine Behandlung – Fix-Commit, Maßnahme, Rückfall an CM-…,
+  „keine Pflicht (gefangen, erstmals)" oder „begründet keine: <Grund>" mit einem zulässigen Grund
+  ([Ausgänge](../../../docs/kaizen/process.md#KPR-massnahme)). Fehlt sie, ist das ein Befund.
+- **Inhaltlich** (anfangs jeder Defekt, später eine Stichprobe): Gibt es die genannte Maßnahme im
+  Repo (Datei lesen, Check in seiner Liste, Test vorhanden)? Sind die Folgen eingedämmt – bei
+  DURCHGERUTSCHT auch das, was seit `S<NNN>` darauf aufbaute? Passt die Maßnahme zur Ursache (bei
+  IM KONTEXT, NICHT ANGEWENDET kein weiterer Text zur selben Regel)? Ein **„begründet keine"** wird
+  gegen OBS und LL zum selben Werkzeug oder Mechanismus gehalten – S156 stand „keine Abstürze" gegen
+  eine vorhandene OBS mit zwei Abbrüchen.
 
-Noise-Kandidaten sind Einträge die:
-- Ein Infrastruktur- oder Setup-Problem beschreiben das durch eine Konfigurationsänderung dauerhaft behoben ist
-- Reine Fakten über Tool-Verhalten dokumentieren ohne Konsequenz für künftiges Agenten-Verhalten
-- Eine **einmalige Situation** beschreiben, die grundsätzlich nicht wiederkehren kann und unter der **keine wiederkehrende Tätigkeits-Klasse** liegt (liegt eine Klasse darunter → kein Noise, der Eintrag bleibt)
-
-Präsentiere Kandidaten als Tabelle:
-
-```
-| Datei | Session | Eintrag (Kurztitel) | Begründung |
-|-------|---------|---------------------|------------|
-```
-
-**Warte auf User-Freigabe** bevor gelöscht wird. Nur freigegebene Einträge entfernen.
-
-Falls keine Kandidaten gefunden: kurz melden ("Kein Noise gefunden – Preprocessing-CM wirkt.") und direkt mit [User-/Meta-Beobachtungen abfragen](#KZN-user-beobachtungen) weitermachen.
-
-**Impact-Sanity-Check (gleicher Durchgang, nur aktuelle Periode):** Prüfe zusätzlich jeden Eintrag der **aktuellen** Periode gegen die `process.md`-Impact-Definition – Jenga-Score und Pattern-Cluster ([Retro-Report](#KZN-retro-report)) sind impact-gewichtet, ein Fehl-Rating verzerrt sie. Die Prüfung läuft **in beide Richtungen** – ein zu hohes Rating ist genauso ein Fehl-Rating wie ein zu niedriges. Grund: Die frühere, nur nach oben gerichtete Prüfung ließ den HOCH-Anteil bis S154 auf 75–91 % steigen ([Begründung](../../../docs/kaizen/process.md#KPR-impact-warum)). Präsentiere Fehl-Ratings als Tabelle (Eintrag | Ist | Vorschlag | Grund) und korrigiere **nur nach User-Freigabe**, **vor** [Retro-Report](#KZN-retro-report). Bei mehreren unsicheren Grenzfällen optional auf einen **blinden Multi-Rater-Durchgang** eskalieren: mehrere Opus-Subagenten raten ein tag-entferntes Sample unabhängig neu, der Auftrag fragt nur nach Stufe und Kurzbegründung (keine Frage nach Unklarheiten); hohe Übereinstimmung + systematische Abweichung vom Ist = echtes Fehl-Rating.
+Ergebnis: Liste der Lücken (fehlend, nicht auffindbar, nicht eingedämmt, unpassend zur Ursache,
+Begründung widerlegt).
 
 ---
 
-<a id="KZN-user-beobachtungen"></a>
-## User-/Meta-Beobachtungen abfragen
+<a id="KZN-wirksamkeit"></a>
+## Wirksamkeit der Maßnahmen
 
-Den User aktiv nach **zeitraum-/prozessweiten** Beobachtungen fragen, die **nicht an eine einzelne Session** hängen – also genau die Ebene, die der session-lokale `closing-session`-Prompt nicht erreicht:
+**Rückfälle zuerst mechanisch abgleichen, nicht aus einer Liste:** Jede LL-ID der Datenbasis gegen
+`countermeasures.md` suchen (`grep -c '<LL-ID>' docs/kaizen/countermeasures.md`), ebenso jede in
+einem Eintrag genannte CM. Ein Rückfall, den ein Eintrag behauptet oder nahelegt, der aber an keiner
+Maßnahme steht, wird jetzt vermerkt. Grund: In S156 standen zehn Rückfälle an keiner Maßnahme,
+einer davon trotz behauptetem Vermerk. Den Vermerk braucht diese Prüfung – `retro_report.py` zählt
+Rückfälle nicht aus dem Maßnahmentext. Rückfall ist jedes Eintreten der Situation, die eine Maßnahme
+verhindern soll, gleich ob mit Schaden und ob als LL oder OBS erfasst.
 
-> „Ist dir über die letzten Sessions hinweg etwas am Prozess/System aufgefallen, das besser sein könnte – eine wiederkehrende Reibung, ein Tooling-Wunsch, eine strukturelle Idee?"
+**Je Rückfall eine Reaktion**, sofern beim Auftreten noch keine fiel: verschärfen oder begründet
+beibehalten ([Rückfall](../../../docs/kaizen/process.md#KPR-rueckfall)). Ein Vermerk ohne Reaktion
+genügt nicht.
 
-Jeden Punkt per **Erfassungs-Test** ([„Zwei Brillen"](../../../docs/kaizen/process.md#KPR-zwei-brillen)) einsortieren – **Erfassung jetzt, Bewertung nicht hier**: OBS werden im Drain (`draining-observations`) behandelt, LL ab [Retro-Report](#KZN-retro-report) in der Muster-Analyse.
-- **Vorausschauende Optimierung/Reibung** → **OBS** in `docs/kaizen/observations.md` (`Status: NEU`, `Quelle: User`).
-- **Konkretes Problem aus der abzuschließenden Periode** → LL-Eintrag (mit ID + Erfassungs-Test) in die **aktuelle** `docs/kaizen/lessons_learned.md`, **jetzt** (vor [Retro-Report](#KZN-retro-report)) – dann nimmt `retro_report.py` es in die Muster-Analyse auf und es wird mit der Periode archiviert.
-- **Problem, das während der Retro selbst passiert** → gehört zu dieser Session → beim `closing-session` dieser Session loggen, nicht hier.
+**Bestehende Maßnahmen durchgehen:** Übersicht mit `python3 -m prozesscode.cm list` (`--status AKTIV`
+filtert), jeden bewerteten Eintrag mit `python3 -m prozesscode.cm get <ID>` – die Datei ist größer
+als die Read-Grenze. `python3 -m prozesscode.retro_report` liefert die **eskalierten** Maßnahmen
+(nach zwei Retros noch OFFEN) und die AKTIV-Einträge **ohne Wirksamkeitskriterium**; seine
+Pattern-Kandidaten werden nicht gelesen. Je AKTIV/OFFEN-Eintrag:
 
-Der Noise-Filter (die [Erfassungs-Fragen](../../../docs/kaizen/process.md#KPR-was-gehoert-rein)) gilt für ALLE Einträge. Keine Lösung jetzt umsetzen.
+- **Kriterium vorhanden?** Ohne `**Wirksamkeit prüfen:**` ist jede weitere Frage unbeantwortbar –
+  nachtragen, oder BEWÄHRT bzw. OBSOLET nach
+  [„Ohne Wirksamkeitskriterium kein AKTIV"](../../../docs/kaizen/process.md#KPR-wirksamkeitskriterium).
+- **Ist die relevante Arbeit vorgekommen?** Die Session-Historie steht in den Commit-Nachrichten:
+  `git log --format='%(trailers:key=Session-Ende,valueonly=true)%x09%s'` gibt Session und Betreff,
+  `git log --format='%B' <commit>` (bei Bedarf `--stat`) die ganze Nachricht. Fehlt zu einer Session
+  jeder Commit: als Fehler melden, nicht als „nicht beobachtbar" werten.
+- **Harte Daten statt Selbstbericht:** Adressiert die Maßnahme ein Verhalten, das ein Agent nicht
+  selbst als Problem loggt, ist „keine neuen Einträge dazu" kein Beleg – die primäre Datenquelle
+  auswerten, fehlt sie, den User fragen ([BEWÄHRT](../../../docs/kaizen/process.md#KPR-bewaehrt)).
+- **BEWÄHRT?** Situation nach Einführung mindestens 3× aufgetreten, kein Rückfall.
+- **Regression?** Passt ein neuer Defekt inhaltlich zu einem BEWÄHRT-Eintrag → zurück auf AKTIV.
+- **Obsolet?** Tool oder Prozess existiert nicht mehr, Problem strukturell unmöglich, oder einmalige
+  Situation.
 
-**Dieselbe Routing-Regel gilt für alles, was in den Analyse-Schritten ([Retro-Report](#KZN-retro-report), [CM-Review](#KZN-countermeasures-review), [OBS-Berührung](#KZN-obs-beruehrung)) *festgestellt* wird** (nicht nur für hier Abgefragtes) – einsortieren nach demselben Erfassungs-Test.
+Kein Eintrag – CM, LL oder OBS – wird dem User nur per ID vorgelegt: Kurztitel und ein paar
+erklärende Sätze gehören dazu.
 
 ---
 
-<a id="KZN-retro-report"></a>
-## retro_report.py ausführen
+<a id="KZN-quer-blick"></a>
+## Quer-Blick
 
-```bash
-python3 -m prozesscode.retro_report
-```
+Über das ganze Fenster, gesucht wird, was der Einzelfall nicht zeigt:
 
-Standardpfade: `docs/kaizen/lessons_learned.md`, `docs/kaizen/archive/`, `docs/kaizen/countermeasures.md`. Für abweichende Pfade: `--current`, `--archive`, `--cm` als Named-Arguments übergeben.
+- **Nach Ursache gruppieren**, dann innerhalb jeder Gruppe nach Tätigkeit (Triage-Vorlage, Auftrag an
+  Subagenten, Test-Review, Guard-Änderung, Erklärung an den User …). Eine Klasse ist eine Gruppe mit
+  derselben Tätigkeit und derselben Art Fehlgriff, nicht dieselbe Ursachen-Kategorie allein.
+- **Nach „Gefunden durch" und `seit`:** Welche Prüfungen lassen Defekte lange durch? Wo findet nur der
+  User? Das ist die Leitkennzahl ([Reichweite](../../../docs/kaizen/process.md#KPR-reichweite)) – ihren
+  Wert für die Datenbasis nennen und mit den vorigen Perioden vergleichen.
+- **Yokoten:** Für jede Klasse fragen, ob die Lösung eines Einzelfalls auf gleichartige Stellen
+  übertragen werden sollte – auch auf Stellen ohne bisherigen Defekt.
+- **`Sonstiges`-Kontext-Tags sichten** – fehlende Tags ableiten
+  ([Kontext-Tags](../../../docs/kaizen/process.md#KPR-kontext-tags)).
 
-Falls `docs/kaizen/archive/` leer ist:
-- Wenn `docs/kaizen/countermeasures.md` AKTIV/OFFEN-Einträge enthält: User bestätigen lassen dass das Archiv tatsächlich leer ist (Archiv-Dateien könnten verschoben oder versehentlich gelöscht worden sein). Erst nach Bestätigung mit dem [CM-Review](#KZN-countermeasures-review) weitermachen.
-- Wenn `countermeasures.md` ebenfalls keine AKTIV/OFFEN-Einträge enthält: User bestätigen lassen dass dies tatsächlich die erste Retro ist (auch CMs könnten versehentlich fehlen). Nach Bestätigung: Erster Lauf – kein historischer Vergleich möglich, Script liefert nur aktuelle Statistik. In [Findings präsentieren](#KZN-findings-praesentieren) darauf hinweisen.
+Jede Klasse, die zu einem Vorschlag wird, geht durch die
+[Wahl der Maßnahme](../../../docs/kaizen/process.md#KPR-massnahme) in deren Reihenfolge: Gewicht,
+Form, bei einer Anweisung Reichweite. Bei unsicherer Wirksamkeit und teurem Betrieb ist ein Pilot an
+Fällen mit bekannter Antwort ein eigener Ausgang.
 
-Das Script gibt einen beschrifteten Abschnitt "Pattern-Kandidaten" aus – Tag-Tripel (Impact/Kategorie/Kontext), die ≥2× im **Pattern-Fenster** auftreten und nicht durch eine bestehende Countermeasure (OFFEN/AKTIV/IN UMSETZUNG/BEWÄHRT) abgedeckt sind. Das **Pattern-Fenster** = aktuelle Periode + die letzten 3 Archiv-Perioden. Perioden sind die Spannen zwischen Retros, durch den Jenga-Score begrenzt – also **unterschiedlich lang** (die „Sessions gesamt"-Zahl im Header ist nur der aktuelle Wert, keine feste Fenstergröße).
+---
 
-**Drei Dinge beim Lesen der Kandidaten:**
-- **Grobe Erstfilterung:** Das Tripel ist nur ein grober Proxy für „dasselbe Problem", und der CM-Abgleich ist impact-exakt. Jeden NEU-Kandidaten **manuell gegen `countermeasures.md` UND `principles.md`** gegenprüfen – ein anders getaggtes oder höher eingestuftes CM kann denselben Sachverhalt meinen (Prinzipien sind als CM-Schatten getrackt – [„principles.md ⇄ countermeasures.md"](../../../docs/kaizen/process.md#KPR-wohin)).
-- **Priorisierung:** Der Anker „Neue Sessions ab: NNN" markiert die erste Session der aktuellen Periode. Muster mit mindestens einem Mitglied aus der aktuellen Periode priorisieren – reine Alt-Archiv-Muster lagen bereits früheren Retros vor.
-- **Einzel-Einträge lesen:** Cluster sind Tag-Kombinationen, keine semantischen Gruppen – vor jedem Vorschlag die konkreten Einträge prüfen.
+<a id="KZN-user"></a>
+## Blick des Users
 
-Leite aus den verbleibenden Kandidaten konkrete Maßnahmenvorschläge ab (CM-Eingangs-Gate beachten, s.u.). Diese Vorschläge sind der Input für Abschnitt A in [Findings präsentieren](#KZN-findings-praesentieren).
+Den User nach zeitraum- und prozessweiten Beobachtungen fragen, die an keiner einzelnen Session
+hängen:
 
-**CM-Eingangs-Gate:** Bevor ein Pattern-Kandidat zu einem Maßnahmenvorschlag wird, das CM-Eingangs-Gate aus [„Wann gehört etwas wohin?"](../../../docs/kaizen/process.md#KPR-wohin) anwenden: liegt eine wiederkehrende Tätigkeits-Klasse darunter, oder war es eine einmalige Umstellung? Einmal-Situation ohne verallgemeinerbare Klasse → keine CM. Klasse vorhanden → Vorschlag auf Klassen-Ebene formulieren.
+> „Ist dir über die letzten Sessions hinweg etwas am Prozess/System aufgefallen – ein falsches
+> Ergebnis, das ich nicht erfasst habe, eine wiederkehrende Reibung, ein Werkzeug-Wunsch?"
 
-Ergebnis intern festhalten für [Findings präsentieren](#KZN-findings-praesentieren).
+Erfassen, nicht bewerten: Defekt der Periode → LL in die **aktuelle** `lessons_learned.md`, mit
+Reaktion wie beim Auftreten; Reibung → OBS (`Status: NEU`, `Quelle: User`), entschieden im Drain.
+Was während der Retro selbst schiefgeht, gehört zur laufenden Session und wird bei ihrem Abschluss
+erfasst. Dieselbe Ablage gilt für alles, was die anderen Schritte zutage fördern.
 
 ---
 
@@ -132,11 +180,12 @@ zwischen zwei Retros genug Auslösungen sammelt.
 - **Im Protokoll, aber nicht mehr definiert** → ein umbenannter oder entfernter Guard.
   Aufräumen, damit die Zählung zuordenbar bleibt.
 
+**Gegenproben zählen nicht als Betrieb.** Wer einen Guard absichtlich bricht, erzeugt Auslösungen;
+sie werden abgezogen. Offen für die nächste Retro (danach diese Zeile entfernen): sechs Auslösungen
+der C#-Teilchecks aus der Gegenprobe in S156 (je eine bei constructors, immutability, primitives,
+rop, throw_check, immutability_strict) und vier von `check-belege` aus Offline-Proben in S155.
+
 Der Bash-Hook führt sein eigenes Protokoll (`tool-usage.py`) und ist hier **nicht** enthalten.
-
-Ergebnis intern festhalten für [Findings präsentieren](#KZN-findings-praesentieren).
-
----
 
 <a id="KZN-coverage"></a>
 ## Testabdeckung des Prozess-Codes sichten
@@ -163,157 +212,164 @@ nur Ausgabe und Argument-Parsing, ist es Fassade; fehlt eine Entscheidung, ist e
 Ein Guard mit Lücken gehört zusammen mit [Guard-Auslösungen](#KZN-guard-stats) gelesen: Wenig
 Abdeckung *und* keine Auslösung ist ein deutlich stärkeres Signal als jedes für sich.
 
-Ergebnis intern festhalten für [Findings präsentieren](#KZN-findings-praesentieren).
+---
+
+<a id="KZN-stichprobe"></a>
+## Stichprobe der Einstufungen
+
+Die Drift der alten Impact-Skala kam schleichend und war nur über die Zeit sichtbar
+([Herleitung](../../../docs/kaizen/process.md#KPR-impact-warum)). Deshalb wird bei jeder Retro
+nachgemessen:
+
+- **Art, Stufe, Gefunden durch:** drei blinde **Opus**-Bewerter (nie ein kleineres Modell), Rubrik
+  und Ausgabeform in [`references/einstufung_rubrik.md`](references/einstufung_rubrik.md). Einträge
+  ohne Tags, Einstufung, Behandlung und Maßnahmen-Bezug; vorher die Leak-Prüfung (Wörter, die die
+  Einstufung verraten, entfernen). Der Auftrag fragt nur nach Einstufung und Begründung, nie nach
+  Unklarheiten.
+- **Übereinstimmung** als Krippendorffs Alpha, nominal je Merkmal (Formel in der Rubrik-Datei). Bei
+  kleinem n trägt Alpha nichts (S156: vier Einträge, α ≈ 0,45 aus einer einzigen Uneinigkeit) –
+  dann nur die Einzelfälle lesen. Uneinigkeiten werden einzeln gelesen; eine neue Regel braucht
+  mehrere echt uneinige Einträge, ein Einzelfall bleibt Einzelfall. Wird die Rubrik geschärft, dann
+  an einer Entwicklungsmenge und gemessen an einer getrennten Testmenge.
+- **Ursache:** nicht blind – aus dem Eintragstext ist „im Kontext" nicht beurteilbar. Für eine
+  Stichprobe am Session-Log prüfen, ob die Regel seit dem letzten Compact geladen war
+  ([Ursache](../../../docs/kaizen/process.md#KPR-ursache)), auch bei LÜCKE. Prinzipien gelten als im
+  Kontext.
+- **`seit ?`** zählen; jedes braucht eine Begründung.
+- **Modellversion** der Bewerter und des Erfassers festhalten.
+- **Verteilung** der Stufen und der Leitkennzahl über die Perioden des Fensters nennen – die
+  Nachbewertung misst Übereinstimmung zu einem Zeitpunkt, nicht die Verschiebung über die Zeit.
+
+**Wann es seltener wird:** Bleibt das Alpha über mehrere Retros stabil, genügt eine kleine
+Stichprobe; nach einem Modellwechsel wird wieder voll gemessen. Die Schwelle für „stabil" ist noch
+offen (in der Literatur gilt für Alpha 0,8 als belastbar, 0,667 als vorläufig – ungeprüft).
 
 ---
 
-<a id="KZN-countermeasures-review"></a>
-## countermeasures.md reviewen
+<a id="KZN-aufraeumen"></a>
+## Regelbestand aufräumen
 
-**Zuerst die CM-Bezüge der Periode einlösen** – diese Retro ist der letzte Moment dafür,
-danach sind die Einträge archiviert:
+Gegengewicht zur Maßnahmen-Pflicht: Ohne Aufräumen wächst der Regelbestand mit jedem Defekt.
 
-```bash
-grep "^  CM-Bezug:" docs/kaizen/lessons_learned.md | sort | uniq -c
-```
+1. **Netto-Zuwachs der Periode** – je Bereich zwischen dem Commit der letzten Retro
+   (`git log --oneline --grep='^Retro '`) und HEAD, getrennt nach Ladekosten:
 
-- `CM-Bezug: <CM-ID>` → **Nachtrag** an dieser Maßnahme (Instanz/Rückfall dort vermerken).
-  Ohne ihn zählt `retro_report.py` den Rückfall nicht (CM-S078-2).
-- `CM-Bezug: neu` → Maßnahme **anlegen** (durch das CM-Eingangs-Gate, s. [Retro-Report](#KZN-retro-report)).
+   ```bash
+   git diff --stat <retro-commit>..HEAD -- docs/kaizen/principles.md
+   git diff --stat <retro-commit>..HEAD -- .claude/skills .claude/agents
+   git diff --stat <retro-commit>..HEAD -- docs/guidelines docs/process
+   ```
 
-Erst danach der Review der bestehenden Einträge.
-
-Verschaff dir die Übersicht mit `python3 -m prozesscode.cm list` (ID, Status, Titel; `--status
-AKTIV` filtert) und hol jeden Eintrag, den du bewertest, mit `python3 -m prozesscode.cm get
-<ID>` – die Datei ist größer als die Read-Grenze, ein Read zeigt nur ihren Anfang und keinen
-BEWÄHRT-Eintrag. **Kein Eintrag – CM, LL oder OBS – wird dem User nur per ID
-vorgelegt**: Kurztitel und ein paar erklärende Sätze gehören dazu
-([`principles.md`, Kommunikation](../../../docs/kaizen/principles.md#KPI-kommunikation)).
-Für jeden AKTIV/OFFEN-Eintrag:
-
-**Anwendbarkeit prüfen:** Die Session-Historie steht in den Commit-Nachrichten. Jede abgeschlossene Session endet mit einem Commit, der den Trailer `Session-Ende: <NNN>` trägt; Zwischen-Commits stehen davor, bis zur vorigen Marke. Verschaffe dir mit `git log --format='%(trailers:key=Session-Ende,valueonly=true)%x09%s'` eine Liste aus Session-Nummer und Betreff und identifiziere daran, welche Sessions ab "Neue Sessions ab: NNN" (laut Script-Output) die relevante Arbeit enthielten. Lies dann deren vollständige Nachricht (`git log --format='%B' <commit>`, bei Bedarf `--stat` für die berührten Dateien), um zu beurteilen ob das Problem aufgetreten ist (Nachweis für BEWÄHRT / Rückfall). Falls zu einer Session gar kein Commit existiert: Fehler melden – nicht als "nicht beobachtbar" werten (fehlender Commit = Datenverlust oder Prozessbruch, keine valide Aussage möglich).
-
-Faustregel je Kontext-Tag (für die Vorfilterung anhand der Betreffzeilen):
-- `TDD` / `C#-Code` / `TS-Code`: beobachtbar wenn neuer Produktions- oder Testcode geschrieben wurde
-- `Agent-Prompt` / `Review`: beobachtbar wenn ein Sub-Agent beauftragt wurde
-- `Skill-Nutzung`: beobachtbar wenn ein Skill aufgerufen wurde
-- `Bash/Permission` / `Mutation-Testing` / `Hook/Script`: beobachtbar wenn Befehle/Permission-Hook, Mutation-Testing oder .claude-Hooks/Scripts berührt wurden
-- Sonstige: Zweifel → Commit-Nachricht trotzdem lesen
-
-Falls keine Session die relevante Arbeit enthielt: Maßnahme hat keine neue Evidenz gesammelt – Status unverändert.
-
-**Harte Daten statt Selbstbericht:** Adressiert die Maßnahme ein Verhalten, das ein Agent **nicht** selbst als Problem loggt (z.B. Bash-Permission-Verstöße), ist „keine neuen lessons_learned dazu" ein Trugschluss – werte die primäre Datenquelle aus (z.B. `.claude/tmp/denied-commands.log`). Fehlt sie: User fragen statt raten. Details: [BEWÄHRT-Kriterium](../../../docs/kaizen/process.md#KPR-bewaehrt).
-
-**BEWÄHRT?** Kriterium: Die relevante Situation ist nach Einführung mind. 3× aufgetreten ohne Rückfall.
-
-**Kriterium vorhanden?** Trägt der Eintrag kein `**Wirksamkeit prüfen:**` (`retro_report.py`
-listet solche), ist das zuerst zu beheben: Kriterium nachtragen, oder BEWÄHRT bzw. OBSOLET nach
-[„Ohne Wirksamkeitskriterium kein AKTIV"](../../../docs/kaizen/process.md#KPR-wirksamkeitskriterium).
-Ohne Kriterium ist jede weitere Frage dieses Abschnitts unbeantwortbar.
-
-**Überarbeiten?** Gibt es Rückfälle in der aktuellen `lessons_learned.md`? Falls ja:
-Maßnahme war unzureichend – verschärfen (bei KRITISCH: Poka-yoke Pflicht, bei anderen: Poka-yoke
-anstreben wenn verhältnismäßig) **oder begründet beibehalten**; je Rückfall eine der beiden
-Reaktionen ausdrücklich nennen ([Regel](../../../docs/kaizen/process.md#KPR-rueckfall)). Ein
-Nachtrag, der nur verzeichnet und „Bleibt AKTIV" sagt, genügt nicht.
-Bei einem Rückfall auf eine KRITISCH-Maßnahme: In [Findings präsentieren](#KZN-findings-praesentieren) als **KRITISCH-Rückfall** explizit markieren und Poka-yoke-Pflicht in der Empfehlung hervorheben.
-
-**BEWÄHRT-Einträge auf Regressionen prüfen:** Gibt es ein neues Finding in `lessons_learned.md`,
-das inhaltlich zu einem BEWÄHRT-Eintrag passt? Falls ja → zurück auf AKTIV.
-
-**Obsolet?** Ein Eintrag ist obsolet wenn das betroffene Tool/Prozess nicht mehr existiert,
-das Problem strukturell unmöglich geworden ist, oder es eine einmalige Situation war.
-
-Ergebnis intern festhalten für [Findings präsentieren](#KZN-findings-praesentieren).
+   Für Zeichen statt Zeilen: `git show <commit>:<datei> | wc -c` vorher und nachher. Prinzipien
+   wiegen am schwersten (jede Session und nach jedem Compact geladen).
+2. **Gleichartige Regeln zusammenführen:** Regeln, die dieselbe Absicht für verschiedene Einzelfälle
+   wiederholen, zu einer größeren Regel machen, deren Lücken bewusst akzeptiert werden.
+3. **Regeln ohne nachgewiesene Wirkung prüfen:** Gibt es Belege, dass die Regel einen Fehler
+   verhindert hat, oder fiel sie trotz Kontext zurück?
 
 ---
 
-<a id="KZN-obs-beruehrung"></a>
-## OBS-Retro-Berührung (verlinkt)
+<a id="KZN-takt"></a>
+## Takt und Umfang der Retro
 
-Das **Voll-Grooming passiert nicht hier**, sondern via Drain (Skill `draining-observations`); geparkte OBS holt ihre Pflicht-Wiedervorlage selbst zurück. Die Retro berührt OBS nur an einer Stelle (Mechanismus & Begründung: [„Rolle in der Retro"](../../../docs/kaizen/process.md#KPR-rolle-retro)):
+Ob der Auslöser die Retro zur richtigen Zeit bringt, lässt sich nach einer einzelnen Retro nicht
+sagen, erst über mehrere. Jede Retro erhebt deshalb ihren Befund und legt ihn ab; entschieden wird
+über die Reihe.
 
-- **Verlinkte OBS als LL-Input:** Beim Root-Causing eines LLs die per `Bezug: LL-<diese-ID>` verlinkten OBS als Design-Input mitdenken; umgekehrt hinter einem LL-Muster ggf. ein neues OBS anlegen (per `Bezug:` verlinkt). Vorgehen + ID-Suche (auch im Archiv): [„Rolle in der Retro"](../../../docs/kaizen/process.md#KPR-rolle-retro).
+- **Zu spät?** Was hat diese Retro beschlossen, das früher hätte beschlossen werden können und
+  sollen? Je Punkt: Wann lag genug vor, und warum fiel es nicht früher? Zwei Antworten trennen:
+  **ad hoc versäumt** (der Einzelfall hätte es beim Auftreten leisten müssen) ist kein Takt-Signal,
+  sondern eine Lücke aus [Behandlung geprüft](#KZN-behandlung); **brauchte den Quer-Blick**, und die
+  Fälle dafür lagen schon zu einem früheren Zeitpunkt vollständig vor – das spricht für „zu spät".
+- **Zu früh?** Das Gegenstück, sonst misst der Schritt nur in eine Richtung: Welche Schritte liefen
+  leer, weil Material fehlte – Klassen mit nur einem Fall, Maßnahmen ohne neue Evidenz, eine
+  Stichprobe zu klein für ein Alpha?
+- **Zu viel, zu wenig?** Welcher Schritt brachte nichts, was fehlte, wo musste improvisiert werden?
+  Das ändert den Ablauf dieses Skills, nicht den Takt.
 
-Ergebnis intern festhalten für [Findings präsentieren](#KZN-findings-praesentieren) (Backlog-Block in der Findings-Übersicht).
+**Ablage:** in der Commit-Nachricht der Retro eine Zeile `Takt: zu früh | passend | zu spät –
+<Beleg>`. Frühere Befunde: `git log --grep='^Retro ' --format=%B | grep '^Takt:'`.
+
+**Entscheidung über die Reihe:** Solange nur wenige Befunde vorliegen, wird nur ein deutliches
+„viel zu früh" oder „viel zu spät" gemeldet. Angepasst wird der Auslöser (heute die Abzüge des
+Jenga-Scores, später N und M) erst, wenn mehrere Retros in dieselbe Richtung zeigen – ein
+Einzelbefund bleibt Einzelbefund, wie bei der Rubrik.
 
 ---
 
 <a id="KZN-findings-praesentieren"></a>
-## Findings präsentieren & Freigabe einholen
+## Vorlage und Freigabe
 
-Präsentiere dem User folgende strukturierte Übersicht und **warte auf Freigabe** bevor Änderungen umgesetzt werden. Freigabe kann teilweise erteilt oder abgelehnt werden – nur explizit freigegebene Punkte umsetzen.
+Eine Vorlage, gegliedert wie der Ablauf. **Warte auf Freigabe**; sie kann teilweise erteilt werden,
+umgesetzt wird nur Freigegebenes.
 
-**Pro Finding vier Facetten explizit machen** (in Tabellen als Spalten/Unterzeilen, in Fließtext als benannte Punkte): **Problem** (was ist nicht ideal), **Warum jetzt** (wodurch ausgelöst / warum jetzt Thema), **Vorschlag** (empfohlener Kandidat), **Alternativen** (verworfene Kandidaten + warum verworfen). Ohne diese vier ist für den User nicht erkennbar, was zur Wahl steht.
+**Je Vorschlag:** **Problem**, **Warum jetzt**, **Vorschlag**, **Alternativen** (verworfen und
+warum) und die **Abwägung** (Gewicht, erwartete Wirksamkeit, Kosten). Jede Sachaussage mit
+„(geprüft: <Quelle>)" oder „(ungeprüft)". Keine Tracker-ID ohne Kurztitel.
 
-**Guard-/Gate-Vorschläge tragen zusätzlich den Durchgangsweg** (Hook, Prüfung in einem Wrapper,
-Pflichtfeld in einem Werkzeug): die **Prüfstelle** (Datei, Funktion, Zeitpunkt – vor dem Schreiben,
-beim Verify, …) und der **nachverfolgte Weg** des Falls, den sie fangen soll, bis dorthin – belegt
-im Code oder Skill, nicht angenommen. Erreicht der Fall die Stelle in dem Zustand, den die Prüfung
-sieht? Bleibt das offen, wird es vor der Vorlage geklärt, nicht nur markiert. Grund: Zweimal in
-Folge gab der User in einer Retro einen Guard frei, dessen Prüfstelle der gemeinte Fall nie
-erreicht hätte – einmal bei einer Prüfung gegen einen Freigabe-Anker, den ein Review-Fix gar
-nicht durchläuft.
+**Guard- und Gate-Vorschläge tragen zusätzlich den Durchgangsweg**: die **Prüfstelle** (Datei,
+Funktion, Zeitpunkt) und den **nachverfolgten Weg** des Falls, den sie fangen soll, bis dorthin –
+belegt im Code oder Skill, nicht angenommen. Erreicht der Fall die Stelle in dem Zustand, den die
+Prüfung sieht? Bleibt das offen, wird es vor der Vorlage geklärt. Grund: Zweimal in Folge gab der
+User einen Guard frei, dessen Prüfstelle der gemeinte Fall nie erreicht hätte.
 
 **Vor der Vorlage gegenlesen lassen** – Agent `gegenleser`; wie oft, Aufruf und Umgang mit den
 Befunden: [Für den Aufrufer](../../agents/gegenleser.md#GGL-aufruf).
 
 ```
-## Neue/aktualisierte Maßnahmen (aus dem Retro-Report)
-| Problem | Warum jetzt | Wohin | Vorschlag | Alternativen (verworfen) |
-|---------|-------------|-------|-----------|--------------------------|
-| ...     | ...         | countermeasures.md / principles.md / Guideline | ... | ... |
+## Behandlung – Lücken je Defekt
+| Defekt | Lücke | Vorschlag |
 
-## Neue Prinzipien (aus dem Retro-Report)
-(Nur wenn querschnittlich – sonst besser in Guideline/Skill)
-- ...
+## Wirksamkeit der Maßnahmen
+| Maßnahme | Rückfall / Evidenz | Reaktion bzw. Statuswechsel | Begründung |
+Eskalierte Maßnahmen (nur wenn der Report welche ausweist): priorisieren oder verwerfen?
 
-## Status-Änderungen bestehender Maßnahmen (aus dem CM-Review)
-| Eintrag | Aktuell | Vorgeschlagen | Begründung |
-|---------|---------|---------------|------------|
+## Quer-Blick – Klassen und Vorschläge
+Leitkennzahl (Anteil „Gefunden durch: USER") dieser und der vorigen Perioden.
+| Klasse | Fälle | Vorschlag | Abwägung | Alternativen (verworfen) |
 
-## Empfehlungen für Kontext-Tags (Sonstiges-Einträge)
-- ...
-
-## Empfehlungen für Guidelines/Skills
-- ...
-
-## Eskalierte Maßnahmen (aus dem Retro-Report)
-(Nur wenn der Report ESKALIERT-Einträge ausweist)
-| Eintrag | OFFEN seit | Entscheidung |
-|---------|-----------|--------------|
-| ...     | S...      | Priorisieren oder verwerfen? |
-
-## Prozess-Code-Gesundheit (aus Guard-Auslösungen und Testabdeckung)
+## Prozess-Code-Gesundheit
 - Guards ohne Auslösung: … (kaputt oder überflüssig? – Vorschlag je Guard)
 - Module mit Abdeckungslücke: …
 
-## Beobachtungs-Backlog (aus der OBS-Retro-Berührung)
-Hinter einem LL-Muster neu angelegte OBS, mit ihrem LL-Bezug. Entscheidungen, Status-Änderungen
-und Archivierung fallen im Drain, nicht in der Retro – hier steht nur, was neu entstanden ist.
-| OBS | Titel | LL-Bezug |
-|-----|-------|----------|
-| ... | ...   | ...      |
+## Stichprobe der Einstufungen
+Alpha je Merkmal oder Einzelfälle, `seit ?`, Ursachen am Log, Modellversionen.
+
+## Regelbestand
+Netto-Zuwachs je Bereich; Kandidaten zum Zusammenführen oder Entfernen.
+
+## Takt und Umfang
+Takt: zu früh | passend | zu spät – Beleg; Reihe der früheren Befunde; Änderungen am Ablauf.
+
+Neu erfasste oder ergänzte OBS: eine Zeile.
 ```
 
-**Leere Abschnitte nicht still weglassen** – jeden Abschnitt des Templates mit seiner Überschrift nennen und in einem Satz sagen, was er enthalten hätte und warum er leer ist (z.B. „Neue Prinzipien: keine – kein querschnittliches Muster in dieser Periode."). Sonst ist intransparent, ob ein Abschnitt geprüft-und-leer oder vergessen wurde.
+**Leere Abschnitte nicht still weglassen** – jeden mit seiner Überschrift nennen und in einem Satz
+sagen, warum er leer ist. Sonst ist nicht erkennbar, ob er geprüft-und-leer oder vergessen wurde.
 
 ---
 
 <a id="KZN-aenderungen-umsetzen"></a>
-## Änderungen umsetzen
+## Umsetzen
 
-Nur freigegebene Änderungen, in dieser Reihenfolge (Abhängigkeiten beachten: countermeasures.md verweist auf Ziele die bereits existieren müssen):
-1. `docs/kaizen/principles.md` aktualisieren – jeder neue oder erweiterte Eintrag muss das
-   Aufnahmekriterium im Kopf der Datei erfüllen: **in jeder Session handlungsrelevant**. Die Datei
-   wird bei jedem Session-Start injiziert; was nur für Retro, CM-Zuordnung oder das Schreiben von
-   Skills gilt, gehört in den Skill oder in `docs/kaizen/process.md`, nicht hierher.
-2. Guidelines / Skills anpassen – Entscheidungshilfe: [„Wann gehört etwas wohin?"](../../../docs/kaizen/process.md#KPR-wohin)
-   Bei echter Überschneidung: mit User absprechen
-3. `docs/kaizen/countermeasures.md` aktualisieren (Verweise auf principles.md oder Guideline-Änderungen aus den vorangegangenen Schritten ergänzen). Jede neue oder auf AKTIV gesetzte Maßnahme bekommt ihr `**Wirksamkeit prüfen:**` ([Pflicht](../../../docs/kaizen/process.md#KPR-wirksamkeitskriterium)).
-4. [Kontext-Tags](../../../docs/kaizen/process.md#KPR-kontext-tags) in `docs/kaizen/process.md` aktualisieren falls neue vereinbart
-5. `docs/kaizen/observations.md`: die in der [OBS-Retro-Berührung](#KZN-obs-beruehrung) hinter einem LL-Muster neu angelegten OBS schreiben (per `Bezug:` verlinkt). **Status-Änderungen und das Archivieren aufgelöster Einträge macht der Drain** (`draining-observations` → `obs-archive.py`), nicht die Retro – sie trifft keine OBS-Entscheidungen.
-6. Neue OFFEN-Einträge sichtbar machen – **nach der Weiche in [„Umsetzung offener Maßnahmen"](../../../docs/kaizen/process.md#KPR-offene-massnahmen), Sichtbarkeit**, nicht pauschal nach AGENT_MEMORY: Ist die Maßnahme **definiert** (konkreter nächster Schritt + Done-Kriterium) → Punkt unter „Nächste Prioritäten" in `docs/AGENT_MEMORY.md`, als Kurzzusammenfassung mit Verweis auf `countermeasures.md`. Steht dagegen die **Antwort selbst** noch aus und braucht ihre Abwägung eigene Recherche (mehrere ernsthafte Kandidaten allein genügen nicht – die legst du dem User jetzt zur Entscheidung vor) → CM bleibt OFFEN, Ausgestaltung als `observations.md`-Eintrag mit `Bezug:` in den Drain, Grund im CM-Eintrag notieren. Falls zutreffend zusätzlich als technische Schuld (`docs/tech-debt.md`) oder offene Frage (`docs/open-questions.md`) eintragen.
+Nur Freigegebenes, in dieser Reihenfolge (`countermeasures.md` verweist auf Ziele, die schon
+existieren müssen); Prozess-Code nach Skill `write-code`, Abschnitt Prozess-Code:
+
+1. `docs/kaizen/principles.md` – jeder neue oder erweiterte Eintrag muss das Aufnahmekriterium im
+   Kopf der Datei erfüllen: **in jeder Session handlungsrelevant**. Was nur für Retro, Erfassung oder
+   das Schreiben von Skills gilt, gehört in den Skill oder in `docs/kaizen/process.md`.
+2. Guidelines, Skills, Prozess-Code – Ablage: [„Wann gehört etwas wohin?"](../../../docs/kaizen/process.md#KPR-wohin).
+   Bei echter Überschneidung mit dem User absprechen.
+3. `docs/kaizen/countermeasures.md` – Verweise auf die Änderungen davor; jede neue oder auf AKTIV
+   gesetzte Maßnahme bekommt ihr `**Wirksamkeit prüfen:**`.
+4. [Kontext-Tags](../../../docs/kaizen/process.md#KPR-kontext-tags), falls neue vereinbart.
+5. Neue OFFEN-Einträge sichtbar machen – nach der Weiche in
+   [„Umsetzung offener Maßnahmen"](../../../docs/kaizen/process.md#KPR-offene-massnahmen): definiert →
+   Punkt unter „Nächste Prioritäten" in `docs/AGENT_MEMORY.md` mit Verweis; Antwort steht noch aus
+   und braucht Recherche → CM bleibt OFFEN, Ausgestaltung als OBS mit `Bezug:` in den Drain.
+   Gegebenenfalls zusätzlich `docs/tech-debt.md` oder `docs/open-questions.md`.
+
+OBS-Entscheidungen und das Archivieren aufgelöster OBS macht der Drain, nicht die Retro.
 
 ---
 

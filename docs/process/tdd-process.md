@@ -191,7 +191,7 @@ Führe die Tests nochmals aus und bestätige grün.
 
 ---
 
-**Wichtig:** Wenn du merkst, dass du Tests erst nach der Implementierung schreibst, halte an, dokumentiere das als Learning in `docs/kaizen/lessons_learned.md`, und schreibe für den Rest der Story Tests zuerst.
+**Wichtig:** Wenn du merkst, dass du Tests erst nach der Implementierung schreibst, halte an, erfasse das nach dem [Schnitt](../kaizen/process.md#KPR-schnitt) (Defekt in `docs/kaizen/lessons_learned.md`, wenn dabei ein falsches Ergebnis entstand, sonst Rückfall an der zuständigen Maßnahme bzw. OBS), und schreibe für den Rest der Story Tests zuerst.
 
 <a id="TDD-test-ausfuehrung"></a>
 ## Test-Ausführung
