@@ -1,8 +1,8 @@
 ---
 name: kaizen
 description: >
-  Wird ausgelöst wenn der Jenga-Score ≤ 0 ist (der Trigger "Retro fällig (Jenga-Score ≤ 0)"
-  wird am Session-Start automatisch injiziert) oder wenn der User "Retro", "Kaizen",
+  Wird ausgelöst, wenn die Session-Agenda die Retro als nächste Aufgabe nennt („Retro-Auslöser: …
+  [RETRO FÄLLIG]" – nach 15 Defekten oder 15 Sessions seit der letzten Retro) oder wenn der User "Retro", "Kaizen",
   "Rückschau" oder "Retrospektive" anfordert. Prüft, ob Defekte beim Auftreten behandelt wurden
   und ob die Maßnahmen wirken, sucht gemeinsame Ursachen über das Fenster, misst die Einstufung,
   räumt den Regelbestand auf und archiviert lessons_learned.md.
@@ -206,7 +206,7 @@ Gesucht wird **kein Zielwert**, sondern die Stelle, an der offensichtlich Tests 
   `check-anchors.py` (40 %), `check-code-quality-nonblocking.py` (32 %).
 
 **Welche Gruppe, entscheidet die Zeile, nicht die Prozentzahl:** `python3 -m prozesscode.coverage-run
---fehlend <modul>` (etwa `jenga_score`, `hooks/check-anchors`) nennt die ungedeckten Zeilen. Fehlen
+--fehlend <modul>` (etwa `retro_ausloeser`, `hooks/check-anchors`) nennt die ungedeckten Zeilen. Fehlen
 nur Ausgabe und Argument-Parsing, ist es Fassade; fehlt eine Entscheidung, ist es der Befund.
 
 Ein Guard mit Lücken gehört zusammen mit [Guard-Auslösungen](#KZN-guard-stats) gelesen: Wenig
@@ -291,8 +291,8 @@ sagen, erst über mehrere. Jede Retro erhebt deshalb ihren Befund und legt ihn a
 <Beleg>`. Frühere Befunde: `git log --grep='^Retro ' --format=%B | grep '^Takt:'`.
 
 **Entscheidung über die Reihe:** Solange nur wenige Befunde vorliegen, wird nur ein deutliches
-„viel zu früh" oder „viel zu spät" gemeldet. Angepasst wird der Auslöser (heute die Abzüge des
-Jenga-Scores, später N und M) erst, wenn mehrere Retros in dieselbe Richtung zeigen – ein
+„viel zu früh" oder „viel zu spät" gemeldet. Angepasst wird der [Auslöser](../../../docs/kaizen/process.md#KPR-retro-trigger)
+(die Schwellen für Defekte und Sessions) erst, wenn mehrere Retros in dieselbe Richtung zeigen – ein
 Einzelbefund bleibt Einzelbefund, wie bei der Rubrik.
 
 ---
@@ -376,25 +376,29 @@ OBS-Entscheidungen und das Archivieren aufgelöster OBS macht der Drain, nicht d
 <a id="KZN-archivieren"></a>
 ## lessons_learned.md archivieren
 
-1. Prüfe ob mindestens ein Session-Header (Format: `## Session NNN – YYYY-MM-DD`) in `docs/kaizen/lessons_learned.md` vorhanden ist.
-   Falls nicht: Archivierung überspringen, User informieren ("Keine Sessions in lessons_learned.md – Archivierung nicht nötig.").
-2. **Kleinste und größte** Session-Nummer aller Header ablesen → X und Y (`grep -n "^## Session " docs/kaizen/lessons_learned.md`). Nicht erster/letzter Header – die Einträge stehen in Erfassungs-, nicht in Session-Reihenfolge.
-3. Datei verschieben (nicht kopieren):
+Immer, auch wenn `lessons_learned.md` keinen Eintrag hat: Der Dateiname ist die Grenze, ab der der
+[Auslöser](../../../docs/kaizen/process.md#KPR-retro-trigger) Sessions zählt.
+
+1. Grenzen bestimmen. R ist die laufende Retro-Session; X ist das Ende der jüngsten archivierten
+   Periode plus 1 (`ls docs/kaizen/archive/session_*`, größtes Y in `session_<X>_to_<Y>.md`).
+   Die Periode endet bei R − 1: Die Einträge der Retro-Session schreibt `closing-session` erst nach
+   dem Archivieren, sie gehören in die neue Periode, und Session R zählt dort mit.
+2. Datei verschieben (nicht kopieren):
    ```bash
-   mv docs/kaizen/lessons_learned.md docs/kaizen/archive/session_<X>_to_<Y>.md
-   # <X> = erste Session-Nummer, <Y> = letzte Session-Nummer aus den Headers
+   mv docs/kaizen/lessons_learned.md docs/kaizen/archive/session_<X>_to_<R−1>.md
    ```
-4. Neue `docs/kaizen/lessons_learned.md` aus Template anlegen (Vorbedingung: Template muss unter `.claude/skills/kaizen/references/lessons_learned_template.md` liegen – falls nicht: User informieren):
+3. Neue `docs/kaizen/lessons_learned.md` aus Template anlegen (Vorbedingung: Template muss unter `.claude/skills/kaizen/references/lessons_learned_template.md` liegen – falls nicht: User informieren):
    ```bash
    cp .claude/skills/kaizen/references/lessons_learned_template.md docs/kaizen/lessons_learned.md
    ```
+4. Prüfen: `python3 -m prozesscode.retro_ausloeser` meldet `0/15 Defekte, 0/15 Sessions`.
 
 ---
 
 <a id="KZN-session-abschluss"></a>
 ## Session-Abschluss anbieten
 
-Die Retro ist durch – `lessons_learned.md` ist archiviert, der Jenga-Score resettet, der Trigger erscheint am nächsten Session-Start nicht mehr (kein manuelles Entfernen nötig). Dem User die **Wahl** anbieten:
+Die Retro ist durch – `lessons_learned.md` ist archiviert, beide Zählungen des Auslösers beginnen neu, die Retro erscheint am nächsten Session-Start nicht mehr (kein manuelles Entfernen nötig). Dem User die **Wahl** anbieten:
 
 - **Session abschließen** (empfohlen): Skill `closing-session` starten – pflegt AGENT_MEMORY und schreibt den Abschluss-Commit.
 - **Weiterarbeiten:** Retro abgeschlossen, Session-Abschluss später via `closing-session`.

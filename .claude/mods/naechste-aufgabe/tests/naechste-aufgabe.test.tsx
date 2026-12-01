@@ -3,7 +3,7 @@ import { expect, mock, test } from 'claude-code/testing'
 import type { Engine, MockClock } from 'claude-code/testing'
 
 const UEBERBLICK = {
-  aufgabe: 'Jenga-Score: -28 / 100  [RETRO FÄLLIG] (fällig ≤ 0)',
+  aufgabe: 'Retro-Auslöser: 15/15 Defekte, 3/15 Sessions  [RETRO FÄLLIG]',
   weg: 'Session mit Skill `kaizen` beginnen.',
   phase: 'SKELETON 🔄',
   story: 'US-602 (Rezept-Erfassung)',
@@ -61,7 +61,7 @@ test('zeigt nach dem Start Aufgabe mit Weg, Story und Lauf und die übrigen Punk
   for (const surface of ['terminal', 'desktop'] as const) {
     const t = (await texte($, surface)).join('\n')
     expect(t).toContain('Als Nächstes:')
-    expect(t).toContain('Jenga-Score: -28 / 100  [RETRO FÄLLIG] (fällig ≤ 0) → Session mit Skill `kaizen` beginnen.')
+    expect(t).toContain('Retro-Auslöser: 15/15 Defekte, 3/15 Sessions  [RETRO FÄLLIG] → Session mit Skill `kaizen` beginnen.')
     expect(t).toContain('Story US-602 (Rezept-Erfassung) · nächster Lauf `run-9` „Anlegen·Validierung Titel und Anweisung" (Full-Stack)')
     expect(t).toContain('Außerdem offen: abhaengigkeiten, obs-drain')
   }

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from prozesscode import jenga_score as js
+from prozesscode import retro_ausloeser as ra
 from prozesscode import retro_report as rr
 from prozesscode._util import REPO_ROOT
 
@@ -132,15 +132,16 @@ def _bestandsdateien() -> list[Path]:
 @pytest.mark.parametrize("datei", _bestandsdateien(), ids=lambda p: p.name)
 def test_beide_parser_lesen_jeden_eintrag_des_echten_bestands(datei):
     """Gegen den echten Bestand, nicht gegen eine Fixture: Ein Eintrag, an dem ein Muster
-    scheitert, fällt sonst still aus Score und Bericht (S155: `C#-Code`, 11 statt 12)."""
+    scheitert, fällt sonst still aus Auslöser und Bericht (S155: `C#-Code`, 11 statt 12)."""
     # Given
-    erwartet = sum(1 for z in datei.read_text(encoding="utf-8").splitlines()
+    text = datei.read_text(encoding="utf-8")
+    erwartet = sum(1 for z in text.splitlines()
                    if z.startswith("- **["))
     # When
     im_bericht = sum(len(s.findings) for s in rr.parse_file(str(datei)))
-    im_score = len(js.parse(str(datei))[1])
+    im_ausloeser = ra.defekte(text)
     # Then
-    assert (im_bericht, im_score) == (erwartet, erwartet)
+    assert (im_bericht, im_ausloeser) == (erwartet, erwartet)
 
 
 # --- load_cm: Fließtext-Format (OBS-S085-14) ---------------------------------

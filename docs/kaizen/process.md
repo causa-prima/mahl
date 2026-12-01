@@ -278,18 +278,11 @@ den Absturz, gelöst wurde es von außen).
 ## Übergang: altes LL-Format bis zur Umstellung des Prozess-Codes
 
 **Vorübergehend** – entfällt mit der Überführungsstufe „Code" (`lessons.py` mit eigenen Feldern,
-Parser in `jenga_score` und `retro_report`, neuer Retro-Auslöser). Bis dahin kennt der Prozess-Code
-nur das alte Format, die neuen Merkmale stehen im Text:
+Parser in `retro_report`). Bis dahin kennt der Prozess-Code nur das alte Format, die neuen
+Merkmale stehen im Text:
 
-- **Impact-Tag ist bei jedem Defekt `MITTEL`** (−3 im Jenga-Score), gleich welche Stufe. Die
-  Dringlichkeit eines Defekts steuert die [Reaktions-Tabelle](#KPR-reaktion), nicht der Retro-Takt;
-  die Retro prüft, was ad hoc schiefging, und das wächst mit der Zahl der Defekte, kaum mit ihrer
-  Stufe – deshalb zählt jeder gleich, wie im geplanten Auslöser. Abgeleitet, nicht gemessen: Bei
-  15 Defekten löst der Jenga-Score erst ab 11 Sessions aus ([Retro-Trigger](#KPR-retro-trigger)).
-- **Jede Session bekommt ihre Überschrift** `## Session NNN – YYYY-MM-DD` in `lessons_learned.md`,
-  auch ohne Defekt – dann von Hand mit der Zeile `Keine Defekte.` darunter. Grund: `jenga_score.py`
-  und `retro_report.py` zählen Sessions an diesen Überschriften; ohne sie entfiele das −5 je
-  Session und damit die Obergrenze, die auch ohne Defekte eine Retro auslöst.
+- **Impact-Tag ist bei jedem Defekt `MITTEL`**, gleich welche Stufe. Er trägt nichts; das
+  Werkzeug verlangt ihn noch. Jeder Defekt zählt gleich ([Retro-Auslöser](#KPR-retro-trigger)).
 - **Kategorie** weiter als Pflicht-Tag nach den [Bereichs-Kategorien](#KPR-bereichs-kategorien).
 - **`Was:`** endet mit `Einstufung: DEFEKT, <Stufe> [seit S<NNN> (<Grenze>)], Gefunden durch: <…>`
   (optional `, durchgelassen von: <…>`).
@@ -329,7 +322,7 @@ sie sich lohnt, entscheidet der Drain – dort ist es revidierbar und mit Abstan
 
 Offene OBS (Status `NEU`) werden **kontinuierlich pro Session** abgebaut, **nicht** in der Retro. Grund: OBS-Verarbeitung ist *generatives Design* (Reibung → Kandidaten → lohnt-sich-Entscheidung), die Retro ist *diagnostisch* (Symptom → Muster → Root Cause). Design in den Diagnose-Container zu zwingen, lässt die Retro mit OBS-Themen volllaufen (OBS-S095-1).
 
-**Trigger:** Der SessionStart-Hook schlägt jede Session einen Drain-Satz vor (un-vergessbar – Disziplin allein scheiterte). Orchestrator schlägt vor, User bestätigt/vertagt. Der Zustand ist **sichtbar** („N vorgeschlagen, Backlog bei M, davon K behandlungswürdig"), aber **ohne Strafscore** – OBS speisen Jenga nicht.
+**Trigger:** Der SessionStart-Hook schlägt jede Session einen Drain-Satz vor (un-vergessbar – Disziplin allein scheiterte). Orchestrator schlägt vor, User bestätigt/vertagt. Der Zustand ist **sichtbar** („N vorgeschlagen, Backlog bei M, davon K behandlungswürdig"), aber **ohne Strafscore** – OBS zählen nicht für den [Retro-Auslöser](#KPR-retro-trigger).
 
 <a id="KPR-score"></a>
 ### Score und Behandlungswürdigkeit (S122)
@@ -442,7 +435,7 @@ Die **Agenda** selbst ist einer dieser fünf Blöcke und enthält zusammenhänge
    die den Inhalt darunter doppelte. Umgekehrt heißt das: Jeder Modulinhalt muss ohne
    Rahmenzeile sagen, worum es geht und was zu tun ist.
 3. **Einzeiler** – je unterdrücktem Modul eine Zeile **mit seinem Messwert** (`Backlog 21
-   drainbar`, `Jenga 89`). Ein unterdrückter Block darf nie verschwinden: Man kann nicht
+   drainbar`, `4/15 Defekte, 2/15 Sessions`). Ein unterdrückter Block darf nie verschwinden: Man kann nicht
    anfordern, wovon man nicht weiß, dass es existiert, und der User übersteuert regelmäßig.
    Der Rang steht im **Label** des Abschnitts („Nachrangig – nicht Gegenstand dieser Session,
    außer der User sagt es an"), nicht in der Trennerform: Trenner markieren die *Grenze* (ohne
@@ -453,7 +446,7 @@ Die **Agenda** selbst ist einer dieser fünf Blöcke und enthält zusammenhänge
 
 | Rang | Modul | Beansprucht, wenn |
 |------|-------|-------------------|
-| 1 | `retro` | Jenga ≤ 0 |
+| 1 | `retro` | 15 Defekte oder 15 Sessions seit der letzten Retro ([Retro-Auslöser](#KPR-retro-trigger)) |
 | 2 | `abhaengigkeiten` | kein Commit des laufenden Monats trägt `Dependency-Check: JJJJ-MM` ([Ablauf](../process/dev-workflow.md#DEV-abhaengigkeiten-durchsicht)) |
 | 3 | `obs-drain` | `triggers()` erfüllt – Top-5-Score ≥ 9 oder ≥ 4 Einträge über 15 Sessions alt |
 | 4 | `priorities` | ein AGENT_MEMORY-Punkt trägt `Fällig: jetzt` |
@@ -495,7 +488,7 @@ was es ist: eingeplant, aber ohne Lauf-Clustering.
 **Warum der Drain nicht an der Backlog-Größe hängt:** s. [„Lanes und Trigger"](#KPR-lanes-trigger) oben.
 
 **Keine Extremschwellen** (etwa „sehr volles Backlog schlägt fällige Retro"): nicht
-kalibrierbar – in S116 zeigten Backlog-Rückgang und tiefer Jenga-Stand gleichzeitig auf die
+kalibrierbar – in S116 zeigten Backlog-Rückgang und der Stand des Retro-Auslösers gleichzeitig auf die
 Retro, die Erklärungen sind konfundiert. Eine falsch gesetzte Schwelle kostet dasselbe wie keine
 (eine formlose Übersteuerung), zusätzlich aber Pflege. Der User übersteuert informiert – die
 Messwerte stehen in den Stubs.
@@ -676,41 +669,57 @@ ist nur bei eindeutiger Zuordnung etwas wert.
 ---
 
 <a id="KPR-retro-trigger"></a>
-## Retro-Trigger: Jenga-Score
+## Retro-Auslöser
 
-Der Jenga-Score misst akkumulierten Problemdruck seit der letzten Retro.
-Script `jenga_score.py` berechnet ihn aus der aktuellen `lessons_learned.md`.
+**Regel:** Retro nach **15 Defekten** oder spätestens nach **15 Sessions** seit der letzten Retro,
+je nachdem, was zuerst eintritt. Ein Defekt ist ein Eintrag in `lessons_learned.md`; Umwege zählen
+nicht mit. Datenbasis einer Retro: von jetzt rückwärts, bis die Regel ausgelöst hätte. Ist eine
+Schwelle erreicht, beginnt die nächste Session mit einer Retro (Skill `kaizen`); ob der Takt passt,
+prüft jede Retro ([Takt der Retro](../../.claude/skills/kaizen/SKILL.md#KZN-takt)).
 
-**Start-Wert:** 100 Punkte
+**Jeder Defekt zählt gleich.** Die Dringlichkeit eines Defekts steuert die
+[Reaktions-Tabelle](#KPR-reaktion), nicht der Retro-Takt. Die Retro prüft, was ad hoc schiefging,
+und das wächst mit der Zahl der Defekte, kaum mit ihrer Stufe.
 
-| Ereignis | Abzug |
-|---------|-------|
-| Session (immer) | -5 |
-| KRITISCH-Finding | -25 |
-| HOCH-Finding | -10 |
-| MITTEL-Finding | -3 |
-| GERING-Finding | -1 |
+**Warum eine Obergrenze in Sessions:** Ohne sie fände bei seltenen Defekten – also gerade wenn es
+gut läuft – nie ein Check statt. Vorbild ist das Fehlerbudget aus SRE (geprüft: SRE-Workbook
+*Error Budget Policy*).
 
-Bis zur Umstellung des Codes trägt jeder Defekt den Tag `MITTEL` ([Übergang](#KPR-uebergang)).
-Ob der Takt passt, prüft jede Retro ([Takt der Retro](../../.claude/skills/kaizen/SKILL.md#KZN-takt)).
-Mit der Umstellung des Codes ersetzt ihn eine Zählung: Retro nach 15 Defekten oder spätestens
-nach 15 Sessions seit der letzten Retro.
+**Werte, nachgespielt** über S064–S157 (Defekte S133–S155 aus der Einstufung, davor LL-Anzahl ×
+0,79 – abgeleitet):
+- Seit S127 (rund 2 Defekte je Session) lösen immer die Defekte aus, alle 5–9 Sessions; die
+  Einheit der Obergrenze ändert keinen Termin.
+- Eine Obergrenze von 10 Sessions hätte in S101–S126 auch bei normaler Rate ausgelöst (nach S103,
+  S113, S123); 15 greift nur bei seltenen Defekten (S064–S100: nach S078 und S093), 20 einmal.
+- Eine Defekt-Schwelle von 10/12/15/20 ergibt 13/11/9/7 Retros, im Median 6/7/9/13 Sessions
+  Abstand; tatsächlich lagen 4–12 Sessions zwischen den Retros, zuletzt 4–7.
 
-**Bei Jenga-Score ≤ 0:** Nächste Session beginnt mit einer Retro (Skill `kaizen`).
+**Einheit Session – nach Plausibilität, nicht gemessen.** Die Obergrenze misst kein
+Fehlerpotential, sondern die Arbeitsmenge, die einen Check lohnend macht. Session ist die
+einfachste und für den User vorhersehbarste Einheit, hängt aber an der Zerlegung der Arbeit
+(Sessions sind unterschiedlich groß). Zeilen und Tool-Aufrufe je Session gibt es erst ab S127,
+also nicht für die Zeiträume, in denen die Obergrenze gegriffen hätte. Seitdem blieben die Zeilen
+je Session stabil (1.400–2.750 je Periode); die Tool-Aufrufe stiegen in drei Monaten auf das
+2,7-Fache, gewertet als geänderte Arbeitsweise (mehr Subagenten-Arbeit), nicht als mehr
+prüfenswerte Arbeit (ungeprüft). In Kalenderzeit sind 15 Sessions je nach Tempo rund 4½ bis 6½
+Wochen (gerechnet). Wert und Einheit der Obergrenze bleiben ungeprüft, bis sie einmal auslöst.
 
-Scripts: `prozesscode/jenga_score.py` (nach jeder Session) und `prozesscode/retro_report.py` (zur Retro).
-Nach einer Retro wird `lessons_learned.md` archiviert → Jenga-Score startet neu bei 100.
+**Gezählt** von [`retro_ausloeser.py`](#KPR-ausloeser-script); die Session-Agenda zeigt den Befund
+an jedem Session-Start.
 
 ---
 
 <a id="KPR-scripts"></a>
 ## Scripts
 
-<a id="KPR-jenga-script"></a>
-### jenga_score.py
-Läuft nach jeder Session (im `closing-session`-Skill).
-Input: `docs/kaizen/lessons_learned.md`
-Output: Jenga-Score + Zähltabelle (Impact × Kategorie × Kontext)
+<a id="KPR-ausloeser-script"></a>
+### retro_ausloeser.py
+Läuft an jedem Session-Start (Modul `retro` der [Session-Agenda](#KPR-agenda-aufbau)) und auf
+Abruf. Zählt die Einträge der aktuellen `lessons_learned.md` und die abgeschlossenen Sessions
+(Git-Trailer `Session-Ende: N`) nach dem Ende der jüngsten archivierten Periode
+(`session_<X>_to_<Y>.md` → nach Y). Sessions zählt Git, nicht die Datei: Eine Session ohne Defekt
+hat dort keine Überschrift.
+Output: eine Zeile, z. B. `Retro-Auslöser: 4/15 Defekte, 2/15 Sessions  [OK]`.
 
 <a id="KPR-retro-report-script"></a>
 ### retro_report.py
@@ -727,7 +736,9 @@ Details: Kommentar-Header in `prozesscode/retro_report.py`.
 
 Die aktuelle `lessons_learned.md` wird nach `docs/kaizen/archive/` verschoben.
 Ablauf: Skill `kaizen`, [lessons_learned.md archivieren](../../.claude/skills/kaizen/SKILL.md#KZN-archivieren).
-Der Jenga-Score startet automatisch neu – `jenga_score.py` liest immer nur die aktuelle Datei.
+Damit beginnen beide Zählungen des [Auslösers](#KPR-retro-trigger) neu: Die Defekte stehen nur in
+der aktuellen Datei, die Sessions zählen ab dem Ende der archivierten Periode. Archiviert wird
+deshalb nach jeder Retro, auch ohne Eintrag.
 
 ---
 

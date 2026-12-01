@@ -5,7 +5,7 @@ Testabdeckung des Prozess-Codes unter `.claude/**` – als Metrik, nicht als Gat
 Verwendung:
   python3 -m prozesscode.coverage-run            # Gesamtwert + die schwächsten Module
   python3 -m prozesscode.coverage-run --verbose  # vollständige Tabelle
-  python3 -m prozesscode.coverage-run --fehlend jenga_score   # ungedeckte Zeilen eines Moduls
+  python3 -m prozesscode.coverage-run --fehlend retro_ausloeser   # ungedeckte Zeilen eines Moduls
 
 `--fehlend` trennt in der Retro eine dünne Fassade von einer Lücke in der Logik: Eine
 Prozentzahl sagt nicht, *welche* Zeilen fehlen – ob die Ausgabe oder die Entscheidung.
@@ -44,7 +44,7 @@ _TOTAL = re.compile(r"^TOTAL\s+\d+\s+\d+\s+(\d+)%", re.M)
 FEHLEND_ZEILE = "  {pfad}: {prozent} % – fehlende Zeilen: {fehlend}"
 KEINE = "keine"
 UNBEKANNT = ("✗ Modul „{modul}“ steht nicht in der Messung. Name relativ zu prozesscode/ und "
-             "ohne .py (jenga_score, hooks/check-anchors) oder als Pfad wie in --verbose.")
+             "ohne .py (retro_ausloeser, hooks/check-anchors) oder als Pfad wie in --verbose.")
 
 _FEHLT = (
     "✗ Werkzeug-Umgebung fehlt ({pfad}).\n"
@@ -84,7 +84,7 @@ def main(argv: list[str] | None = None) -> int:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--verbose", action="store_true", help="Vollständige Tabelle")
     parser.add_argument("--fehlend", metavar="MODUL",
-                        help="Ungedeckte Zeilen eines Moduls, z. B. jenga_score oder hooks/check-anchors")
+                        help="Ungedeckte Zeilen eines Moduls, z. B. retro_ausloeser oder hooks/check-anchors")
     args = parser.parse_args(argv)
 
     if not _venv_vorhanden():

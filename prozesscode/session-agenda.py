@@ -280,12 +280,13 @@ def modul_repo_state() -> Block:
 # Agenda. Er muss deshalb ohne jede Rahmenzeile sagen, worum es geht und was zu tun ist.
 
 def modul_retro() -> Block:
-    text = _modulausgabe("jenga_score")
+    text = _modulausgabe("retro_ausloeser")
     faellig = "RETRO FÄLLIG" in text
-    score = text.splitlines()[0] if text else "Jenga-Score unbekannt"
+    # Der Befund nennt Zählerstände und Schwellen selbst; die Kurzfassung ist er unverändert.
+    befund = text.splitlines()[0] if text else "Retro-Auslöser unbekannt"
     return Block(
-        stub=f"{score} (fällig ≤ 0)",
-        inhalt=f"Retro – {score}\n→ Session mit Skill `kaizen` beginnen.",
+        stub=befund,
+        inhalt=f"Retro – {befund}\n→ Session mit Skill `kaizen` beginnen.",
         beansprucht=faellig,
     )
 

@@ -6,8 +6,8 @@ formatgetreu aus geprüften Argumenten.
 
 Format-Kopplung: `## Session NNN – YYYY-MM-DD`, darunter je Learning ein Bullet
 `- **[IMPACT] [KATEGORIE] [KONTEXT] LL-S<NNN>-<n> – Titel**` mit den eingerückten Zeilen
-`Quelle:` / `Was:` / `Warum:` / `Regel:`. Kanonisch im Header der Datei festgelegt; `jenga_score.py`
-und `retro_report.py` parsen dieselbe Struktur – Reihenfolge und Klammerform nicht ändern.
+`Quelle:` / `Was:` / `Warum:` / `Regel:`. Kanonisch im Header der Datei festgelegt; `retro_report.py`
+parst dieselbe Struktur – Reihenfolge und Klammerform nicht ändern.
 """
 import re
 from datetime import date
@@ -126,7 +126,7 @@ def format_entry(lid: str, titel: str, impact: str, kategorie: str, kontext: str
         f"  Was: {was.strip()}\n"
         f"  Warum: {warum.strip()}\n"
         f"  Regel: {regel.strip()}\n"
-        # Bewusst ans Ende: `jenga_score.py` und `retro_report.py` lesen die Bullet-Zeile
+        # Bewusst ans Ende: `retro_report.py` liest die Bullet-Zeile
         # und die Reihenfolge darunter; ein Feld dazwischen bräche sie.
         + (f"  CM-Bezug: {bezug}\n" if bezug else "")
     )

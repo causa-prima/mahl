@@ -2,7 +2,7 @@
 
 <!--
 Zweck: Vorausschauende System-Design-Beobachtungen / Optimierungen (proaktiver Track).
-       Ergänzt das reaktive lessons_learned.md. Speist den Jenga-Score NICHT.
+       Ergänzt das reaktive lessons_learned.md. Zählt NICHT für den Retro-Auslöser.
 aufnahmebedingung: Hier steht eine vorausschauende Beobachtung am **Prozess** – wie gearbeitet
        wird (`prozesscode/`, `.claude/**`, `docs/process/`, `docs/kaizen/`). NICHT hierher gehört eine
        Beobachtung am **Produkt**, also am Code samt Build-/Test-Kette: die läuft über

@@ -305,8 +305,8 @@ def test_allow_patterns() -> int:
         ("cp -p source.txt dest.txt", "cp -p (preserve, kein -r)"),
         # Python: nur .claude/
         ("python3 -m prozesscode.stryker-summary", "python3 prozesscode/"),
-        ("python3 -m prozesscode.jenga_score", "jenga_score.py"),
-        ("python3 -m prozesscode.jenga_score --file docs/kaizen/lessons_learned.md", "jenga_score.py mit --file"),
+        ("python3 -m prozesscode.retro_ausloeser", "retro_ausloeser.py"),
+        ("python3 -m prozesscode.retro_ausloeser --file docs/kaizen/lessons_learned.md", "retro_ausloeser.py mit --file"),
         # Globales recall-session-Script (read-only, außerhalb des Repos → absoluter Pfad erlaubt)
         ("python3 /home/kieritz/.claude/skills/recall-session/scripts/recall.py sessions --limit 5",
          "recall.py (absoluter Pfad)"),

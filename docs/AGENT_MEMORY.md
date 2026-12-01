@@ -49,8 +49,8 @@ Auswahl. TD-Einträge mit
 
 ## Nächste Prioritäten
 
-- **Überführung der Kaizen-Neuordnung** — `Fällig: jetzt` · Quelle: `docs/kaizen/konzept_kaizen_neu.md#KKZ-ueberfuehrung` (nächste Stufe: Code – neue LL-Felder, Auslöser 15 Defekte / 15 Sessions statt Jenga) · Done: alle Stufen dort erledigt, Konzept gelöscht.
+- **Überführung der Kaizen-Neuordnung** — `Fällig: jetzt` · Quelle: `docs/kaizen/konzept_kaizen_neu.md#KKZ-ueberfuehrung` (Stufe Code läuft: neue LL-Felder, Retro-Report) · Done: alle Stufen dort erledigt, Konzept gelöscht.
 - **Mutanten sichten, Stufe 2: schreibende Tracker-Werkzeuge** — `Fällig: S147` · Quelle: `docs/guidelines/coding-guideline-python.md#CGP-mutanten-sichten`; Module `obs`, `td`, `oq`, `lessons`, `decisions`, `tracker`, `tracker_preview`, `obs_entry`, `td_entry`, `oq_entry`, `lessons_entry`, `tracker_entry` · Done: Je Modul überlebt kein Mutant mit Folge mehr (`mutmut-run --mutate prozesscode.<modul> --ratchet`), offene sind begründet.
 - **Mutanten sichten, Stufe 3: Produktcode-Guards** — `Fällig: S148` · Quelle: wie Stufe 2; Module `hooks.checks.immutability`, `immutability_strict`, `rop`, `throw_check`, `constructors`, `primitives`, `test_patterns`, `common` · Done: wie Stufe 2.
-- **Mutanten sichten, Stufe 4: Berichte und übrige Werkzeuge** — `Fällig: S149` · Quelle: wie Stufe 2; alle Module, die in `prozesscode/mutation-baseline.json` danach noch unter 90 % stehen (u. a. `retro_report`, `session-agenda`, `read-breakdown`, `tool-usage`, `jenga_score`, `guard-stats`) · Done: wie Stufe 2.
+- **Mutanten sichten, Stufe 4: Berichte und übrige Werkzeuge** — `Fällig: S149` · Quelle: wie Stufe 2; alle Module, die in `prozesscode/mutation-baseline.json` danach noch unter 90 % stehen (u. a. `retro_report`, `session-agenda`, `read-breakdown`, `tool-usage`, `guard-stats`) · Done: wie Stufe 2.
 - **Visuelle Konsistenz-Guideline erweitern** — `Fällig: Phase:MVP` · Quelle: `docs/guidelines/coding-guideline-ux.md` → Visuelle Baseline · Done: Spacing/Hierarchie/Farbe sind dort als System geregelt und im Theme verankert.

@@ -7,8 +7,8 @@ Definitionen (Schnitt, Reichweite, Ursache, Reaktion, Wahl der Maßnahme): docs/
 Technische Schuld gehört in docs/tech-debt.md, nicht hierher.
 Einträge pro Session gruppiert, ein Bullet je Ursache (mehrere falsche Ergebnisse aus einer
 Ursache = ein Eintrag; Stufe nach der Folge mit der größten Reichweite, seit nach der frühesten).
-Keine Defekte in einer Session → nur die Session-Überschrift mit der Zeile „Keine Defekte."
-(jenga_score.py zählt Sessions an den Überschriften).
+Die Session-Überschrift entsteht mit dem ersten Eintrag der Session; eine Session ohne Defekt hat
+keine (Sessions zählt der Retro-Auslöser aus der Git-Historie).
 
 Eintrag-Format (Übergang, bis der Prozess-Code eigene Felder kennt – process.md, „Übergang"):
   ## Session NNN – YYYY-MM-DD

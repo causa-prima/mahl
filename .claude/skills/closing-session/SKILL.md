@@ -75,9 +75,9 @@ user-invocable: true
      (Evaluierungs-Gate).
 
 4. <a id="CLS-lessons"></a>`docs/kaizen/lessons_learned.md` – Defekte erfassen. Nur falsche
-   Ergebnisse; Umwege und Reibung gehen nach `observations.md`. Keine Defekte → die Überschrift
-   `## Session NNN – YYYY-MM-DD` trotzdem anlegen, darunter `Keine Defekte.` – der Jenga-Score zählt
-   Sessions an diesen Überschriften ([Übergang](../../../docs/kaizen/process.md#KPR-uebergang)). Je Defekt – genauer: je **Ursache**, mehrere falsche Ergebnisse aus
+   Ergebnisse; Umwege und Reibung gehen nach `observations.md`. Keine Defekte → kein Eintrag, auch
+   keine Überschrift: Sessions zählt der [Retro-Auslöser](../../../docs/kaizen/process.md#KPR-retro-trigger)
+   aus der Git-Historie. Je Defekt – genauer: je **Ursache**, mehrere falsche Ergebnisse aus
    einer Ursache sind ein Eintrag ([Ein LL = eine Ursache](../../../docs/kaizen/process.md#KPR-zaehleinheit)):
 
    - **Stufe und `seit`** nach der [Reichweite](../../../docs/kaizen/process.md#KPR-reichweite): Hat

@@ -2,8 +2,8 @@
 """Zugriff auf einzelne Learnings – lesen und erfassen.
 
 Statt `docs/kaizen/lessons_learned.md` ganz zu lesen, um einen Eintrag zu sehen oder einen
-neuen anzuhängen. Der neue Eintrag entsteht formatgetreu; `jenga_score.py` und
-`retro_report.py` parsen dieselbe Struktur.
+neuen anzuhängen. Der neue Eintrag entsteht formatgetreu; `retro_report.py` parst dieselbe
+Struktur.
 
 Beispiele:
   python3 -m prozesscode.lessons get LL-S113-1

@@ -102,13 +102,14 @@ def _mit_zustand(bloecke: dict) -> dict:
 def test_ueberblick_nennt_aufgabe_mit_ausweg_story_und_lauf_ohne_szenarienliste():
     # Given – Retro fällig, Inhalt in der echten Form von modul_retro
     bloecke = _mit_zustand(blocks(retro=True))
-    bloecke["retro"] = agenda.Block(stub="Jenga-Score: -7 / 100 (fällig ≤ 0)", beansprucht=True,
-                                    inhalt="Retro – Jenga-Score: -7 / 100\n→ Session mit Skill `kaizen` beginnen.")
+    befund = "Retro-Auslöser: 15/15 Defekte, 3/15 Sessions  [RETRO FÄLLIG]"
+    bloecke["retro"] = agenda.Block(stub=befund, beansprucht=True,
+                                    inhalt=f"Retro – {befund}\n→ Session mit Skill `kaizen` beginnen.")
     # When
     ue = agenda.ueberblick(bloecke)
     # Then
     assert ue == {
-        "aufgabe": "Jenga-Score: -7 / 100 (fällig ≤ 0)",
+        "aufgabe": befund,
         "weg": "Session mit Skill `kaizen` beginnen.",
         "phase": "SKELETON 🔄",
         "story": "US-602 (Rezept-Erfassung)",
@@ -288,25 +289,35 @@ def test_warnings_are_rendered_into_the_agenda():
 
 # --- Der Retro-Anspruch hängt am Befund, nicht am Exit-Code ------------------
 # Ein Agenda-Modul wertet ausschließlich das stdout seines Scripts aus; Exit ≠ 0 heißt
-# einheitlich „ausgefallen". Ein Score-Script, das seinen Befund über den Exit-Code
+# einheitlich „ausgefallen". Ein Auslöser-Script, das seinen Befund über den Exit-Code
 # meldete, fiele deshalb GENAU DANN aus, wenn eine Retro fällig ist – der lauteste Fall
 # würde der stummste.
-def _score_ausgabe(text: str):
-    """Ersetzt `_modulausgabe` durch eine feste Antwort."""
-    return lambda modul, *argv: text
+def _ausloeser_ausgabe(text: str, aufrufe: list | None = None):
+    """Ersetzt `_modulausgabe` durch eine feste Antwort und merkt sich das gerufene Modul."""
+    def _antwort(modul, *argv):
+        if aufrufe is not None:
+            aufrufe.append(modul)
+        return text
+    return _antwort
 
 
-def test_retro_is_claimed_when_the_score_report_says_it_is_due(monkeypatch):
-    monkeypatch.setattr(agenda, "_modulausgabe",
-                        _score_ausgabe("Jenga-Score: -14 / 100  [RETRO FÄLLIG]"))
+def test_retro_is_claimed_when_the_trigger_report_says_it_is_due(monkeypatch):
+    # Given – der Befund in der echten Form von retro_ausloeser
+    befund = "Retro-Auslöser: 15/15 Defekte, 3/15 Sessions  [RETRO FÄLLIG]"
+    aufrufe = []
+    monkeypatch.setattr(agenda, "_modulausgabe", _ausloeser_ausgabe(befund, aufrufe))
+    # When
     block = agenda.modul_retro()
+    # Then – der Befund steht unverändert als Kurzfassung, er nennt die Schwellen selbst
+    assert aufrufe == ["retro_ausloeser"]
     assert block.beansprucht
-    assert "-14" in block.stub
+    assert block.stub == befund
+    assert block.inhalt == f"Retro – {befund}\n→ Session mit Skill `kaizen` beginnen."
 
 
-def test_retro_is_not_claimed_when_the_score_is_healthy(monkeypatch):
+def test_retro_is_not_claimed_below_both_thresholds(monkeypatch):
     monkeypatch.setattr(agenda, "_modulausgabe",
-                        _score_ausgabe("Jenga-Score: 42 / 100  [OK]"))
+                        _ausloeser_ausgabe("Retro-Auslöser: 4/15 Defekte, 2/15 Sessions  [OK]"))
     assert not agenda.modul_retro().beansprucht
 
 

@@ -314,11 +314,6 @@
     "getoetet": 145,
     "messung": "mutmut 3.8.1, Wertung 3"
   },
-  "prozesscode.jenga_score": {
-    "beurteilbar": 236,
-    "getoetet": 66,
-    "messung": "mutmut 3.8.1, Wertung 3"
-  },
   "prozesscode.jscpd-run": {
     "beurteilbar": 143,
     "getoetet": 103,
@@ -419,6 +414,11 @@
     "getoetet": 65,
     "messung": "mutmut 3.8.1, Wertung 3"
   },
+  "prozesscode.retro_ausloeser": {
+    "beurteilbar": 77,
+    "getoetet": 68,
+    "messung": "mutmut 3.8.1, Wertung 3"
+  },
   "prozesscode.retro_report": {
     "beurteilbar": 1511,
     "getoetet": 471,
@@ -435,8 +435,8 @@
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.session-agenda": {
-    "beurteilbar": 1003,
-    "getoetet": 530,
+    "beurteilbar": 1002,
+    "getoetet": 533,
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.stryker-frontend": {

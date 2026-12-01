@@ -1,8 +1,7 @@
 """Tests für lessons_entry.py – einzelne Learnings lesen und erfassen.
 
-Die Struktur ist parse-kritisch: `jenga_score.py` und `retro_report.py` lesen dieselben
-Bullets. Deshalb prüfen die Tests die exakte Klammerform und dass bestehende Einträge beim
-Anhängen unberührt bleiben.
+Die Struktur ist parse-kritisch: `retro_report.py` liest dieselben Bullets. Deshalb prüfen die
+Tests die exakte Klammerform und dass bestehende Einträge beim Anhängen unberührt bleiben.
 """
 import pytest
 
