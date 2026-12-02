@@ -28,7 +28,7 @@ export async function lies($: EngineInterface): Promise<Stand> {
 
 async function zeige($: EngineInterface): Promise<void> {
   await update($, stand, () => ({ art: 'laedt' }))
-  // Im Hintergrund: Die Agenda braucht rund zwei Sekunden, der Start soll darauf nicht warten.
+  // Im Hintergrund: Die Agenda braucht rund eine halbe Sekunde, der Start soll darauf nicht warten.
   $.clock.after(0, async () => {
     const neu = await lies($)
     await update($, stand, alt => (alt.art === 'aus' ? alt : neu))
@@ -43,10 +43,11 @@ export const register: Register = on => {
   })
 
   // `/clear` beginnt eine neue Session ohne `session.start`; nur der Settings-Hook läuft.
+  // Gezeigt wird VOR `next`: Darunter laufen die SessionStart-Hooks aus den Settings, einer
+  // baut die Agenda – danach erst zu zeigen, verdoppelte die Wartezeit.
   on('classic.SessionStart', async ($, e, next) => {
-    const ergebnis = await next(e)
     if (e.source === 'clear') await zeige($)
-    return ergebnis
+    return next(e)
   })
 
   on('prompt.submit', async ($, e, next) => {
@@ -81,9 +82,11 @@ export const register: Register = on => {
           {u.weg ? ` → ${u.weg}` : ''}
         </Text>
         {lauf ? <Text dimColor>{lauf}</Text> : null}
-        {u.nachrangig.length > 0
-          ? <Text dimColor>Außerdem offen: {u.nachrangig.join(', ')}</Text>
-          : null}
+        {u.befunde.map(b => (
+          <Text key={b} color="warning">{`Befund – Prüfung umgangen oder aus: ${b}`}</Text>
+        ))}
+        {u.nachrangig.length > 0 ? <Text dimColor>Außerdem offen:</Text> : null}
+        {u.nachrangig.map(n => <Text key={n} dimColor>{`  · ${n}`}</Text>)}
       </Box>
     )
   })

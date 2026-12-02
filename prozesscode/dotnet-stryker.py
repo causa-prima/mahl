@@ -12,7 +12,12 @@ Pfade für --mutate: relativ zu Server/ (z.B. Endpoints/Foo.cs) – NICHT repo-r
 Mehrere Ziele als Kommaliste. Ein Muster ohne Treffer bricht den Lauf ab, statt still über
 null Dateien zu laufen.
 
-Output wird nach StrykerOutput/Backend/<timestamp>/reports/ verschoben.
+Stryker startet im Testprojekt (Server.Tests/), nicht im Repo-Root: Dort läge `mahl.slnx`, und
+Stryker.NET ab 5.0 wechselte in den Solution-Modus, der `project` ab 5.1 mit Abbruch quittiert.
+Im Testprojekt bleibt es im Projektmodus – der dokumentierte Weg dorthin.
+
+Output wird von Server.Tests/StrykerOutput/ nach StrykerOutput/Backend/<timestamp>/reports/
+verschoben.
 """
 import argparse
 import shutil
@@ -26,25 +31,26 @@ from ._stryker_grenzen import PARALLELITAET_BACKEND, begrenzt, mit_parallelitaet
 from ._stryker_target import resolve_mutate
 from ._wrapper_output import error_lines
 
-_REPO_ROOT    = Path(__file__).resolve().parent.parent
-_TMP_FILE     = _REPO_ROOT / ".claude" / "tmp" / "stryker_out.txt"
-_STRYKER_OUT  = _REPO_ROOT / "StrykerOutput"
-_BACKEND_OUT  = _STRYKER_OUT / "Backend"
-_PROJECT_DIR  = _REPO_ROOT / "Server"
+_REPO_ROOT        = Path(__file__).resolve().parent.parent
+_TMP_FILE         = _REPO_ROOT / ".claude" / "tmp" / "stryker_out.txt"
+_CONFIG           = _REPO_ROOT / "stryker-config.json"
+_TEST_PROJECT_DIR = _REPO_ROOT / "Server.Tests"
+_LAUF_OUT         = _TEST_PROJECT_DIR / "StrykerOutput"
+_BACKEND_OUT      = _REPO_ROOT / "StrykerOutput" / "Backend"
+_PROJECT_DIR      = _REPO_ROOT / "Server"
+_REPORT           = Path("reports") / "mutation-report.json"
 
 
 def _snapshot_run_dirs() -> set[Path]:
-    """Gibt alle aktuellen Timestamp-Ordner direkt unter StrykerOutput/ zurück (kein Backend/Frontend)."""
-    if not _STRYKER_OUT.exists():
+    """Gibt alle aktuellen Timestamp-Ordner unter Server.Tests/StrykerOutput/ zurück."""
+    if not _LAUF_OUT.exists():
         return set()
-    return {
-        p for p in _STRYKER_OUT.iterdir()
-        if p.is_dir() and p.name not in ("Backend", "Frontend")
-    }
+    return {p for p in _LAUF_OUT.iterdir() if p.is_dir()}
 
 
 def _move_new_run(before: set[Path]) -> Path | None:
-    """Verschiebt den neu angelegten Timestamp-Ordner nach StrykerOutput/Backend/."""
+    """Verschiebt den neu angelegten Timestamp-Ordner nach StrykerOutput/Backend/ – nur, wenn er
+    einen Report enthält. Einen leeren legt Stryker.NET 5.2 auch bei einem Abbruch an."""
     after = _snapshot_run_dirs()
     new_dirs = after - before
     if not new_dirs:
@@ -52,8 +58,9 @@ def _move_new_run(before: set[Path]) -> Path | None:
     # Stryker benennt die Ordner nach Zeitstempel (yyyy-MM-dd.HH-mm-ss): lexikographisch ist
     # chronologisch, der größte Name ist der jüngste Lauf.
     src = max(new_dirs)
-    # Ohne parents: StrykerOutput/ existiert hier immer – der neue Ordner liegt darin.
-    _BACKEND_OUT.mkdir(exist_ok=True)
+    if not (src / _REPORT).is_file():
+        return None
+    _BACKEND_OUT.mkdir(parents=True, exist_ok=True)
     dest = _BACKEND_OUT / src.name
     shutil.move(str(src), dest)
     return dest
@@ -74,6 +81,7 @@ def main() -> None:
     args = parser.parse_args()
 
     stryker_args = mit_parallelitaet(["dotnet", "stryker"], PARALLELITAET_BACKEND)
+    stryker_args += ["--config-file", str(_CONFIG)]
     if args.mutate:
         for pattern in resolve_mutate(",".join(args.mutate), _PROJECT_DIR, _REPO_ROOT):
             stryker_args += ["--mutate", pattern]
@@ -89,7 +97,7 @@ def main() -> None:
     before = _snapshot_run_dirs()
     # Binär: Stryker schreibt über den Dateideskriptor, eine Textkodierung griffe hier nie.
     with RunLock(_TMP_FILE), open(_TMP_FILE, "wb") as out:
-        result = subprocess.run(begrenzt(stryker_args), cwd=str(_REPO_ROOT), stdout=out,
+        result = subprocess.run(begrenzt(stryker_args), cwd=str(_TEST_PROJECT_DIR), stdout=out,
                                 stderr=subprocess.STDOUT)
 
     # Rohoutput nur zeigen, wenn er zur Analyse gebraucht wird: bei Erfolg trägt er nichts bei,

@@ -261,8 +261,9 @@ def test_dotnet_stryker_wiederholtes_mutate_flag_verliert_kein_muster(
     monkeypatch.setattr(modul, "_snapshot_run_dirs", lambda: set())
     monkeypatch.setattr(modul, "_move_new_run", lambda _vorher: None)
     cli_aufruf(monkeypatch, modul, "--mutate", "Domain/A.cs", "--mutate", "Domain/B.cs")
-    assert stryker_lauf[0] == ["dotnet", "stryker", *_PARALLEL_BACKEND, "--mutate", "Domain/A.cs",
-                               "--mutate", "Domain/B.cs"]
+    assert stryker_lauf[0] == ["dotnet", "stryker", *_PARALLEL_BACKEND,
+                               "--config-file", str(modul._CONFIG),
+                               "--mutate", "Domain/A.cs", "--mutate", "Domain/B.cs"]
 
 
 @pytest.mark.aufrufpfad("dotnet-stryker")
@@ -272,8 +273,9 @@ def test_dotnet_stryker_uebergibt_mutate_je_datei_als_eigenes_flag(
     monkeypatch.setattr(modul, "_snapshot_run_dirs", lambda: set())
     monkeypatch.setattr(modul, "_move_new_run", lambda _vorher: None)
     code = cli_aufruf(monkeypatch, modul, "--mutate", "Domain/A.cs,Domain/B.cs")
-    assert stryker_lauf[0] == ["dotnet", "stryker", *_PARALLEL_BACKEND, "--mutate", "Domain/A.cs",
-                               "--mutate", "Domain/B.cs"]
+    assert stryker_lauf[0] == ["dotnet", "stryker", *_PARALLEL_BACKEND,
+                               "--config-file", str(modul._CONFIG),
+                               "--mutate", "Domain/A.cs", "--mutate", "Domain/B.cs"]
     assert code == 1
     assert "keinen neuen Report" in capsys.readouterr().err
 

@@ -61,8 +61,8 @@
   },
   "prozesscode.anchors": {
     "beurteilbar": 380,
-    "getoetet": 205,
-    "messung": "mutmut 3.8.1, Wertung 3"
+    "getoetet": 206,
+    "messung": "mutmut 3.9.0, Wertung 3"
   },
   "prozesscode.check-atdd-gate": {
     "beurteilbar": 200,
@@ -95,9 +95,9 @@
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.dotnet-stryker": {
-    "beurteilbar": 168,
-    "getoetet": 142,
-    "messung": "mutmut 3.8.1, Wertung 3"
+    "beurteilbar": 171,
+    "getoetet": 145,
+    "messung": "mutmut 3.9.0, Wertung 3"
   },
   "prozesscode.dotnet-test": {
     "beurteilbar": 482,
@@ -435,9 +435,9 @@
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.session-agenda": {
-    "beurteilbar": 1002,
-    "getoetet": 533,
-    "messung": "mutmut 3.8.1, Wertung 3"
+    "beurteilbar": 1016,
+    "getoetet": 546,
+    "messung": "mutmut 3.9.0, Wertung 3"
   },
   "prozesscode.stryker-frontend": {
     "beurteilbar": 191,

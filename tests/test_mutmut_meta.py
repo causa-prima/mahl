@@ -49,10 +49,18 @@ def _mutmut_tabelle() -> dict:
     pfade = sorted((mr.ROOT / ".venv" / "lib").glob("python*/site-packages/mutmut/stats.py"))
     if not pfade:
         pytest.skip("kein venv mit mutmut – Herstellung: dev-workflow.md, DEV-python-werkzeuge")
-    for knoten in ast.walk(ast.parse(pfade[0].read_text(encoding="utf-8"))):
+    baum = ast.parse(pfade[0].read_text(encoding="utf-8"))
+    # Seit 3.9 steht ein Schlüssel als Konstante (`SUSPICIOUS_EXIT_CODE: "suspicious"`) –
+    # literal_eval kennt keine Namen, die Konstanten des Moduls werden vorher aufgelöst.
+    konstanten = {k.targets[0].id: k.value.value for k in baum.body
+                  if isinstance(k, ast.Assign) and isinstance(k.targets[0], ast.Name)
+                  and isinstance(k.value, ast.Constant)}
+    for knoten in ast.walk(baum):
         if (isinstance(knoten, ast.Assign) and isinstance(knoten.targets[0], ast.Name)
                 and knoten.targets[0].id == "status_by_exit_code"):
-            return ast.literal_eval(knoten.value.args[1])
+            tabelle = knoten.value.args[1]
+            return {konstanten[s.id] if isinstance(s, ast.Name) else ast.literal_eval(s):
+                    ast.literal_eval(w) for s, w in zip(tabelle.keys, tabelle.values, strict=True)}
     raise AssertionError("status_by_exit_code nicht gefunden – mutmut hat die Tabelle verlegt")
 
 

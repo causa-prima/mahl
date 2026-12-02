@@ -79,7 +79,9 @@ ROOT = Path(__file__).resolve().parent.parent
 
 # Modul-Arten. RAHMEN und ZUSTAND werden immer gerendert, aber an verschiedenen Stellen:
 # RAHMEN als eigener Block VOR der Agenda, ZUSTAND als Kopf INNERHALB der Agenda.
-RAHMEN, ZUSTAND, AUFGABE, STUB = "rahmen", "zustand", "aufgabe", "stub"
+# BEFUND steht voll zwischen Aufgabe und Nachrang: Die Auffangnetze melden, dass eine Prüfung
+# umgangen wurde oder aus ist – das wartet nicht darauf, dass der User es anspricht.
+RAHMEN, ZUSTAND, AUFGABE, STUB, BEFUND = "rahmen", "zustand", "aufgabe", "stub", "befund"
 
 
 @dataclass
@@ -624,11 +626,11 @@ MODULE: list[tuple[str, str, callable]] = [
     ("open-questions", ZUSTAND, modul_open_questions),
     ("td-due", STUB, modul_td_due),
     ("ungeclusterte-szenarien", STUB, modul_ungeclusterte_szenarien),
-    # STUB, nicht AUFGABE: ein defekter Verweis ist ein Befund, kein Arbeitsauftrag für die
-    # Session. Er meldet sich nur, wenn wirklich etwas kaputt ist.
-    ("anker-defekt", STUB, modul_anker_defekt),
-    ("ordinale", STUB, modul_ordinale),
-    ("commit-hook", STUB, modul_commit_hook),
+    # BEFUND, nicht AUFGABE: Ein defekter Verweis ist kein Arbeitsauftrag für die Session.
+    # Aber auch nicht nachrangig – er belegt, dass eine Prüfung umgangen wurde oder aus ist.
+    ("anker-defekt", BEFUND, modul_anker_defekt),
+    ("ordinale", BEFUND, modul_ordinale),
+    ("commit-hook", BEFUND, modul_commit_hook),
 ]
 
 ABRUF = "python3 -m prozesscode.session-agenda --only <name>"
@@ -637,6 +639,13 @@ ABRUF = "python3 -m prozesscode.session-agenda --only <name>"
 # gleichrangig; „außer der User sagt es an" statt „nicht bearbeiten", weil die Liste der
 # Übersteuerungs-Pfad ist und kein Verbot.
 NACHRANG = "Nachrangig – nicht Gegenstand dieser Session, außer der User sagt es an"
+
+# Ein Befund heißt: Die Edit-/Write-Prüfungen hätten das verhindern sollen und wurden umgangen,
+# oder eine Prüfung ist aus. Nicht die Aufgabe der Session, aber der Agent bringt ihn selbst zur
+# Sprache – unter NACHRANG bliebe er liegen, bis der User ihn zufällig bemerkt.
+BEFUND_LABEL = ("Befund – eine Prüfung wurde umgangen oder ist aus: zu Beginn dem User nennen "
+                "(was, wo, auf welchem Weg vermutlich hereingekommen) und fragen, ob wir jetzt "
+                "nachgehen")
 
 
 def abruf(name: str) -> str:
@@ -699,6 +708,11 @@ def rendere(bloecke: dict[str, Block], warnungen: list[str]) -> str:
     else:
         teile.append("--- Nächste Aufgabe: keine erzwungen, frei für das, was ansteht. ---")
 
+    befunde = [block.inhalt or block.stub for name, art, _ in MODULE
+               if art == BEFUND and (block := bloecke.get(name)) and block.stub]
+    if befunde:
+        teile += ["", f"--- {BEFUND_LABEL} ---", *befunde]
+
     stubs = [
         f"  - {name}: {block.stub}"
         for name, art, _ in MODULE
@@ -734,17 +748,23 @@ _WEG_PRAEFIX = "→ "
 
 
 def ueberblick(bloecke: dict[str, Block]) -> dict:
-    """Aufgabe (Einzeiler + „→"-Ausweg), Phase/Story/Lauf, Namen der nachrangigen Punkte."""
+    """Aufgabe (Einzeiler + „→"-Ausweg), Phase/Story/Lauf, Befunde und nachrangige Punkte.
+
+    Befunde und Nachrangiges als Einzeiler in Rangfolge, nicht als Modulnamen: Die Namen kennt
+    nur der Agent – `ordinale` sagt dem User nicht, dass Fundstellen offen sind.
+    """
     aufgabe = waehle_aufgabe(bloecke)
     block = bloecke.get(aufgabe) if aufgabe else None
     weg = next((z.removeprefix(_WEG_PRAEFIX) for z in block.inhalt.splitlines()
                 if z.startswith(_WEG_PRAEFIX)), None) if block else None
     zustand = bloecke["memory-state"].inhalt if "memory-state" in bloecke else ""
     werte = {k: (m.group(1) if (m := r.search(zustand)) else None) for k, r in _ZUSTAND_RE.items()}
-    nachrangig = sorted(name for name, art, _ in MODULE
-                        if art in (AUFGABE, STUB) and name != aufgabe
-                        and (b := bloecke.get(name)) and b.stub)
-    return {"aufgabe": block.stub if block else None, "weg": weg, **werte, "nachrangig": nachrangig}
+    def einzeiler(*arten: str) -> list[str]:
+        return [b.stub for name, art, _ in MODULE
+                if art in arten and name != aufgabe and (b := bloecke.get(name)) and b.stub]
+
+    return {"aufgabe": block.stub if block else None, "weg": weg, **werte,
+            "nachrangig": einzeiler(AUFGABE, STUB), "befunde": einzeiler(BEFUND)}
 
 
 # --- Injektions-Blöcke -------------------------------------------------------

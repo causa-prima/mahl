@@ -132,7 +132,7 @@ E   ModuleNotFoundError: No module named 'gibt_es_nicht'
 ERROR tests/test_zz_gegenprobe_kaputt.py
 !!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
 !!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
-2030 tests collected, 1 error in 0.62s
+2758 tests collected, 1 error in 2.23s
 Failed to collect list of tests
 """
 

@@ -114,8 +114,10 @@ def test_ueberblick_nennt_aufgabe_mit_ausweg_story_und_lauf_ohne_szenarienliste(
         "phase": "SKELETON 🔄",
         "story": "US-602 (Rezept-Erfassung)",
         "lauf": "`run-9` „Anlegen·Validierung Titel und Anweisung\" (Full-Stack)",
-        "nachrangig": sorted(n for n, art, _ in agenda.MODULE
-                             if art in (agenda.AUFGABE, agenda.STUB) and n != "retro"),
+        # Die Einzeiler in Rangfolge, nicht die Modulnamen: `ordinale` sagt dem User nichts.
+        "nachrangig": [f"{n}-stub" for n, art, _ in agenda.MODULE
+                       if art in (agenda.AUFGABE, agenda.STUB) and n != "retro"],
+        "befunde": [f"{n}-stub" for n, art, _ in agenda.MODULE if art == agenda.BEFUND],
     }
 
 
@@ -190,6 +192,33 @@ def test_silent_modules_produce_no_stub_line():
     b = blocks()
     b["td-due"] = agenda.Block(stub="")
     assert "td-due" not in agenda.rendere(b, [])
+
+
+def test_befunde_stehen_voll_zwischen_aufgabe_und_nachrang_mit_auftrag_an_den_agenten():
+    """„Nachrangig, außer der User sagt es an" ließ Befunde liegen: Der User hätte sie sehen
+    und ansprechen müssen. Ein Befund heißt, dass
+    eine Prüfung umgangen wurde – der Agent nennt ihn deshalb selbst und fragt nach."""
+    out = agenda.rendere(blocks(retro=True), [])
+    kopf = f"--- {agenda.BEFUND_LABEL} ---"
+    assert out.index("retro-inhalt") < out.index(kopf) < out.index("ordinale-inhalt")
+    assert out.index("ordinale-inhalt") < out.index(f"--- {agenda.NACHRANG} ---")
+    assert "ordinale-stub" not in out  # voll, nicht zusätzlich als Einzeiler
+    assert "fragen" in agenda.BEFUND_LABEL
+
+
+def test_ein_befund_ohne_inhalt_erscheint_mit_seinem_einzeiler():
+    """Fällt eine Prüfung aus, steht der Grund im Einzeiler – er darf nicht verschwinden."""
+    b = blocks()
+    b["ordinale"] = agenda.Block(stub="⚠️ Ordinal-Prüfung fiel aus: kaputt")
+    assert "⚠️ Ordinal-Prüfung fiel aus: kaputt" in agenda.rendere(b, [])
+
+
+def test_ohne_befund_kein_befund_abschnitt():
+    b = blocks()
+    for name, art, _f in agenda.MODULE:
+        if art == agenda.BEFUND:
+            b[name] = agenda.Block(stub="")
+    assert agenda.BEFUND_LABEL not in agenda.rendere(b, [])
 
 
 def test_the_task_slot_stays_filled_without_a_claim():
@@ -564,10 +593,13 @@ def test_ordinal_modul_faellt_nie_still_aus(monkeypatch):
     assert "Bestand nicht lesbar" in agenda.modul_ordinale().stub
 
 
-def test_anker_modul_beansprucht_den_aufgaben_slot_nicht():
-    """Ein defekter Verweis ist ein Befund, kein Arbeitsauftrag für die Session."""
+def test_auffangnetze_melden_befunde_und_beanspruchen_den_aufgaben_slot_nicht():
+    """Ein defekter Verweis ist ein Befund, kein Arbeitsauftrag für die Session – aber auch
+    nichts Nachrangiges: Er belegt, dass eine Prüfung umgangen wurde oder aus ist."""
     arten = {name: art for name, art, _f in agenda.MODULE}
-    assert arten["anker-defekt"] == agenda.STUB
+    befunde = {"anker-defekt", "ordinale", "commit-hook"}
+    assert {n for n, a in arten.items() if a == agenda.BEFUND} == befunde
+    assert agenda.waehle_aufgabe(blocks(**dict.fromkeys(befunde, True))) is None
 
 
 # --- Repo-Zustand ------------------------------------------------------------

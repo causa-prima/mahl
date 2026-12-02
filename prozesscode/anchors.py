@@ -122,7 +122,11 @@ SKIP_ORDNER = frozenset({".git", "node_modules", "bin", "obj", "dist", "coverage
                          # Vollständige Repo-Kopie, die mutmut für den Mutationslauf anlegt.
                          # Ohne sie meldet die Prüfung nach jedem Lauf den Bestand doppelt –
                          # gemessen 386 „defekte" Verweise, die es nur in der Kopie gibt.
-                         "mutants"})
+                         "mutants",
+                         # Fremder Code wie `node_modules`, gitignored. Paket-Doku führt
+                         # Beispiele wie `§1.2`, die als Gliederungsnummern gälten, und rund
+                         # 1.900 Textdateien verlängerten jeden Scan um Sekunden.
+                         ".venv"})
 
 # Von einem Werkzeug geschrieben, nicht von Hand gepflegt: Ein Verweis kann dort weder
 # entstehen noch veralten. `package-lock.json` allein stellte 13.012 der 22.723 Zahl-Vorkommen

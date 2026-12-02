@@ -43,7 +43,7 @@ BESTAND = """# Lessons Learned
   Quelle: Orchestrator
   Stufe: GEFANGEN
   Gefunden durch: SELBST
-  Ursache: WERKZEUG (geprüft: Lauf in Zeile 3)
+  Ursache: WERKZEUG (geprüft: Lauf zeigt den Fehler)
   Was: Viertens.
   Warum: Das Werkzeug.
   Behandelt: Fix in abc1234

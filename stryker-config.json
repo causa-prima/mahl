@@ -1,7 +1,6 @@
 {
   "stryker-config": {
-    "project": "Server/mahl.Server.csproj",
-    "test-projects": ["Server.Tests/mahl.Server.Tests.csproj"],
+    "project": "mahl.Server.csproj",
     "test-runner": "mtp",
     "coverage-analysis": "perTest",
     "mutation-level": "Complete",

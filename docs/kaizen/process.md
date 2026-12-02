@@ -498,7 +498,12 @@ Die **Agenda** selbst ist einer dieser fünf Blöcke und enthält zusammenhänge
    die Ausgabe von `--only <name>` für dieses Modul; keine zusammenfassende Kopfzeile davor,
    die den Inhalt darunter doppelte. Umgekehrt heißt das: Jeder Modulinhalt muss ohne
    Rahmenzeile sagen, worum es geht und was zu tun ist.
-3. **Einzeiler** – je unterdrücktem Modul eine Zeile **mit seinem Messwert** (`Backlog 21
+3. **Befunde** – was die Auffangnetze (`anker-defekt`, `ordinale`, `commit-hook`) melden, voll
+   und unter eigenem Label. Ein Befund heißt, dass eine Prüfung umgangen wurde oder aus ist –
+   die Edit-/Write-Hooks hätten ihn verhindern sollen. Er beansprucht den Aufgaben-Slot nicht,
+   aber der Agent nennt ihn zu Beginn selbst (was, wo, auf welchem Weg) und fragt, ob wir ihm
+   jetzt nachgehen. Als Einzeiler unter „Nachrangig" bliebe er liegen, bis der User ihn bemerkt.
+4. **Einzeiler** – je unterdrücktem Modul eine Zeile **mit seinem Messwert** (`Backlog 21
    drainbar`, `4/15 Defekte, 2/15 Sessions`). Ein unterdrückter Block darf nie verschwinden: Man kann nicht
    anfordern, wovon man nicht weiß, dass es existiert, und der User übersteuert regelmäßig.
    Der Rang steht im **Label** des Abschnitts („Nachrangig – nicht Gegenstand dieser Session,

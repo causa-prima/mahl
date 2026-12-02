@@ -24,6 +24,7 @@ from importlib import import_module
 import pytest
 
 anchors = import_module("prozesscode.anchors")
+ordinale = import_module("prozesscode.ordinale")
 
 
 GUIDELINE = """# TypeScript-Guideline
@@ -236,6 +237,18 @@ def test_lokale_artefaktordner_werden_uebersprungen(tmp_path):
     (tmp_path / "Server" / "wwwroot" / "assets").mkdir(parents=True)
     (tmp_path / "Server" / "wwwroot" / "assets" / "app.md").write_text("x", encoding="utf-8")
     assert anchors.lies_bestand(tmp_path) == {}
+
+
+def test_virtuelle_python_umgebung_wird_uebersprungen(tmp_path):
+    """`.venv/` ist fremder Code wie `node_modules/`: Darin entsteht kein Verweis von uns, die
+    Paket-Doku führt aber Beispiele wie `§1.2`."""
+    paket = tmp_path / ".venv" / "lib" / "python3.12" / "site-packages" / "paket"
+    paket.mkdir(parents=True)
+    (paket / "index.py").write_text('"""references like ``§1.2``"""\n', encoding="utf-8")
+    (paket / "README.md").write_text("Siehe [XXX-weg](a.md#XXX-weg).\n", encoding="utf-8")
+
+    assert anchors.relevante_eintraege(tmp_path) == []
+    assert ordinale.bestand(tmp_path) == []
 
 
 def test_historie_wird_uebersprungen(tmp_path):

@@ -8,12 +8,13 @@ const UEBERBLICK = {
   phase: 'SKELETON 🔄',
   story: 'US-602 (Rezept-Erfassung)',
   lauf: '`run-9` „Anlegen·Validierung Titel und Anweisung" (Full-Stack)',
-  nachrangig: ['abhaengigkeiten', 'obs-drain'],
+  nachrangig: ['Abhängigkeits-Durchsicht für 2026-12 fällig', 'OBS-Drain: Backlog 29 drainbar'],
+  befunde: [] as string[],
 }
 const BAND = {
   plugin: 'naechste-aufgabe',
   component: 'AbovePrompt',
-  props: { hasSurvey: false, isWorking: false, maxRows: 20, bodyColumns: 120,
+  props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 20, bodyColumns: 120,
            scroll: { offset: 0, bodyRows: 20 }, view: {} },
 } as const
 const START = { cwd: '/repo', surface: 'terminal', isInteractive: true } as const
@@ -22,7 +23,10 @@ type Lauf = { argv?: readonly string[], cwd?: string }
 
 // Steht für die Engine: die Agenda antwortet mit `stdout` (oder scheitert mit `exitCode`).
 // Gibt die Uhr zurück – der Agenda-Lauf startet über `$.clock.after`, erst `settle` lässt ihn laufen.
-function engine(on: On, laeufe: Lauf[], stdout: string, exitCode = 0): MockClock {
+// `settingsHooks` steht für die SessionStart-Hooks aus `.claude/settings.json`, die unter
+// `classic.SessionStart` laufen – einer davon baut die Agenda.
+function engine(on: On, laeufe: Lauf[], stdout: string, exitCode = 0,
+                settingsHooks: () => Promise<void> = async () => {}): MockClock {
   const uhr = mock.clock(on)
   on('session.start', (_$, e) => ({ cwd: e.cwd }))
   on('session.root', async () => ({ value: '/repo' }))
@@ -32,7 +36,7 @@ function engine(on: On, laeufe: Lauf[], stdout: string, exitCode = 0): MockClock
                       isStdoutTruncated: false, isStderrTruncated: false } }
   })
   on('prompt.submit', (_$, e) => ({ text: e.text }))
-  on('classic.SessionStart', () => ({}))
+  on('classic.SessionStart', async () => { await settingsHooks(); return {} })
   // Was die Engine selbst über dem Prompt zeichnet – sichtbar, wenn die Mod das Band abgibt.
   on('ui.render', ($, e) => {
     const { Text } = $.ui.resolve(e)
@@ -63,8 +67,24 @@ test('zeigt nach dem Start Aufgabe mit Weg, Story und Lauf und die übrigen Punk
     expect(t).toContain('Als Nächstes:')
     expect(t).toContain('Retro-Auslöser: 15/15 Defekte, 3/15 Sessions  [RETRO FÄLLIG] → Session mit Skill `kaizen` beginnen.')
     expect(t).toContain('Story US-602 (Rezept-Erfassung) · nächster Lauf `run-9` „Anlegen·Validierung Titel und Anweisung" (Full-Stack)')
-    expect(t).toContain('Außerdem offen: abhaengigkeiten, obs-drain')
+    // Die Einzeiler, nicht die Modulnamen – `ordinale` sagt dem User nichts.
+    expect(t).toContain('Außerdem offen:')
+    expect(t).toContain('· Abhängigkeits-Durchsicht für 2026-12 fällig')
+    expect(t).toContain('· OBS-Drain: Backlog 29 drainbar')
+    expect(t).not.toContain('Befund')
   }
+})
+
+test('ein Befund steht eigens über dem Nachrangigen', async ($, on) => {
+  const befund = 'Gliederungsnummern: 1 Fundstelle(n)'
+  const uhr = engine(on, [], JSON.stringify({ ...UEBERBLICK, befunde: [befund] }))
+  await $.session.start(START)
+  await uhr.settle()
+
+  const t = await texte($, 'terminal')
+  const zeile = t.findIndex(z => z.includes(befund))
+  expect(t[zeile]).toContain('Befund – Prüfung umgangen oder aus:')
+  expect(zeile).toBeLessThan(t.findIndex(z => z.includes('Außerdem offen:')))
 })
 
 test('verschwindet mit dem ersten Prompt', async ($, on) => {
@@ -92,6 +112,24 @@ test('erscheint nach /clear wieder – dort feuert nur der Settings-Hook Session
 
   expect(laeufe).toHaveLength(2)
   expect((await texte($, 'terminal')).join('\n')).toContain('Als Nächstes:')
+})
+
+test('nach /clear wartet das Band nicht auf die Settings-Hooks', async ($, on) => {
+  // Mit `await next(e)` vor dem Zeigen käme das Band erst nach den Settings-Hooks, und dann
+  // begänne erst das Lesen der Agenda.
+  let freigeben = () => {}
+  const laufen = new Promise<void>(r => { freigeben = r })
+  const uhr = engine(on, [], JSON.stringify(UEBERBLICK), 0, () => laufen)
+  await $.session.start(START)
+  await uhr.settle()
+  await $.prompt.submit({ text: 'mach weiter', wait: false, origin: { kind: 'composer' } })
+
+  const sessionStart = $.classic.SessionStart({ source: 'clear' })
+  await uhr.settle()
+
+  expect((await texte($, 'terminal')).join('\n')).toContain('Als Nächstes:')
+  freigeben()
+  await sessionStart
 })
 
 test('nach einer Zusammenfassung bleibt es aus – die Session läuft weiter', async ($, on) => {

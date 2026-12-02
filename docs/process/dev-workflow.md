@@ -320,6 +320,10 @@ erscheinen im Folgemonat wieder; ihre Gründe stehen im Rumpf des letzten Durchs
    (`release-metadata/<major>/releases.json`, Sicherheits-Releases beachten), Node (`nodejs.org/dist/index.json`,
    LTS-Linie aus `Client/.nvmrc`), PostgreSQL (`postgresql.org/support/versioning`, Image in
    `docker-compose.yml`). Python und Docker kommen aus Ubuntu und laufen mit dessen Updates.
+   **Zwei Fragen je Werkzeug:** der neueste Patch der eingetragenen Linie – und ob es eine
+   neuere Linie gibt (.NET: `release-metadata/releases-index.json`; Node: die neueste Zeile mit
+   gesetztem `lts` in `index.json`, dazu den Support-Status der eigenen Linie). Ein neuer Major
+   wird wie jeder andere vorgelegt; die eigene Linie allein verrät ihn nicht.
    Aktualisiert wird auf demselben Weg wie installiert – .NET:
    `curl -fsSL -o /tmp/dotnet-install.sh https://dot.net/v1/dotnet-install.sh && bash /tmp/dotnet-install.sh --channel <major> --install-dir ~/.dotnet`,
    Node: `fnm install <LTS-Linie> && fnm default <LTS-Linie>`.
@@ -459,6 +463,16 @@ dotnet ef database update --project Infrastructure --startup-project Server
 ## Mutation Testing (Stryker.NET)
 
 **Konfiguration:** `stryker-config.json` im Repository-Root (für Server-Projekt).
+
+**Startverzeichnis ist `Server.Tests/`, nicht der Root.** Stryker.NET ab 5.0 erkennt eine
+einzelne `.sln`/`.slnx` im Startverzeichnis selbst und wechselt in den Solution-Modus. Im Root
+läge `mahl.slnx`, und der Solution-Modus mutierte alle Projekte, also auch `Infrastructure`.
+Ab 5.1 bricht er außerdem ab, sobald `project` oder `test-projects` gesetzt ist; laut
+Maintainern ist das Absicht (Issue #3795). Der dokumentierte Weg in den Projektmodus ist der
+Start im Testprojekt. Der Wrapper startet deshalb dort und übergibt die Config mit
+`--config-file`. `project` nennt nur den Dateinamen (`mahl.Server.csproj`), weil das Testprojekt
+zwei Projekte referenziert. Stryker schreibt nach `Server.Tests/StrykerOutput/`, der Wrapper
+verschiebt den Report nach `StrykerOutput/Backend/`.
 
 ```bash
 # Gezielt: Nur eine Datei (~1 min)

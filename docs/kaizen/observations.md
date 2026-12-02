@@ -379,3 +379,14 @@ Schnitt Defekt/Reibung, Impact-Skala, Gefahr/Kandidaten-Bewertung, Drain-Mechani
 - Zusammen-erledigen: keiner
 - Aufschubgrund: Recherche – Ursache ungeklärt; sie einzugrenzen braucht mehrere Mutationsläufe mit verschiedenen IDs, je Minuten
 - Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
+
+## OBS-S159-1 – Schreibende Ad-hoc-Scripte ändern Dateien an den Edit/Write-Hooks vorbei
+- Quelle: Orchestrator
+- Status: NEU
+- Impact: MITTEL    Häufigkeit: gelegentlich
+- Kategorie: TOOLING    Kontext: Hook/Script
+- Beobachtung: Auswertung der 112 Hauptsession-Logs (S159, Code-Mode-Bewertung): 174 Scratchpad-Python-Scripte wurden geschrieben, davon ändern 51 Dateien selbst (45 direkt, 6 zusätzlich mit subprocess) – Massen-Umbauten wie rename.py, phase1_umbau.py, umzug4a.py, drop_placeholders.py, fix_header.py, msg-update*.py. Erkannt per Textmuster (write_text, .write(, open(…'w'), unlink, shutil), nicht einzeln gesichtet. Dazu 80 python3-Heredocs, nicht nach Art ausgewertet. Für die Änderungen dieser Scripte laufen weder die PreToolUse-Checks aus dispatch-edit-write (u. a. check-ordinale, check-adr-capture, check-ref-direction, check-obs-capture) noch die Hinweise aus check-code-quality-nonblocking. Einzige Kontrolle ist die --allow-once-Freigabe des Script-Aufrufs, und die zeigt den Aufruf, nicht den Script-Inhalt. Ob dadurch tatsächlich Verstöße durchgingen, ist nicht ausgewertet; check-anchors wird laut committing-Skill zusätzlich vor dem Commit geprüft, die übrigen Checks nicht erhoben. Belegter Fall (S159, Sichtung Session-Log 2263a3c7): In S158 schrieb ein Python-Heredoc mit --allow-once (2026-12-01 11:51, Commit a2892ae) tests/test_lessons_entry.py großteils neu – darin eine Testzeile, die auf eine Zeilennummer verwies und die check-ordinale blockiert hätte. Der Inhalt stand im Freigabe-Prompt, aber als Teil eines 303-zeiligen Heredocs. Aufgefallen ist sie erst im Bestandsscan der Session-Agenda, wo sie als nachrangiger Einzeiler unbemerkt blieb. Damit ist belegt, dass über diesen Weg Verstöße bis in einen Commit kommen.
+- Vorprägung: In der S159-Bewertung von Claude Code Code Mode (CLAUDE_CODE_EXPERIMENTAL_CODE_MODE) aufgekommen: Massen-Edits über edit() im Skript liefen durch die Edit-Hooks (PreToolUse feuert für Aufrufe aus Code unter dem üblichen Tool-Namen – Doku code-mode#permission-checks und Binary 2.1.333). Ungeprüft, ob das Modell dort edit() statt eines Python-Scripts wählt.
+- Zusammen-erledigen: keiner
+- Aufschubgrund: User – Erfassung statt Sofortbehebung auf Nachfrage gewählt (S159)
+- Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten

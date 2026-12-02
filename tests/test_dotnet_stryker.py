@@ -2,7 +2,7 @@
 
 Gate-relevant ist der Exit-Code: rot, sobald Stryker oder die Auswertung (stryker-summary) rot
 ist, und auch dann, wenn Stryker gar keinen Report hinterlässt. Die Stryker-Ausgabe ist echt
-und gespeichert (`fixtures/dotnet_stryker_out.txt`, Stryker.NET 5.0.0, grüner Lauf); ersetzt
+und gespeichert (`fixtures/dotnet_stryker_out.txt`, Stryker.NET 5.2.0, grüner Lauf); ersetzt
 sind nur die beiden Prozesse und die Verzeichnisse.
 """
 import os
@@ -17,13 +17,17 @@ from conftest import cli_aufruf
 
 ds = import_module("prozesscode.dotnet-stryker")
 grenzen = import_module("prozesscode._stryker_grenzen")
-_STRYKER = ["dotnet", "stryker", "--concurrency", str(grenzen.PARALLELITAET_BACKEND)]
-_STRYKER_TEXT = " ".join(_STRYKER)
+
+
+def _stryker_befehl(wurzel: Path) -> list[str]:
+    return ["dotnet", "stryker", "--concurrency", str(grenzen.PARALLELITAET_BACKEND),
+            "--config-file", str(wurzel / "stryker-config.json")]
+
 
 _STRYKER_AUSGABE = (Path(__file__).parent / "fixtures" / "dotnet_stryker_out.txt").read_bytes()
 # Schlusszeile eines Laufs unter der Break-Schwelle, wörtlich aus einer echten Wrapper-Ausgabe.
 _BREAK_ZEILE = b"[08:41:50 WRN] Final mutation score is below threshold break. Crashing...\n"
-_PREVIEW_ZEILE = ("[08:40:40 WRN] The Microsoft Test Platform testrunner is currently in preview. "
+_PREVIEW_ZEILE = ("[10:27:24 WRN] The Microsoft Test Platform testrunner is currently in preview. "
                   "Results should be verified since this feature is still being tested.")
 _LAUF = "2026-11-05.08-40-27"
 _FRUEHERER_LAUF = "2026-10-29.15-57-55"
@@ -32,8 +36,9 @@ _FRUEHERER_LAUF = "2026-10-29.15-57-55"
 class StrykerAttrappe:
     """Ersetzt beide Prozesse. `dotnet stryker` schreibt die echte Ausgabe über den
     Dateideskriptor in die übergebene Datei – wie der echte Prozess – und legt wie Stryker.NET
-    einen Zeitstempel-Ordner mit Report unter StrykerOutput/ an. `stryker-summary` liefert
-    nur seinen Exit-Code."""
+    einen Zeitstempel-Ordner unter `<Startverzeichnis>/StrykerOutput/` an: mit Report, oder leer
+    wie Stryker.NET 5.2 bei einem Abbruch vor dem Mutieren. `stryker-summary` liefert nur
+    seinen Exit-Code."""
 
     def __init__(self, wurzel: Path):
         self.wurzel = wurzel
@@ -42,16 +47,19 @@ class StrykerAttrappe:
         self.stryker_exit = 0
         self.summary_exit = 0
         self.legt_report_an = True
+        self.legt_leeren_ordner_an = False
 
     def __call__(self, argumente, **kw):
         self.aufrufe.append((list(argumente), kw))
         if "stryker" not in argumente:
             return subprocess.CompletedProcess(argumente, self.summary_exit)
         os.write(kw["stdout"].fileno(), self.ausgabe)
+        lauf = Path(kw["cwd"]) / "StrykerOutput" / _LAUF
         if self.legt_report_an:
-            reports = self.wurzel / "StrykerOutput" / _LAUF / "reports"
-            reports.mkdir(parents=True)
-            (reports / "mutation-report.json").write_text("{}", encoding="utf-8")
+            (lauf / "reports").mkdir(parents=True)
+            (lauf / "reports" / "mutation-report.json").write_text("{}", encoding="utf-8")
+        elif self.legt_leeren_ordner_an:
+            lauf.mkdir(parents=True)
         return subprocess.CompletedProcess(argumente, self.stryker_exit)
 
 
@@ -62,7 +70,9 @@ def stryker(tmp_path, monkeypatch) -> StrykerAttrappe:
     wurzel = tmp_path / "repo"
     monkeypatch.setattr(ds, "_REPO_ROOT", wurzel)
     monkeypatch.setattr(ds, "_TMP_FILE", wurzel / ".claude" / "tmp" / "stryker_out.txt")
-    monkeypatch.setattr(ds, "_STRYKER_OUT", wurzel / "StrykerOutput")
+    monkeypatch.setattr(ds, "_CONFIG", wurzel / "stryker-config.json")
+    monkeypatch.setattr(ds, "_TEST_PROJECT_DIR", wurzel / "Server.Tests")
+    monkeypatch.setattr(ds, "_LAUF_OUT", wurzel / "Server.Tests" / "StrykerOutput")
     monkeypatch.setattr(ds, "_BACKEND_OUT", wurzel / "StrykerOutput" / "Backend")
     monkeypatch.setattr(ds, "_PROJECT_DIR", wurzel / "Server")
     (wurzel / "StrykerOutput" / "Backend" / _FRUEHERER_LAUF / "reports").mkdir(parents=True)
@@ -72,7 +82,8 @@ def stryker(tmp_path, monkeypatch) -> StrykerAttrappe:
     return attrappe
 
 
-def _kopf(stryker: StrykerAttrappe, befehl: str = _STRYKER_TEXT) -> str:
+def _kopf(stryker: StrykerAttrappe, befehl: str | None = None) -> str:
+    befehl = befehl or " ".join(_stryker_befehl(stryker.wurzel))
     tmp_datei = stryker.wurzel / ".claude" / "tmp" / "stryker_out.txt"
     return f"Starte: {befehl}\nLive-Output (Fortschritt während des Laufs) → {tmp_datei}\n"
 
@@ -93,17 +104,21 @@ def test_gruener_lauf_zeigt_nur_start_und_ablage_und_verschiebt_den_report(
     assert ausgabe.err == ""
     ablage = stryker.wurzel / "StrykerOutput"
     assert (ablage / "Backend" / _LAUF / "reports" / "mutation-report.json").is_file()
-    assert not (ablage / _LAUF).exists()
+    assert not (stryker.wurzel / "Server.Tests" / "StrykerOutput" / _LAUF).exists()
     assert (ablage / "Backend" / _FRUEHERER_LAUF).is_dir()
 
 
-def test_stryker_laeuft_im_repo_root_und_schreibt_stdout_und_stderr_in_die_live_datei(
-        stryker, monkeypatch):
+def test_stryker_laeuft_im_testprojekt_mit_der_config_aus_dem_repo_root(stryker, monkeypatch):
+    """Stryker.NET ab 5.0 wechselt in den Solution-Modus, sobald im Startverzeichnis genau eine
+    .sln/.slnx liegt – im Repo-Root also wegen `mahl.slnx`. Ab 5.1 bricht es dort ab, weil
+    `project` gesetzt ist. Der dokumentierte Weg in den Projektmodus ist der Start im
+    Testprojekt (stryker-mutator.io/docs/stryker-net/operating-modes); die Config bleibt im
+    Root und wird ausdrücklich übergeben, weil Stryker sonst im Startverzeichnis sucht."""
     cli_aufruf(monkeypatch, ds)
 
     argumente, kw = stryker.aufrufe[0]
-    assert argumente == [*grenzen.SPEICHERGRENZE, *_STRYKER]
-    assert kw["cwd"] == str(stryker.wurzel)
+    assert argumente == [*grenzen.SPEICHERGRENZE, *_stryker_befehl(stryker.wurzel)]
+    assert kw["cwd"] == str(stryker.wurzel / "Server.Tests")
     assert kw["stderr"] is subprocess.STDOUT
     live = stryker.wurzel / ".claude" / "tmp" / "stryker_out.txt"
     assert live.read_bytes() == _STRYKER_AUSGABE  # bleibt zum Nachlesen liegen
@@ -182,6 +197,23 @@ def test_ohne_neuen_report_ist_es_ein_lauffehler_auch_bei_exit_null(stryker, mon
     assert len(stryker.aufrufe) == 1
 
 
+def test_ein_leerer_laufordner_ist_kein_report(stryker, monkeypatch, capsys):
+    """Stryker.NET 5.2 legt den Zeitstempel-Ordner an, bevor es an einer Option scheitert. Als
+    Report verschoben, meldete der Wrapper „Report verschoben" und die Auswertung las den
+    vorigen Report – bei einem Abbruch mit Exit 0 wäre das alte Ergebnis als neues erschienen."""
+    stryker.legt_report_an = False
+    stryker.legt_leeren_ordner_an = True
+
+    code = cli_aufruf(monkeypatch, ds)
+
+    assert code == 1
+    assert capsys.readouterr().err == (
+        "\nStryker hat keinen neuen Report erzeugt (Exit 0) – Lauf-Fehler.\n")
+    assert len(stryker.aufrufe) == 1
+    assert sorted(p.name for p in (stryker.wurzel / "StrykerOutput" / "Backend").iterdir()) == [
+        _FRUEHERER_LAUF]
+
+
 def test_ohne_neuen_report_bleibt_der_exit_code_von_stryker(stryker, monkeypatch):
     stryker.legt_report_an = False
     stryker.stryker_exit = 3
@@ -220,7 +252,7 @@ def test_mutate_wird_gegen_server_geprueft_und_weitergereicht(stryker, monkeypat
 
     cli_aufruf(monkeypatch, ds, "--mutate", "Domain/Foo.cs")
 
-    assert stryker.aufrufe[0][0] == [*grenzen.SPEICHERGRENZE, *_STRYKER,
+    assert stryker.aufrufe[0][0] == [*grenzen.SPEICHERGRENZE, *_stryker_befehl(stryker.wurzel),
                                      "--mutate", "Domain/Foo.cs"]
 
 
@@ -238,9 +270,9 @@ def test_repo_root_relatives_mutate_bricht_vor_dem_lauf_mit_vorschlag_ab(
 
 
 def test_snapshot_kennt_nur_laufordner(stryker):
-    """Backend/ und Frontend/ sind Ablagen, Dateien keine Läufe."""
-    ablage = stryker.wurzel / "StrykerOutput"
-    (ablage / _LAUF).mkdir()
+    """Dateien sind keine Läufe."""
+    ablage = stryker.wurzel / "Server.Tests" / "StrykerOutput"
+    (ablage / _LAUF).mkdir(parents=True)
     (ablage / "notiz.txt").write_text("", encoding="utf-8")
 
     assert ds._snapshot_run_dirs() == {ablage / _LAUF}
