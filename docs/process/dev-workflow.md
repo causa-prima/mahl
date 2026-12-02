@@ -330,7 +330,10 @@ erscheinen im Folgemonat wieder; ihre Gründe stehen im Rumpf des letzten Durchs
    **Claude Code:** Abgleich nach [Anknüpfung an Claude Code](claude-code-anknuepfung.md#CCA-abgleich).
 2. Dem User vorlegen: je Paket aktuell → neu, Majors und Lücken hervorgehoben, bei Majors die
    Breaking Changes aus dem Changelog; beim Claude-Code-Abgleich die berührten Anknüpfungen mit
-   Befund. Er entscheidet je Update und führt es selbst aus – Edit auf die geschützten
+   Befund. Je Major nennt die Vorlage die bestehenden Einträge zu Paket oder Plattform
+   (`python3 -m prozesscode.td list`, `grep -i <name> docs/open-questions.md docs/history/adr.md
+   docs/AGENT_MEMORY.md`) oder „keine"; ein Vorhaben daraus wird am bestehenden Eintrag ergänzt,
+   nicht neu angelegt. Er entscheidet je Update und führt es selbst aus – Edit auf die geschützten
    Abhängigkeitsdateien und `dotnet add package` / `dotnet tool update` sind gesperrt.
 3. Nach den Updates verifizieren: Frontend per [Pflicht-Verifikation](#DEV-dependency-updates),
    Backend per `python3 -m prozesscode.dotnet-test`, Python-Werkzeuge per `python3 -m prozesscode.coverage-run`

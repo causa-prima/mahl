@@ -176,3 +176,147 @@ Kombinationen, Anker und CM-Bezug.
   Was: OBS-S158-1 (Mutationslauf bricht bei ä/ß in einer Testparameter-ID ab) bekam Bezug: LL-S158-1, einen Defekt ohne Zusammenhang. Vor dem Commit entfernt.
   Warum: Beim Zusammenstellen des Aufrufs übernahm ich die zuletzt benutzte LL-ID, ohne zu fragen, ob ein Bezug besteht.
   Behandelt: entfernt; begründet keine: kein zuverlässiger Fix (gefangen) – ob ein Bezug inhaltlich passt, kann kein Werkzeug prüfen.
+
+## Session 159 – 2026-12-02
+
+- **LL-S159-1 – Bestandsscans lasen .venv – 21 falsche Gliederungsnummern in der Agenda**
+  Quelle: Orchestrator
+  Stufe: DURCHGERUTSCHT seit S159 (an den User)
+  Gefunden durch: SELBST
+  Tätigkeit: PROZESSCODE
+  Ursache: WERKZEUG (geprüft: anchors.SKIP_ORDNER kannte node_modules, nicht .venv (geprüft: Diff d3dcc25); 21 der 22 Treffer lagen in .venv/lib/python3.12/site-packages (geprüft: ordinale-Lauf in dieser Session))
+  Was: Die Agenda meldete 22 Gliederungsnummern, 21 davon aus Paket-Doku in .venv (mdit_py_plugins, pip – mit dem mutmut-Update 3.9 hineingekommen); die Zahl ging so an den User. Dazu verlängerten rund 1.900 Textdateien jeden Scan, das Band brauchte gut 2 s.
+  Warum: Die Ausschlussliste der Bestandsscans nennt nur Ordner, an die beim Bauen gedacht wurde; .venv liegt gitignored im Repo und wuchs mit dem Update.
+  Behandelt: behoben in d3dcc25 (.venv in SKIP_ORDNER, Test mit Fundstelle in .venv); begründet keine weitere Maßnahme: der Fix ist die Abstellung
+
+- **LL-S159-2 – Gliederungsnummer in einer Testzeile, per Heredoc an check-ordinale vorbei**
+  Quelle: Orchestrator
+  Stufe: DURCHGERUTSCHT seit S158 (committet)
+  Gefunden durch: AUTOMATIK
+  Tätigkeit: PROZESSCODE
+  Fehlgriff: REGEL VERFEHLT
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-doku-referenzen (geprüft: Datei in S158 per Bash-Heredoc mit --allow-once geschrieben, kein Edit/Write (geprüft: Session-Log 2263a3c7, 303-zeiliger Heredoc); Prinzipien werden bei jedem Session-Start eingespielt)
+  Was: tests/test_lessons_entry.py trug eine Gliederungsnummer in einer Testzeile, seit S158 committet; der Bestandsscan der Agenda meldete sie in S159.
+  Warum: Die Regel „Namen statt Nummern“ war im Kontext; check-ordinale hängt am Edit/Write-Hook und sah den Bash-Schreibweg nicht.
+  Behandelt: behoben in d3dcc25; der Schreibweg an den Edit-Hooks vorbei steht als OBS-S159-1 im Backlog (Abstellung dort); begründet keine eigene Maßnahme – vom User bestätigt
+
+- **LL-S159-3 – npm-cd-Regel wertete den Repo-Root in Anführungszeichen als Verzeichniswechsel**
+  Quelle: Subagent
+  Stufe: DURCHGERUTSCHT seit S111 (in Betrieb)
+  Gefunden durch: ANDERER AGENT
+  Tätigkeit: PROZESSCODE
+  Ursache: WERKZEUG (geprüft: cd_npm_conflict verglich das Ziel ohne Anführungszeichen zu entfernen (geprüft: Code); Hook-Aufruf von Hand: cd '<root>' && npm --prefix Client run typecheck → deny, ohne Quotes → allow)
+  Was: Der Bash-Hook blockte cd '<root>' && npm …, also genau den empfohlenen Weg npm --prefix, sobald der Root in Anführungszeichen stand. Code Mode stellt Befehlen das Start-Verzeichnis so voran; aufgefallen in der Code-Mode-Probelauf-Session, in der Arbeit noch ohne Folge.
+  Warum: Die Regel kannte nur die Schreibweisen, die ein Agent von Hand tippt; die quotierte Form kam erst mit Code Mode auf.
+  Behandelt: behoben in diesem Session-Commit (Anführungszeichen entfernt, Grenzfälle cd '' und cd '/' getestet); begründet keine weitere Maßnahme: der Fix ist die Abstellung
+
+- **LL-S159-4 – Durchsicht-Vorlage ohne neuere Node-Linie**
+  Quelle: User
+  Stufe: DURCHGERUTSCHT seit S159 (an den User)
+  Gefunden durch: USER
+  Tätigkeit: AUSSAGE
+  Fehlgriff: UNVOLLSTÄNDIG
+  Ursache: LÜCKE (geprüft: Ablauf DEV-abhaengigkeiten-durchsicht fragte nur nach dem Patch der eingetragenen Linie (geprüft: Diff d3dcc25); User: „Das stand auch nicht in deiner initialen Liste – warum nicht?“ (geprüft: Session-Log))
+  Was: Die erste Vorlage der Durchsicht 2026-12 nannte Node 26 (seit 28.10.2026 Active LTS) nicht; der User fand es.
+  Warum: Der Ablauf prüfte je Werkzeug nur den neuesten Patch der eigenen Linie, nicht ob es eine neuere Linie gibt.
+  Behandelt: behoben in d3dcc25: Ablauf stellt zwei Fragen je Werkzeug (Patch der Linie, neuere Linie); Node 26 vorgelegt
+
+- **LL-S159-5 – mutmut-run ersetzte ein zweites --mutate still – anchors ungemessen**
+  Quelle: Orchestrator
+  Stufe: GEFANGEN
+  Gefunden durch: SELBST
+  Tätigkeit: PROZESSCODE
+  Ursache: WERKZEUG (geprüft: --mutate war ein einfaches argparse-Argument, das letzte gewinnt (geprüft: mutmut-run.py); Ausgabe nannte nur session-agenda)
+  Was: Ein Aufruf mit zwei --mutate maß nur den letzten Namensraum; das Verdikt sah aus wie eine Messung beider.
+  Warum: Der Wrapper nahm eine Wiederholung des Arguments hin, statt sie abzuweisen.
+  Behandelt: anchors einzeln nachgemessen; behoben in 9cc427b (zweites --mutate bricht mit Hinweis ab, Test)
+
+- **LL-S159-6 – Zeilenzahl eines Heredocs geschätzt statt gezählt in OBS-S159-1**
+  Quelle: Orchestrator
+  Stufe: GEFANGEN
+  Gefunden durch: SELBST
+  Tätigkeit: DOKU
+  Fehlgriff: UNGEPRÜFT
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: „rund 200-zeilig“ eingetragen, wc -l auf den Log-Eintrag ergab 303 (geprüft: Session-Log); Prinzipien sind nach jedem Compact eingespielt)
+  Was: Der belegte Fall an OBS-S159-1 nannte zunächst eine geschätzte Zeilenzahl als Tatsache.
+  Warum: Die Zahl wirkte nebensächlich; der Selbst-Check springt beim Tracker-Schreiben nicht an (Tarnung „Redaktionsarbeit“).
+  Behandelt: vor dem Commit auf 303 korrigiert; begründet keine Maßnahme: kein zuverlässiger Fix möglich (nur als Anweisung), die Regel nennt die Tarnung schon
+
+- **LL-S159-7 – Herkunftsverweise auf S159 in Code und Doku geschrieben**
+  Quelle: Orchestrator
+  Stufe: GEFANGEN
+  Gefunden durch: SELBST; durchgelassen von: Schreiben während der Arbeit
+  Tätigkeit: DOKU
+  Fehlgriff: REGEL VERFEHLT
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-doku-referenzen (geprüft: Gesamtprüfung vor d3dcc25 fand S159-Verweise und „Node 26 wurde im Dezember … gefunden“ in hinzugefügten Zeilen (geprüft: Session-Log); Prinzipien eingespielt)
+  Was: Kommentare und Doku erzählten, woher eine Änderung kam, statt den heutigen Stand zu beschreiben.
+  Warum: Beim Schreiben während der Arbeit stand die Herkunft im Vordergrund; erst die Gesamtprüfung liest die hinzugefügten Zeilen auf Herkunftswörter.
+  Behandelt: vor dem Commit entfernt, Herkunft in die Commit-Nachricht; begründet keine Maßnahme: die Gesamtprüfung (CMT-gesamtpruefung) ist die vorgesehene Prüfung und hat gegriffen
+
+- **LL-S159-8 – Behebung von TD-S150-1 neu geschrieben – Belegsatz verloren, Reihenfolge widersprüchlich**
+  Quelle: Orchestrator
+  Stufe: GEFANGEN
+  Gefunden durch: SELBST
+  Tätigkeit: DOKU
+  Fehlgriff: UNVOLLSTÄNDIG
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – CMT-gesamtpruefung (geprüft: td set --behebung ersetzte das Feld; git diff --cached zeigte den fehlenden Satz „Beleg: dotnet-test und dotnet-stryker grün, 100 %“ und „zuerst Stryker … vorher klären …“ (geprüft: Session-Log); committing-Skill war in dieser Session geladen)
+  Was: Beim Zusammenführen der .NET-11-Priorität in TD-S150-1 fiel das Done-Kriterium aus der Behebung, und die übernommene Reihenfolge widersprach sich.
+  Warum: Das Feld wurde als Ganzes neu formuliert, ohne vorher die normativen Aussagen von alt und neu abzugleichen; der Widerspruch stammte unverändert aus der Priorität.
+  Behandelt: vor dem Commit 15a3d89 korrigiert; begründet keine Maßnahme: die Gesamtprüfung ist die vorgesehene Prüfung und hat gegriffen
+
+- **LL-S159-9 – Mod-Test nahm an, die Stand-Zeile sei das letzte Text-Element**
+  Quelle: Orchestrator
+  Stufe: GEFANGEN
+  Gefunden durch: AUTOMATIK
+  Tätigkeit: PROZESSCODE
+  Fehlgriff: UNGEPRÜFT
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: claude plugin test rot: findAll liefert verschachtelte Text-Elemente nach denen der obersten Ebene (geprüft: Testlauf))
+  Was: Der Test für das Band prüfte „Stand ist die letzte Zeile“ über die letzte Fundstelle von findAll und schlug fehl.
+  Warum: Die Reihenfolge von findAll wurde als Dokumentreihenfolge angenommen, nicht nachgesehen.
+  Behandelt: Test vergleicht die Reihenfolge per Index, Gegenprobe mit vertauschten Zeilen wird rot (9cc427b); begründet keine Maßnahme: der Testlauf ist die vorgesehene Prüfung und hat gegriffen
+
+- **LL-S159-10 – npm-cd-Regel kurz mit cd / als Repo-Root**
+  Quelle: Orchestrator
+  Stufe: GEFANGEN
+  Gefunden durch: AUTOMATIK
+  Tätigkeit: PROZESSCODE
+  Fehlgriff: UNVOLLSTÄNDIG
+  Ursache: SONSTIGES (geprüft: test_cd_vor_npm[cd /] rot nach der Änderung (geprüft: Testlauf))
+  Was: Beim Behandeln von cd '' (Rest von cd "<root>/") machte rstrip('/') auch aus cd / ein leeres Ziel, das als Repo-Root galt.
+  Warum: Zwei Normalisierungen (Quotes entfernen, Schrägstrich abschneiden) wurden zusammengezogen, ohne den Grenzfall / zu bedenken.
+  Behandelt: korrigiert (leer zählt nur, wenn das Ziel selbst leer ist), Grenzfälle cd '' und cd '/' als Tests; begründet keine Maßnahme: der bestehende Test hat gegriffen
+
+- **LL-S159-11 – Gegenprobe am Bash-Hook lief mit umgeschriebenem Probebefehl**
+  Quelle: Orchestrator
+  Stufe: GEFANGEN
+  Gefunden durch: SELBST
+  Tätigkeit: PRÜFURTEIL
+  Fehlgriff: PRÜFUNG UNTAUGLICH
+  Ursache: SONSTIGES (geprüft: Ausgabe „kein Hinweis“ für alle drei Fälle, dazu Hook-Hinweis „absoluter Repo-Pfad … normalisiert“ (geprüft: Session-Log))
+  Was: Die Gegenprobe zum Verzeichnis-Hinweis zeigte in allen drei Fällen „kein Hinweis“ – auch im Fall, der anschlagen sollte.
+  Warum: Der Bash-Hook kürzte den absoluten Repo-Pfad in der Variablenzuweisung des eigenen Probebefehls; die Probe prüfte damit einen relativen cwd.
+  Behandelt: sofort erkannt, Probe mit Pfad aus pwd wiederholt; begründet keine Maßnahme: das Unterscheidungskriterium der Gegenprobe (ein Fall muss anschlagen) hat gegriffen
+
+- **LL-S159-12 – Priorität „Migration auf .NET 11“ neben TD-S150-1 angelegt**
+  Quelle: Orchestrator
+  Stufe: DURCHGERUTSCHT seit S159 (committet)
+  Gefunden durch: SELBST
+  Tätigkeit: DOKU
+  Fehlgriff: UNVOLLSTÄNDIG
+  Ursache: LÜCKE (geprüft: Ablauf DEV-abhaengigkeiten-durchsicht ohne Suche nach bestehenden Einträgen (geprüft: Abschnitt); die Agenda nannte zu Session-Beginn nur „Technische Schuld: 1 fällig geworden“ ohne ID, TD-S150-1 erscheint im Log erst nach dem Eintrag der Priorität (geprüft: Session-Log 3dc3580d))
+  Was: Die Durchsicht 2026-12 trug „Migration auf .NET 11“ als Priorität Fällig: jetzt ein, committet in d3dcc25; TD-S150-1 trug dasselbe Vorhaben seit S150, die Agenda legte ihn zugleich vor. Die übernommene Reihenfolge der Priorität widersprach sich.
+  Warum: Vor dem Eintragen wurde nicht nach bestehenden Einträgen gesucht, und kein Schritt verlangte es.
+  Behandelt: zusammengeführt in 15a3d89; Maßnahme CM-S159-1 (Durchsicht-Vorlage nennt je Major die bestehenden Einträge), gegengelesen
+  CM-Bezug: CM-S159-1
+
+- **LL-S159-13 – Aussagen einer Probelauf-Mitschrift ungekennzeichnet übernommen und verbreitert**
+  Quelle: User (zweiter Fall: Code-Mode-Session)
+  Stufe: DURCHGERUTSCHT seit S159 (an den User)
+  Gefunden durch: USER; durchgelassen von: Weitergabe der Mitschrift
+  Tätigkeit: AUSSAGE
+  Fehlgriff: UNGEPRÜFT
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: Mitschrift ohne (geprüft/ungeprüft); „vor jeden Folgebefehl“ als „jedem Befehl“ in Plan-Doku, Docstrings und Antworten an den User (geprüft: Session-Log 3dc3580d); Prinzipien eingespielt)
+  Was: Zwei Aussagen aus der Mitschrift der Code-Mode-Session gingen als Tatsache an den User: „Code Mode stellt jedem Befehl cd voran“ (widerlegt durch die Code-Mode-Session am Log, trug die Begründung einer Hook-Änderung) und „der Hinweis ‚--allow-once war nicht nötig‘ ist ein Fehlhinweis“ (vom User widerlegt).
+  Warum: Die Mitschrift wurde übernommen, ohne ihre Aussagen zu kennzeichnen oder zu prüfen, eine davon beim Übernehmen verbreitert.
+  Behandelt: Plan-Doku, Docstrings und Testkommentar auf das Beobachtete korrigiert; wiederholt zu LL-S156-3, Andon Stufe 1; Rückfall an CM-S064-1 vermerkt, über die Form entscheidet die nächste Retro
+  CM-Bezug: CM-S064-1

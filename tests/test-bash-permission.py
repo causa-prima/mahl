@@ -916,6 +916,11 @@ def test_cd_npm_deny() -> int:
         # cd auf den Repo-Root ist harmlos: das cwd bleibt dort, wo die Wrapper es erwarten.
         ("cd . && npm --prefix Client run typecheck", "allow", "cd . (Repo-Root) → allow"),
         (f"cd {R} && npm --prefix Client run typecheck", "allow", "cd bare-root → allow"),
+        # So stellt Code Mode das Start-Verzeichnis voran (nach einem Wechsel im Skript, beim
+        # Subagenten general-purpose auch ohne) – in Anführungszeichen.
+        (f"cd '{R}' && npm --prefix Client run typecheck", "allow", "cd 'root' (Code Mode) → allow"),
+        (f'cd "{R}/" && npm --prefix Client audit', "allow", 'cd "root/" → allow'),
+        (f"cd '{R}/Client' && npm run typecheck", "deny", "cd 'Client' (Code Mode .cwd) → deny"),
         # Kein npm im Compound → unberührt.
         ("cd Client && git status", "allow", "cd + git bleibt erlaubt"),
     ]

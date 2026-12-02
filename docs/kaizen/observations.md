@@ -365,7 +365,7 @@ Schnitt Defekt/Reibung, Impact-Skala, Gefahr/Kandidaten-Bewertung, Drain-Mechani
 - Status: NEU
 - Impact: GERING    Häufigkeit: gelegentlich
 - Kategorie: TOOLING    Kontext: Hook/Script
-- Beobachtung: S156: Der Befehl 'python3 -m prozesscode.obs set OBS-S156-2 --beobachtung-anhängen "…" && python3 -m prozesscode.obs add … --beobachtung "…"' wurde von der Mod tracker-diff abgewiesen ('argument --beobachtung: not allowed with argument --beobachtung-anhängen'), obwohl beide Aufrufe einzeln gültig sind und danach einzeln durchliefen. Ursache (geprüft: prozesscode/tracker_preview.py, Funktion mit shlex.split(command)): Die Vorschau zerlegt den ganzen Befehl per shlex, der Verkettungsoperator wird zum gewöhnlichen Wort, und die Argumente beider Aufrufe landen im Parser des ersten. Folge: ein Umweg (einzeln aufrufen), kein falsches Ergebnis.
+- Beobachtung: S156: Der Befehl 'python3 -m prozesscode.obs set OBS-S156-2 --beobachtung-anhängen "…" && python3 -m prozesscode.obs add … --beobachtung "…"' wurde von der Mod tracker-diff abgewiesen ('argument --beobachtung: not allowed with argument --beobachtung-anhängen'), obwohl beide Aufrufe einzeln gültig sind und danach einzeln durchliefen. Ursache (geprüft: prozesscode/tracker_preview.py, Funktion mit shlex.split(command)): Die Vorschau zerlegt den ganzen Befehl per shlex, der Verkettungsoperator wird zum gewöhnlichen Wort, und die Argumente beider Aufrufe landen im Parser des ersten. Folge: ein Umweg (einzeln aufrufen), kein falsches Ergebnis. Rückfall S159: Auch „td set … ; python3 -m prozesscode.session-agenda --ueberblick“ wurde abgewiesen („unrecognized arguments: python3 -m prozesscode.session-agenda --ueberblick“) – der Operator ; verhält sich wie &&. Dazu eine zweite Form: ein einzelner td set über mehrere Zeilen mit \ am Zeilenende wurde abgewiesen („unrecognized arguments:“ ohne sichtbares Argument), einzeilig lief derselbe Aufruf durch. Vermutlich dieselbe Zerlegung per shlex über den ganzen Befehl (ungeprüft).
 - Zusammen-erledigen: keiner
 - Aufschubgrund: User – Umfang: die Behebung berührt den Prüfweg der Vorschau und braucht Tests und Sperrklinke (User, S156)
 - Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
@@ -389,4 +389,14 @@ Schnitt Defekt/Reibung, Impact-Skala, Gefahr/Kandidaten-Bewertung, Drain-Mechani
 - Vorprägung: In der S159-Bewertung von Claude Code Code Mode (CLAUDE_CODE_EXPERIMENTAL_CODE_MODE) aufgekommen: Massen-Edits über edit() im Skript liefen durch die Edit-Hooks (PreToolUse feuert für Aufrufe aus Code unter dem üblichen Tool-Namen – Doku code-mode#permission-checks und Binary 2.1.333). Ungeprüft, ob das Modell dort edit() statt eines Python-Scripts wählt.
 - Zusammen-erledigen: keiner
 - Aufschubgrund: User – Erfassung statt Sofortbehebung auf Nachfrage gewählt (S159)
+- Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
+
+## OBS-S159-2 – Mod tracker-diff blockt td set/add auf Fällig: jetzt, weil die Vorprüfung AGENT_MEMORY im alten Stand sieht
+- Quelle: User + Orchestrator
+- Status: NEU
+- Impact: MITTEL    Häufigkeit: gelegentlich
+- Kategorie: TOOLING    Kontext: Hook/Script
+- Beobachtung: python3 -m prozesscode.td set TD-S150-1 --faellig jetzt --done … wurde vom Mod tracker-diff abgewiesen: „Eine Edit-Prüfung schlägt an … TD-S150-1 steht nicht in docs/AGENT_MEMORY.md“. Das Werkzeug hätte den Punkt in AGENT_MEMORY selbst geschrieben (td.py legt ihn bei jetzt mit --done an). Ursache (geprüft: prozesscode/tracker_diff.py, edit_pruefungen): Die Vorprüfung schickt jede geschriebene Datei einzeln als Write durch die Edit-Prüfkette; check-td-capture prüft den neuen tech-debt.md-Stand gegen den alten AGENT_MEMORY-Stand. Der Docstring nennt das als hingenommenen Unterschied zum echten Edit, die Folge ist aber ein falscher Block: Der dokumentierte Weg „ein jetzt pflegt beide Dateien“ (td.py-Docstring) ist über den Mod nicht gangbar. Umweg: AGENT_MEMORY-Punkt von Hand eintragen, dann td set ohne --done. Für td add mit jetzt gilt nach demselben Mechanismus vermutlich dasselbe (ungeprüft).
+- Zusammen-erledigen: OBS-S156-4
+- Aufschubgrund: User – auf Nachfrage als OBS erfassen statt in dieser Session beheben
 - Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten

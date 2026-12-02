@@ -416,10 +416,24 @@ def test_kein_verzeichnishinweis_im_repo_root_und_ausserhalb(monkeypatch, capsys
     assert json.loads(out) == {"hookSpecificOutput": _ROH}
 
 
-@pytest.mark.parametrize("befehl", [f"cd {hook._NORMALIZE_ROOT} && ls", "cd", "  cd src; ls"])
+@pytest.mark.parametrize("befehl", [f"cd {hook._NORMALIZE_ROOT} && ls", "cd", "  cd src; ls", "cd src;ls",
+                                    f"cd '{hook._NORMALIZE_ROOT}' && ls", f'cd "{hook._NORMALIZE_ROOT}" && ls'])
 def test_befehl_der_selbst_das_verzeichnis_setzt_bekommt_keinen_hinweis(monkeypatch, capsys, logs, befehl):
     _, out = _hook(monkeypatch, capsys, _bash(befehl, cwd=_CLIENT))
     assert json.loads(out) == {"hookSpecificOutput": _ROH}
+
+
+@pytest.mark.parametrize("befehl", [f"cd '{_CLIENT}' && grep -rn x .", f'cd "{_CLIENT}/" && ls',
+                                    "cd . && ls", "cd ../Client && ls", "cd .;ls"])
+def test_cd_in_das_verrutschte_verzeichnis_selbst_unterdrueckt_den_hinweis_nicht(
+        monkeypatch, capsys, logs, befehl):
+    """Code Mode stellt einem Befehl `cd '<Start-cwd>' &&` voran, wenn im selben Skript vorher
+    ein anderer das Verzeichnis gewechselt hat. Steht die Session schon im Unterverzeichnis,
+    setzt dieses `cd` nichts – es bestätigt nur das Verrutschen. Ohne diese Unterscheidung
+    bliebe der Hinweis für jeden solchen Befehl stumm."""
+    _, out = _hook(monkeypatch, capsys, _bash(befehl, cwd=_CLIENT))
+    assert json.loads(out)["hookSpecificOutput"].get("additionalContext") == hook._CWD_HINWEIS.format(
+        verzeichnis="Client", root=hook._NORMALIZE_ROOT)
 
 
 @pytest.mark.parametrize("befehl", ["echo cd", "ls; cd .."])

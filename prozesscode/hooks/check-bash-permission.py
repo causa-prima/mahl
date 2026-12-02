@@ -333,8 +333,10 @@ def cd_npm_conflict(segments: list[str]) -> bool:
         target = _CD_TARGET_RE.match(stripped)
         if target:
             # `cd .` und `cd <root>` (bleibt absolut, s. `_ROOT_RE`) → im Repo-Root, unkritisch;
-            # `cd /` ist die Dateisystem-Wurzel.
-            left_root = target.group(1).rstrip("/") not in (".", _NORMALIZE_ROOT)
+            # `cd /` ist die Dateisystem-Wurzel. Code Mode setzt das Ziel in Anführungszeichen;
+            # aus `cd "<root>/"` macht die Pfad-Kürzung `cd ""`, und das bleibt, wo es ist.
+            ziel = target.group(1).strip("'\"")
+            left_root = ziel != "" and ziel.rstrip("/") not in (".", _NORMALIZE_ROOT)
         elif left_root and _NPM_SEGMENT_RE.match(stripped):
             return True
     return False
@@ -1783,11 +1785,33 @@ _CWD_HINWEIS = (
     "Hinweis: Das Arbeitsverzeichnis ist `{verzeichnis}/` – ein früheres `cd` bleibt in der "
     "Hauptsession bestehen. Relative Pfade in diesem Befehl beziehen sich darauf, und die "
     "Wrapper erwarten den Repo-Root. Zurück: `cd {root}`. Künftig den Pfad direkt angeben statt "
-    "zu wechseln: `grep … Client/src`, `git -C <dir>`, `npm --prefix <dir>`."
+    "zu wechseln: `grep … Client/src`, `git -C <dir>`, `npm --prefix <dir>`. Im Code Mode wirkt "
+    "das `cd` nur als letzter Befehl eines eigenen Skripts, nicht mitten im Skript."
 )
 
 
-_BEGINNT_MIT_CD = re.compile(r"\s*cd(\s|$)")
+_BEGINNT_MIT_CD = re.compile(r"""
+    \s*cd
+    (?:\s+(?:'(?P<einfach>[^']*)'      # cd '<ziel>'  – so stellt Code Mode es voran
+         |"(?P<doppelt>[^"]*)"
+         |(?P<bar>[^\s;&|]+)))?
+    (?=[\s;&|]|$)                      # auch `cd src;ls` – sonst fiele es auf ein zielloses `cd`
+""", re.VERBOSE)
+
+
+def _setzt_verzeichnis(command: str, pfad: str) -> bool:
+    """Beginnt der Befehl mit einem `cd`, das woandershin führt als nach `pfad`?
+
+    Ein `cd` auf das Verzeichnis, in dem die Shell schon steht, setzt nichts. So sieht im Code
+    Mode ein Befehl aus, vor dem im selben Skript ein anderer das Verzeichnis gewechselt hat –
+    Claude Code stellt ihm dann `cd '<Start-cwd>' &&` voran (beim Subagenten general-purpose
+    auch ohne Wechsel beobachtet, Claude Code 2.1.333).
+    """
+    m = _BEGINNT_MIT_CD.match(command)
+    if not m:
+        return False
+    ziel = m.group("einfach") or m.group("doppelt") or m.group("bar")
+    return ziel is None or os.path.normpath(os.path.join(pfad, ziel)) != pfad
 
 
 def verzeichnis_hinweis(cwd: str | None, command: str) -> str | None:
@@ -1796,15 +1820,16 @@ def verzeichnis_hinweis(cwd: str | None, command: str) -> str | None:
     Ein `cd` in ein Unterverzeichnis bleibt in der Hauptsession bestehen, und die relativen
     Pfade der folgenden Befehle zeigen still woandershin. Gemeldet wird beim nächsten Befehl,
     nicht geblockt: Das `cd` selbst schadet nicht, erst das unbemerkte Verrutschen. Kein
-    Hinweis, wenn der Befehl selbst mit `cd` beginnt (er setzt das Verzeichnis bewusst) und
-    außerhalb des Repos (dort setzt Claude Code das Verzeichnis selbst zurück).
+    Hinweis, wenn der Befehl selbst mit einem `cd` woandershin beginnt (er setzt das
+    Verzeichnis bewusst) und außerhalb des Repos (dort setzt Claude Code das Verzeichnis
+    selbst zurück).
     """
     if cwd is None:
         return None
     pfad = os.path.normpath(cwd)
     if not pfad.startswith(_NORMALIZE_ROOT + os.sep):
         return None
-    if _BEGINNT_MIT_CD.match(command):
+    if _setzt_verzeichnis(command, pfad):
         return None
     return _CWD_HINWEIS.format(verzeichnis=os.path.relpath(pfad, _NORMALIZE_ROOT), root=_NORMALIZE_ROOT)
 

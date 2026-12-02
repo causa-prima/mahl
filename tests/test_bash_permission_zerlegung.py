@@ -174,6 +174,9 @@ def test_datenstrings_werden_segmentweise_maskiert():
     (["cd /", "npm ci"], True),             # Dateisystem-Wurzel, nicht Repo-Root
     ([f"cd {hook._NORMALIZE_ROOT}", "npm ci"], False),   # Repo-Root, absolut belassen
     ([f"cd {hook._NORMALIZE_ROOT}/", "npm ci"], False),
+    ([f"cd '{hook._NORMALIZE_ROOT}'", "npm ci"], False),  # so setzt Code Mode das Präfix
+    (["cd ''", "npm ci"], False),           # bleibt, wo es ist – Rest von `cd "<root>/"`
+    (["cd '/'", "npm ci"], True),
 ])
 def test_cd_vor_npm(segmente, konflikt):
     assert hook.cd_npm_conflict(segmente) is konflikt
