@@ -5,10 +5,15 @@ export type Ueberblick = {
   phase: string | null
   story: string | null
   lauf: string | null
-  // Einzeiler in Rangfolge, nicht Modulnamen – die kennt nur der Agent.
-  nachrangig: string[]
+  // Alle als Einzeiler in Rangfolge, nicht als Modulnamen – die kennt nur der Agent.
   // Auffangnetze: Eine Prüfung wurde umgangen oder ist aus. Der Agent fragt dazu nach.
   befunde: string[]
+  // Verlangt eine Entscheidung des Users (fällige Fragen und Schuld); der Agent legt sie vor.
+  vorlagen: string[]
+  // Fällig, aber hinter der Aufgabe eingereiht.
+  danach: string[]
+  // Zählerstände vor ihrem Auslöser – nur Information.
+  stand: string[]
 }
 
 // Lädt (noch kein Ergebnis), da (Überblick), kaputt (Grund) – oder ausgeblendet nach dem ersten Prompt.

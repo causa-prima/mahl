@@ -85,8 +85,9 @@ export const register: Register = on => {
         {u.befunde.map(b => (
           <Text key={b} color="warning">{`Befund – Prüfung umgangen oder aus: ${b}`}</Text>
         ))}
-        {u.nachrangig.length > 0 ? <Text dimColor>Außerdem offen:</Text> : null}
-        {u.nachrangig.map(n => <Text key={n} dimColor>{`  · ${n}`}</Text>)}
+        {u.vorlagen.map(v => <Text key={v} color="warning">{`Zu entscheiden: ${v}`}</Text>)}
+        {u.danach.length > 0 ? <Text>{`Danach fällig: ${u.danach.join(' · ')}`}</Text> : null}
+        {u.stand.length > 0 ? <Text dimColor>{`Stand: ${u.stand.join(' · ')}`}</Text> : null}
       </Box>
     )
   })

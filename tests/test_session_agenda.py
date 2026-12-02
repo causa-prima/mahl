@@ -83,7 +83,9 @@ def test_nothing_claims_yields_no_task():
 def test_stub_only_modules_never_claim():
     """Fällige Fragen, TD oder ungeplante Szenarien verlangen eine Entscheidung, keinen
     Arbeitstag – sonst verdrängte eine 34 Sessions alte Frage eine laufende Story."""
-    alle_stubs = {name: True for name, art, _ in agenda.MODULE if art == agenda.STUB}
+    alle_stubs = {name: True for name, art, _ in agenda.MODULE
+                  if art in (agenda.STUB, agenda.VORLAGE)}
+    assert {"td-due", "open-questions"} <= alle_stubs.keys()
     assert agenda.waehle_aufgabe(blocks(**alle_stubs)) is None
 
 
@@ -115,10 +117,20 @@ def test_ueberblick_nennt_aufgabe_mit_ausweg_story_und_lauf_ohne_szenarienliste(
         "story": "US-602 (Rezept-Erfassung)",
         "lauf": "`run-9` „Anlegen·Validierung Titel und Anweisung\" (Full-Stack)",
         # Die Einzeiler in Rangfolge, nicht die Modulnamen: `ordinale` sagt dem User nichts.
-        "nachrangig": [f"{n}-stub" for n, art, _ in agenda.MODULE
-                       if art in (agenda.AUFGABE, agenda.STUB) and n != "retro"],
         "befunde": [f"{n}-stub" for n, art, _ in agenda.MODULE if art == agenda.BEFUND],
+        "vorlagen": [f"{n}-stub" for n, art, _ in agenda.MODULE if art == agenda.VORLAGE],
+        "danach": [],
+        "stand": [f"{n}-stub" for n, art, _ in agenda.MODULE
+                  if art in (agenda.AUFGABE, agenda.STUB) and n != "retro"],
     }
+
+
+def test_ueberblick_trennt_verdraengte_aufgaben_vom_stand():
+    """Fällig, aber hinter der Aufgabe eingereiht, ist etwas anderes als ein Zählerstand unter
+    seiner Schwelle – beides unter „Außerdem offen" las sich gleich."""
+    ue = agenda.ueberblick(blocks(retro=True, priorities=True))
+    assert ue["danach"] == ["priorities-stub"]
+    assert "priorities-stub" not in ue["stand"] and "obs-drain-stub" in ue["stand"]
 
 
 def test_ueberblick_ohne_aufgabe_und_ohne_weg():
@@ -170,21 +182,43 @@ def test_the_task_carries_no_summarising_headline():
     assert "retro-stub" not in out
 
 
+VERDRAENGT = {"retro": True, "priorities": True, "obs-drain": True}
+
+
 def test_suppressed_candidates_stay_visible_as_stubs():
-    out = agenda.rendere(blocks(retro=True), [])
+    out = agenda.rendere(blocks(**VERDRAENGT), [])
     assert "obs-drain-stub" in out and "priorities-stub" in out
     assert "obs-drain-inhalt" not in out  # unterdrückt heißt: nur der Einzeiler
 
 
+def test_der_stand_unter_der_schwelle_erreicht_den_agenten_nicht():
+    """Ein Zählerstand vor seinem Auslöser ist kein Auftrag; der User sieht ihn im Band,
+    der Agent holt ihn bei Bedarf per `--only`."""
+    out = agenda.rendere(blocks(retro=True, priorities=True), [])
+    assert "priorities-stub" in out
+    assert "obs-drain-stub" not in out and "ungeclusterte-szenarien-stub" not in out
+
+
 def test_the_retrieval_command_is_offered_once():
-    out = agenda.rendere(blocks(retro=True), [])
+    out = agenda.rendere(blocks(**VERDRAENGT), [])
     assert out.count(agenda.ABRUF) == 1
 
 
 def test_the_retrieval_command_explains_its_placeholder():
     """`--only <name>` allein sagt nicht, welche Werte gültig sind (S117-Rückmeldung)."""
-    out = agenda.rendere(blocks(retro=True), [])
+    out = agenda.rendere(blocks(**VERDRAENGT), [])
     assert "<name> = das Wort vor dem Doppelpunkt" in out
+
+
+def test_vorlagen_stehen_voll_nach_den_befunden_mit_auftrag_zum_vorlegen():
+    """Fällige Schuld und fällige Fragen verlangen eine Entscheidung des Users. Als Einzeiler
+    blieben sie liegen, bis er sie bemerkte – vorgelegt werden sie nur, wenn der Agent es tut."""
+    out = agenda.rendere(blocks(**VERDRAENGT), [])
+    kopf = f"--- {agenda.VORLAGE_LABEL} ---"
+    assert out.index(f"--- {agenda.BEFUND_LABEL} ---") < out.index(kopf)
+    assert out.index(kopf) < out.index("open-questions-inhalt") < out.index("td-due-inhalt")
+    assert out.index("td-due-inhalt") < out.index(f"--- {agenda.NACHRANG} ---")
+    assert "vorlegen" in agenda.VORLAGE_LABEL
 
 
 def test_silent_modules_produce_no_stub_line():
@@ -196,9 +230,9 @@ def test_silent_modules_produce_no_stub_line():
 
 def test_befunde_stehen_voll_zwischen_aufgabe_und_nachrang_mit_auftrag_an_den_agenten():
     """„Nachrangig, außer der User sagt es an" ließ Befunde liegen: Der User hätte sie sehen
-    und ansprechen müssen. Ein Befund heißt, dass
-    eine Prüfung umgangen wurde – der Agent nennt ihn deshalb selbst und fragt nach."""
-    out = agenda.rendere(blocks(retro=True), [])
+    und ansprechen müssen. Ein Befund heißt, dass eine Prüfung umgangen wurde – der Agent
+    nennt ihn deshalb selbst und fragt nach."""
+    out = agenda.rendere(blocks(**VERDRAENGT), [])
     kopf = f"--- {agenda.BEFUND_LABEL} ---"
     assert out.index("retro-inhalt") < out.index(kopf) < out.index("ordinale-inhalt")
     assert out.index("ordinale-inhalt") < out.index(f"--- {agenda.NACHRANG} ---")
@@ -253,9 +287,9 @@ def test_the_frame_is_never_suppressed_but_lives_in_its_own_blocks():
 def test_state_task_and_stubs_are_contiguous():
     """Zustand, Aufgabe und Einzeiler gehören zusammen – bis S117 lag der Zustand hinter
     130 Zeilen principles.md und war vom Rest getrennt."""
-    out = agenda.rendere(blocks(retro=True), [])
+    out = agenda.rendere(blocks(**VERDRAENGT), [])
     assert out.index("memory-state-inhalt") < out.index("--- Nächste Aufgabe ---")
-    assert out.index("--- Nächste Aufgabe ---") < out.index("Nachrangig –")
+    assert out.index("--- Nächste Aufgabe ---") < out.index(agenda.NACHRANG)
 
 
 def test_the_subordinate_section_states_its_rank_in_its_label():
@@ -265,7 +299,7 @@ def test_the_subordinate_section_states_its_rank_in_its_label():
     gleichrangig wirkt – dann lief er optisch in der Aufgabe weiter, weil ihr die untere
     Grenze fehlte. Ein neutrales Label („Ebenfalls offen") war das eigentliche Problem.
     """
-    out = agenda.rendere(blocks(retro=True), [])
+    out = agenda.rendere(blocks(**VERDRAENGT), [])
     assert f"--- {agenda.NACHRANG} ---" in out
     assert "Ebenfalls offen" not in out
 

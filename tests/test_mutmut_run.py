@@ -422,6 +422,16 @@ def test_ergebnisse_laesst_sich_nicht_mit_einem_lauf_kombinieren(dazu, capsys):
     assert f"--ergebnisse startet keinen Lauf – {dazu} entfällt" in capsys.readouterr().err
 
 
+def test_ein_zweites_mutate_bricht_ab_statt_das_erste_still_zu_ersetzen(capsys):
+    """argparse ließ das letzte gewinnen: `--mutate a --mutate b --ratchet` maß nur b und
+    meldete „Sperrklinke gehalten" – für a war nie gemessen worden."""
+    with pytest.raises(SystemExit) as abbruch:
+        mr.main(["--mutate", "prozesscode.a", "--mutate", "prozesscode.b", "--ratchet"])
+    assert abbruch.value.code == 2
+    assert ("--mutate nimmt einen Namensraum je Aufruf – für prozesscode.a und prozesscode.b "
+            "je einen eigenen Aufruf") in capsys.readouterr().err
+
+
 # --- Aufrufpfad: vollständige Ausgabe ----------------------------------------
 _HINWEIS_BEFUND = (
     "  „überlebt\" heißt: die Änderung an dieser Stelle bricht keinen Test – die Lücke "

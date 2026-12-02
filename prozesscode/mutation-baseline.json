@@ -335,9 +335,9 @@
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.mutmut-run": {
-    "beurteilbar": 762,
-    "getoetet": 702,
-    "messung": "mutmut 3.8.1, Wertung 3"
+    "beurteilbar": 777,
+    "getoetet": 717,
+    "messung": "mutmut 3.9.0, Wertung 3"
   },
   "prozesscode.next_run": {
     "beurteilbar": 1121,
@@ -435,8 +435,8 @@
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.session-agenda": {
-    "beurteilbar": 1016,
-    "getoetet": 546,
+    "beurteilbar": 1043,
+    "getoetet": 571,
     "messung": "mutmut 3.9.0, Wertung 3"
   },
   "prozesscode.stryker-frontend": {

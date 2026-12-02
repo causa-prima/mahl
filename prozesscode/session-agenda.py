@@ -79,9 +79,11 @@ ROOT = Path(__file__).resolve().parent.parent
 
 # Modul-Arten. RAHMEN und ZUSTAND werden immer gerendert, aber an verschiedenen Stellen:
 # RAHMEN als eigener Block VOR der Agenda, ZUSTAND als Kopf INNERHALB der Agenda.
-# BEFUND steht voll zwischen Aufgabe und Nachrang: Die Auffangnetze melden, dass eine Prüfung
-# umgangen wurde oder aus ist – das wartet nicht darauf, dass der User es anspricht.
-RAHMEN, ZUSTAND, AUFGABE, STUB, BEFUND = "rahmen", "zustand", "aufgabe", "stub", "befund"
+# BEFUND und VORLAGE stehen voll hinter der Aufgabe und warten nicht darauf, dass der User sie
+# anspricht: Ein Befund heißt, eine Prüfung wurde umgangen oder ist aus; eine Vorlage verlangt
+# seine Entscheidung. STUB ist ein Stand vor seinem Auslöser – er geht nur ins Band.
+RAHMEN, ZUSTAND, AUFGABE, STUB = "rahmen", "zustand", "aufgabe", "stub"
+BEFUND, VORLAGE = "befund", "vorlage"
 
 
 @dataclass
@@ -514,7 +516,9 @@ def modul_td_due() -> Block:
     zeilen = [f"  - {tid}: {'; '.join(gruende)}" for tid, gruende in treffer]
     return Block(
         stub=f"Technische Schuld: {len(treffer)} fällig geworden",
-        inhalt="Technische Schuld – Anker eingetreten oder defekt:\n" + "\n".join(zeilen),
+        inhalt=("Technische Schuld – Anker eingetreten oder defekt; je Eintrag fragen: jetzt "
+                "angehen, als Priorität eintragen oder den Anker verschieben:\n"
+                + "\n".join(zeilen)),
     )
 
 
@@ -619,12 +623,11 @@ MODULE: list[tuple[str, str, callable]] = [
     ("obs-drain", AUFGABE, modul_obs_drain),
     ("priorities", AUFGABE, modul_priorities),
     ("next-run", AUFGABE, modul_next_run),
-    # ZUSTAND statt STUB (S119, Beschluss E4): Ein STUB erscheint nur als Einzeiler im
-    # Nachrang-Bereich – die Frage selbst käme nie in den Startkontext, und genau daran ist
-    # der Mechanismus 32 Sessions lang gescheitert. Keine AUFGABE: Offene Fragen sind kein
-    # Arbeitsauftrag für die Session, sie sollen vorgelegt werden.
-    ("open-questions", ZUSTAND, modul_open_questions),
-    ("td-due", STUB, modul_td_due),
+    # VORLAGE, nicht STUB: Als Einzeiler käme die Frage selbst nie in den Startkontext, und
+    # genau daran ist der Mechanismus 32 Sessions lang gescheitert. Keine AUFGABE: Fragen und
+    # fällige Schuld sind kein Arbeitsauftrag für die Session, sie sollen vorgelegt werden.
+    ("open-questions", VORLAGE, modul_open_questions),
+    ("td-due", VORLAGE, modul_td_due),
     ("ungeclusterte-szenarien", STUB, modul_ungeclusterte_szenarien),
     # BEFUND, nicht AUFGABE: Ein defekter Verweis ist kein Arbeitsauftrag für die Session.
     # Aber auch nicht nachrangig – er belegt, dass eine Prüfung umgangen wurde oder aus ist.
@@ -637,8 +640,12 @@ ABRUF = "python3 -m prozesscode.session-agenda --only <name>"
 
 # Das Label trägt den Rang. „Ebenfalls offen" tat das nicht und las sich neben der Aufgabe
 # gleichrangig; „außer der User sagt es an" statt „nicht bearbeiten", weil die Liste der
-# Übersteuerungs-Pfad ist und kein Verbot.
-NACHRANG = "Nachrangig – nicht Gegenstand dieser Session, außer der User sagt es an"
+# Übersteuerungs-Pfad ist und kein Verbot. Darunter steht nur, was selbst fällig ist und hinter
+# der Aufgabe wartet; ein Stand vor seinem Auslöser ist kein Auftrag und geht nur ins Band.
+NACHRANG = ("Danach fällig – wartet hinter der Aufgabe; nicht Gegenstand dieser Session, außer "
+            "der User sagt es an")
+
+VORLAGE_LABEL = "Vorzulegen – zu Beginn dem User vorlegen, nicht selbst entscheiden"
 
 # Ein Befund heißt: Die Edit-/Write-Prüfungen hätten das verhindern sollen und wurden umgangen,
 # oder eine Prüfung ist aus. Nicht die Aufgabe der Session, aber der Agent bringt ihn selbst zur
@@ -679,6 +686,22 @@ def sammle() -> tuple[dict[str, Block], list[str]]:
     return bloecke, warnungen
 
 
+def _gemeldet(bloecke: dict[str, Block], *arten: str) -> list[tuple[str, Block]]:
+    """(Name, Block) der Module dieser Arten, die etwas melden – in Rangfolge."""
+    return [(name, b) for name, art, _ in MODULE
+            if art in arten and (b := bloecke.get(name)) and b.stub]
+
+
+def _danach(bloecke: dict[str, Block], aufgabe: str | None) -> list[tuple[str, Block]]:
+    """Fällig, aber hinter der gewählten Aufgabe eingereiht."""
+    return [(n, b) for n, b in _gemeldet(bloecke, AUFGABE) if b.beansprucht and n != aufgabe]
+
+
+def _stand(bloecke: dict[str, Block]) -> list[tuple[str, Block]]:
+    """Zählerstände vor ihrem Auslöser – Information für den User, kein Auftrag."""
+    return [(n, b) for n, b in _gemeldet(bloecke, AUFGABE, STUB) if not b.beansprucht]
+
+
 def waehle_aufgabe(bloecke: dict[str, Block]) -> str | None:
     """Erster beanspruchender AUFGABE-Kandidat in Rangfolge."""
     for name, art, _ in MODULE:
@@ -708,17 +731,11 @@ def rendere(bloecke: dict[str, Block], warnungen: list[str]) -> str:
     else:
         teile.append("--- Nächste Aufgabe: keine erzwungen, frei für das, was ansteht. ---")
 
-    befunde = [block.inhalt or block.stub for name, art, _ in MODULE
-               if art == BEFUND and (block := bloecke.get(name)) and block.stub]
-    if befunde:
-        teile += ["", f"--- {BEFUND_LABEL} ---", *befunde]
+    for art, label in ((BEFUND, BEFUND_LABEL), (VORLAGE, VORLAGE_LABEL)):
+        if voll := [b.inhalt or b.stub for _n, b in _gemeldet(bloecke, art)]:
+            teile += ["", f"--- {label} ---", *voll]
 
-    stubs = [
-        f"  - {name}: {block.stub}"
-        for name, art, _ in MODULE
-        if art in (AUFGABE, STUB) and name != aufgabe
-        and (block := bloecke.get(name)) and block.stub
-    ]
+    stubs = [f"  - {name}: {b.stub}" for name, b in _danach(bloecke, aufgabe)]
     if stubs:
         # Trenner und Label haben verschiedene Aufgaben: Der Trenner markiert die GRENZE (ohne
         # ihn liefe der Abschnitt optisch in der Aufgabe weiter), das Label trägt den RANG. Ein
@@ -748,10 +765,11 @@ _WEG_PRAEFIX = "→ "
 
 
 def ueberblick(bloecke: dict[str, Block]) -> dict:
-    """Aufgabe (Einzeiler + „→"-Ausweg), Phase/Story/Lauf, Befunde und nachrangige Punkte.
+    """Aufgabe (Einzeiler + „→"-Ausweg), Phase/Story/Lauf, dann Befunde, Vorlagen, danach
+    Fälliges und der Stand vor den Auslösern.
 
-    Befunde und Nachrangiges als Einzeiler in Rangfolge, nicht als Modulnamen: Die Namen kennt
-    nur der Agent – `ordinale` sagt dem User nicht, dass Fundstellen offen sind.
+    Alles als Einzeiler in Rangfolge, nicht als Modulnamen: Die Namen kennt nur der Agent –
+    `ordinale` sagt dem User nicht, dass Fundstellen offen sind.
     """
     aufgabe = waehle_aufgabe(bloecke)
     block = bloecke.get(aufgabe) if aufgabe else None
@@ -759,12 +777,13 @@ def ueberblick(bloecke: dict[str, Block]) -> dict:
                 if z.startswith(_WEG_PRAEFIX)), None) if block else None
     zustand = bloecke["memory-state"].inhalt if "memory-state" in bloecke else ""
     werte = {k: (m.group(1) if (m := r.search(zustand)) else None) for k, r in _ZUSTAND_RE.items()}
-    def einzeiler(*arten: str) -> list[str]:
-        return [b.stub for name, art, _ in MODULE
-                if art in arten and name != aufgabe and (b := bloecke.get(name)) and b.stub]
+    def stubs(paare: list[tuple[str, Block]]) -> list[str]:
+        return [b.stub for _n, b in paare]
 
     return {"aufgabe": block.stub if block else None, "weg": weg, **werte,
-            "nachrangig": einzeiler(AUFGABE, STUB), "befunde": einzeiler(BEFUND)}
+            "befunde": stubs(_gemeldet(bloecke, BEFUND)),
+            "vorlagen": stubs(_gemeldet(bloecke, VORLAGE)),
+            "danach": stubs(_danach(bloecke, aufgabe)), "stand": stubs(_stand(bloecke))}
 
 
 # --- Injektions-Blöcke -------------------------------------------------------

@@ -8,8 +8,10 @@ const UEBERBLICK = {
   phase: 'SKELETON 🔄',
   story: 'US-602 (Rezept-Erfassung)',
   lauf: '`run-9` „Anlegen·Validierung Titel und Anweisung" (Full-Stack)',
-  nachrangig: ['Abhängigkeits-Durchsicht für 2026-12 fällig', 'OBS-Drain: Backlog 29 drainbar'],
   befunde: [] as string[],
+  vorlagen: [] as string[],
+  danach: ['Nächster Lauf: fällig'],
+  stand: ['Retro-Auslöser: 11/15 Defekte', 'OBS-Drain: Backlog 29 drainbar'],
 }
 const BAND = {
   plugin: 'naechste-aufgabe',
@@ -68,23 +70,26 @@ test('zeigt nach dem Start Aufgabe mit Weg, Story und Lauf und die übrigen Punk
     expect(t).toContain('Retro-Auslöser: 15/15 Defekte, 3/15 Sessions  [RETRO FÄLLIG] → Session mit Skill `kaizen` beginnen.')
     expect(t).toContain('Story US-602 (Rezept-Erfassung) · nächster Lauf `run-9` „Anlegen·Validierung Titel und Anweisung" (Full-Stack)')
     // Die Einzeiler, nicht die Modulnamen – `ordinale` sagt dem User nichts.
-    expect(t).toContain('Außerdem offen:')
-    expect(t).toContain('· Abhängigkeits-Durchsicht für 2026-12 fällig')
-    expect(t).toContain('· OBS-Drain: Backlog 29 drainbar')
+    expect(t).toContain('Danach fällig: Nächster Lauf: fällig')
+    expect(t).toContain('Stand: Retro-Auslöser: 11/15 Defekte · OBS-Drain: Backlog 29 drainbar')
     expect(t).not.toContain('Befund')
   }
 })
 
-test('ein Befund steht eigens über dem Nachrangigen', async ($, on) => {
+test('Befund und Vorlage stehen vor dem Fälligen, der Stand zuletzt', async ($, on) => {
   const befund = 'Gliederungsnummern: 1 Fundstelle(n)'
-  const uhr = engine(on, [], JSON.stringify({ ...UEBERBLICK, befunde: [befund] }))
+  const vorlage = 'Technische Schuld: 1 fällig geworden'
+  const uhr = engine(on, [], JSON.stringify({ ...UEBERBLICK, befunde: [befund], vorlagen: [vorlage] }))
   await $.session.start(START)
   await uhr.settle()
 
   const t = await texte($, 'terminal')
-  const zeile = t.findIndex(z => z.includes(befund))
-  expect(t[zeile]).toContain('Befund – Prüfung umgangen oder aus:')
-  expect(zeile).toBeLessThan(t.findIndex(z => z.includes('Außerdem offen:')))
+  const zeile = (teil: string) => t.findIndex(z => z.includes(teil))
+  expect(t[zeile(befund)]).toBe(`Befund – Prüfung umgangen oder aus: ${befund}`)
+  expect(t[zeile(vorlage)]).toBe(`Zu entscheiden: ${vorlage}`)
+  expect(zeile(befund)).toBeLessThan(zeile(vorlage))
+  expect(zeile(vorlage)).toBeLessThan(zeile('Danach fällig:'))
+  expect(zeile('Danach fällig:')).toBeLessThan(zeile('Stand:'))
 })
 
 test('verschwindet mit dem ersten Prompt', async ($, on) => {
@@ -147,13 +152,14 @@ test('nach einer Zusammenfassung bleibt es aus – die Session läuft weiter', a
 })
 
 test('ohne erzwungene Aufgabe sagt es das, statt leer zu bleiben', async ($, on) => {
-  const uhr = engine(on, [], JSON.stringify({ ...UEBERBLICK, aufgabe: null, weg: null, nachrangig: [] }))
+  const uhr = engine(on, [], JSON.stringify({ ...UEBERBLICK, aufgabe: null, weg: null, danach: [], stand: [] }))
   await $.session.start(START)
   await uhr.settle()
 
   const t = (await texte($, 'terminal')).join('\n')
   expect(t).toContain('keine Aufgabe erzwungen')
-  expect(t).not.toContain('Außerdem offen')
+  expect(t).not.toContain('Danach fällig')
+  expect(t).not.toContain('Stand:')
 })
 
 test('scheitert die Agenda, nennt das Band Grund und Befehl zum Nachsehen', async ($, on) => {

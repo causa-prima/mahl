@@ -502,14 +502,23 @@ Die **Agenda** selbst ist einer dieser fünf Blöcke und enthält zusammenhänge
    und unter eigenem Label. Ein Befund heißt, dass eine Prüfung umgangen wurde oder aus ist –
    die Edit-/Write-Hooks hätten ihn verhindern sollen. Er beansprucht den Aufgaben-Slot nicht,
    aber der Agent nennt ihn zu Beginn selbst (was, wo, auf welchem Weg) und fragt, ob wir ihm
-   jetzt nachgehen. Als Einzeiler unter „Nachrangig" bliebe er liegen, bis der User ihn bemerkt.
-4. **Einzeiler** – je unterdrücktem Modul eine Zeile **mit seinem Messwert** (`Backlog 21
-   drainbar`, `4/15 Defekte, 2/15 Sessions`). Ein unterdrückter Block darf nie verschwinden: Man kann nicht
-   anfordern, wovon man nicht weiß, dass es existiert, und der User übersteuert regelmäßig.
-   Der Rang steht im **Label** des Abschnitts („Nachrangig – nicht Gegenstand dieser Session,
-   außer der User sagt es an"), nicht in der Trennerform: Trenner markieren die *Grenze* (ohne
-   den unteren liefe der Abschnitt optisch in der Aufgabe weiter), Labels den *Rang*. Ein
-   neutrales Label wie „Ebenfalls offen" las sich dagegen gleichrangig zur Aufgabe.
+   jetzt nachgehen. Als Einzeiler bliebe er liegen, bis der User ihn bemerkt.
+4. **Vorlagen** – fällige offene Fragen und fällig gewordene technische Schuld, voll und unter
+   eigenem Label. Sie verlangen eine Entscheidung des Users, keinen Arbeitstag: Der Agent legt
+   sie zu Beginn vor (bei Schuld: jetzt angehen, als Priorität eintragen oder den Anker
+   verschieben) und entscheidet nicht selbst.
+5. **Danach fällig** – je Aufgaben-Kandidat, der fällig ist, aber hinter der gewählten Aufgabe
+   wartet, eine Zeile **mit seinem Messwert**. Ein verdrängter Kandidat darf nie verschwinden:
+   Man kann nicht anfordern, wovon man nicht weiß, dass es existiert, und der User übersteuert
+   regelmäßig. Der Rang steht im **Label** des Abschnitts („Danach fällig – … nicht Gegenstand
+   dieser Session, außer der User sagt es an"), nicht in der Trennerform: Trenner markieren die
+   *Grenze* (ohne den unteren liefe der Abschnitt optisch in der Aufgabe weiter), Labels den
+   *Rang*. Ein neutrales Label wie „Ebenfalls offen" las sich dagegen gleichrangig zur Aufgabe.
+
+Nicht in der Agenda steht der **Stand** vor den Auslösern (`Retro-Auslöser: 11/15 Defekte`,
+`Backlog 29 drainbar`, Szenarien ohne Lauf): Er ist kein Auftrag, und der Agent holt ihn bei
+Bedarf per `--only <name>`. Der User sieht ihn im Band der Mod `naechste-aufgabe`, dort in
+derselben Reihenfolge wie hier und als letzte Zeile.
 
 **Rangfolge** (hier kanonisch, mechanisch in der `MODULE`-Liste des Scripts):
 

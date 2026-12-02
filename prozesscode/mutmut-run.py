@@ -544,7 +544,9 @@ def _laufe(*argv: str) -> subprocess.CompletedProcess:
 def main(argv: list[str] | None = None) -> int:
     parser = Parser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--mutate", metavar="NAMENSRAUM",
+    # `append`, um eine Wiederholung zu erkennen: Als einfaches Argument gewänne die letzte still,
+    # und `--ratchet` meldete „gehalten" für Module, die nie gemessen wurden.
+    parser.add_argument("--mutate", metavar="NAMENSRAUM", action="append",
                         help="Nur diesen Mutanten-Namensraum, z.B. prozesscode.anchors")
     parser.add_argument("--ratchet", action="store_true",
                         help="Score je Modul gegen die Baseline halten (s. Modul-Docstring)")
@@ -563,6 +565,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--tests-for", metavar="MUTANT",
                         help="Tests nennen, die mutmut für diesen Mutanten auswählt, kein Lauf")
     args = parser.parse_args(argv)
+    if args.mutate and len(args.mutate) > 1:
+        parser.error(f"--mutate nimmt einen Namensraum je Aufruf – für "
+                     f"{' und '.join(args.mutate)} je einen eigenen Aufruf")
+    args.mutate = args.mutate[0] if args.mutate else None
 
     if args.ergebnisse:
         for gesetzt, name in ((args.ratchet, "--ratchet"), (args.frisch, "--frisch")):
