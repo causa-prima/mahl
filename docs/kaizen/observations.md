@@ -400,3 +400,35 @@ Schnitt Defekt/Reibung, Impact-Skala, Gefahr/Kandidaten-Bewertung, Drain-Mechani
 - Zusammen-erledigen: OBS-S156-4
 - Aufschubgrund: User – auf Nachfrage als OBS erfassen statt in dieser Session beheben
 - Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
+
+## OBS-S160-1 – Tracker-IDs sind für den User schwer einzuordnen
+- Quelle: User
+- Status: NEU
+- Impact: MITTEL    Häufigkeit: dauerhaft
+- Kategorie: TOOLING    Kontext: Kommunikation
+- Beobachtung: Der User kann die vielen Tracker-Einträge (LL, CM, OBS, TD, OQ, ADR) in Antworten schwer einordnen, vor allem wenn nur eine ID genannt wird. Den Volltext hat nur der Agent; der User müsste jeden Eintrag selbst nachschlagen.
+- Vorprägung: Idee des Users: IDs per Mod klickbar machen und den Eintrag dann in einer Seitenleiste vollständig anzeigen. Eine Seitenleiste kann ein Mod zeigen (tracker-diff zeigt Änderungen im Pane); ob ein Mod einen Klick auf Text im Verlauf abfangen kann, ist ungeprüft.
+- Zusammen-erledigen: keiner
+- Aufschubgrund: Recherche – ob ein Mod einen Klick auf Text im Verlauf abfangen kann, braucht eine Machbarkeitsprobe
+- Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
+
+## OBS-S160-2 – check-belege blockt Agent-Aufträge, die fremden Text mit „(geprüft: …)“ zitieren
+- Quelle: Orchestrator
+- Status: NEU
+- Impact: GERING    Häufigkeit: gelegentlich
+- Kategorie: TOOLING    Kontext: Hook/Script
+- Beobachtung: Beim Pilot zu CM-S064-1 (S160) sollte ein Subagent Antworten aus alten Session-Logs bewerten; zwei Aufträge enthielten diese Antworten wörtlich, darin „(geprüft: …)“-Kennzeichen. check-belege prüfte sie als eigene Aussagen des Auftraggebers gegen den Session-Verlauf und blockte beide Aufträge (Stellen seit dem Compact nicht gelesen). Umweg: Text in eine Datei legen, der Subagent liest sie. Der Hook unterscheidet nicht zwischen eigener Kennzeichnung und zitiertem Material.
+- Zusammen-erledigen: keiner
+- Aufschubgrund: Recherche – erst klären, woran der Hook zitiertes Material von eigenen Aussagen trennen könnte, ohne eine Umgehung zu öffnen
+- Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
+- Bezug: CM-S064-1
+
+## OBS-S160-3 – rueckgaben erledigt nimmt nur eine ID je Aufruf
+- Quelle: Orchestrator
+- Status: NEU
+- Impact: GERING    Häufigkeit: gelegentlich
+- Kategorie: TOOLING    Kontext: Hook/Script
+- Beobachtung: Nach dem Pilot mit 25 Subagenten (S160) verlangte der Rückgaben-Hook je Subagent ein python3 -m prozesscode.rueckgaben erledigt <id> --ausgang …; der Befehl nimmt genau eine ID, ein Aufruf mit mehreren brach mit einem Verwendungsfehler ab. Bei Fan-out-Läufen sind das viele gleichartige Aufrufe mit demselben Ausgang.
+- Zusammen-erledigen: keiner
+- Aufschubgrund: User – Umfang: CLI-Änderung samt Tests und Sperrklinke, vom User in S160 als später bestätigt
+- Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten

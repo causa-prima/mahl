@@ -83,3 +83,56 @@ def test_none_outside_a_git_repository(tmp_path, capsys):
     """git-Aufruf schlägt fehl -> None statt Absturz."""
     assert repo_kontext.current_session(tmp_path / "kein-repo") is None
     capsys.readouterr()
+
+
+# --- Dateien des Repos ---------------------------------------------------------------
+# Was ein Bestandsscan liest, entscheidet git: getrackt oder ungetrackt, aber nicht ignoriert.
+# So pflegt .gitignore die Ausnahmen für alle Werkzeuge an einer Stelle.
+def _datei(wurzel, rel, text="x"):
+    pfad = wurzel / rel
+    pfad.parent.mkdir(parents=True, exist_ok=True)
+    pfad.write_text(text, encoding="utf-8")
+
+
+def test_dateien_nennt_getrackte_und_ungetrackte_aber_keine_ignorierten(tmp_path):
+    git_repo(tmp_path, ["Start"])  # trackt datei_0.txt
+    _datei(tmp_path, ".gitignore", "node_modules/\n*.log\n")
+    _datei(tmp_path, ".claude/skills/x/SKILL.md")
+    _datei(tmp_path, "node_modules/paket/README.md")
+    _datei(tmp_path, "lauf.log")
+    assert sorted(repo_kontext.dateien(tmp_path)) == [
+        ".claude/skills/x/SKILL.md", ".gitignore", "datei_0.txt"]
+
+
+def test_dateien_laesst_geloeschte_getrackte_dateien_weg(tmp_path):
+    git_repo(tmp_path, ["Start"])
+    (tmp_path / "datei_0.txt").unlink()
+    assert repo_kontext.dateien(tmp_path) == []
+
+
+def test_dateien_einer_kopie_im_repo_folgen_dem_repo(tmp_path):
+    """mutmut kopiert Teile des Repos in einen ignorierten Ordner und läuft dort. Gelesen wird
+    dann, was das Repo kennt und in der Kopie liegt – nicht, was in der Kopie nur entstand."""
+    git_repo(tmp_path, ["Start"])
+    _datei(tmp_path, ".gitignore", "mutants/\n")
+    _datei(tmp_path, "docs/a.md")
+    _datei(tmp_path, "mutants/docs/a.md")
+    _datei(tmp_path, "mutants/mutmut-stats.json")
+    assert repo_kontext.dateien(tmp_path / "mutants") == ["docs/a.md"]
+
+
+def test_dateien_ausserhalb_eines_repos_scheitern_laut(tmp_path):
+    """Ein leerer Bestand sähe aus wie ein sauberer – der Scan meldete grün, ohne zu lesen."""
+    with pytest.raises(RuntimeError, match="kein git-Repo") as fehler:
+        repo_kontext.dateien(tmp_path)
+    assert str(tmp_path) in str(fehler.value)
+    assert "not a git repository" in str(fehler.value)  # der Grund von git, nicht verschluckt
+
+
+def test_dateien_ohne_lauffaehiges_git_scheitern_laut(tmp_path, monkeypatch):
+    def kein_git(*_a, **_k):
+        raise FileNotFoundError("git")
+    monkeypatch.setattr(repo_kontext.subprocess, "run", kein_git)
+    with pytest.raises(RuntimeError, match="kein git-Repo") as fehler:
+        repo_kontext.dateien(tmp_path)
+    assert str(tmp_path) in str(fehler.value) and "git" in str(fehler.value.__cause__)

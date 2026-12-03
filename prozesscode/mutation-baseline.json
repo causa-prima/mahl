@@ -1,8 +1,8 @@
 {
   "prozesscode._cli": {
-    "beurteilbar": 7,
-    "getoetet": 5,
-    "messung": "mutmut 3.8.1, Wertung 3"
+    "beurteilbar": 43,
+    "getoetet": 28,
+    "messung": "mutmut 3.9.0, Wertung 3"
   },
   "prozesscode._feature": {
     "beurteilbar": 346,
@@ -60,14 +60,14 @@
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.anchors": {
-    "beurteilbar": 380,
-    "getoetet": 206,
+    "beurteilbar": 350,
+    "getoetet": 178,
     "messung": "mutmut 3.9.0, Wertung 3"
   },
   "prozesscode.check-atdd-gate": {
-    "beurteilbar": 200,
-    "getoetet": 196,
-    "messung": "mutmut 3.8.1, Wertung 3"
+    "beurteilbar": 212,
+    "getoetet": 193,
+    "messung": "mutmut 3.9.0, Wertung 3"
   },
   "prozesscode.cm": {
     "beurteilbar": 115,
@@ -86,8 +86,8 @@
   },
   "prozesscode.decisions": {
     "beurteilbar": 596,
-    "getoetet": 165,
-    "messung": "mutmut 3.8.1, Wertung 3"
+    "getoetet": 183,
+    "messung": "mutmut 3.9.0, Wertung 3"
   },
   "prozesscode.doc": {
     "beurteilbar": 853,
@@ -115,9 +115,9 @@
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.guard-stats": {
-    "beurteilbar": 105,
+    "beurteilbar": 117,
     "getoetet": 74,
-    "messung": "mutmut 3.8.1, Wertung 3"
+    "messung": "mutmut 3.9.0, Wertung 3"
   },
   "prozesscode.hooks._hook_io": {
     "beurteilbar": 100,
@@ -140,8 +140,8 @@
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.hooks.check-bash-permission": {
-    "beurteilbar": 1232,
-    "getoetet": 1210,
+    "beurteilbar": 1231,
+    "getoetet": 1209,
     "messung": "mutmut 3.9.0, Wertung 3"
   },
   "prozesscode.hooks.check-belege": {
@@ -160,9 +160,9 @@
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.hooks.check-dangling-refs": {
-    "beurteilbar": 103,
-    "getoetet": 98,
-    "messung": "mutmut 3.8.1, Wertung 3"
+    "beurteilbar": 95,
+    "getoetet": 92,
+    "messung": "mutmut 3.9.0, Wertung 3"
   },
   "prozesscode.hooks.check-dependency-allowlist": {
     "beurteilbar": 40,
@@ -330,9 +330,9 @@
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.lessons_entry": {
-    "beurteilbar": 308,
-    "getoetet": 285,
-    "messung": "mutmut 3.8.1, Wertung 3"
+    "beurteilbar": 314,
+    "getoetet": 291,
+    "messung": "mutmut 3.9.0, Wertung 3"
   },
   "prozesscode.mutmut-run": {
     "beurteilbar": 777,
@@ -385,9 +385,9 @@
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.ordinale": {
-    "beurteilbar": 187,
-    "getoetet": 137,
-    "messung": "mutmut 3.8.1, Wertung 3"
+    "beurteilbar": 199,
+    "getoetet": 142,
+    "messung": "mutmut 3.9.0, Wertung 3"
   },
   "prozesscode.playwright-test": {
     "beurteilbar": 240,
@@ -410,19 +410,19 @@
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.repo_kontext": {
-    "beurteilbar": 71,
-    "getoetet": 65,
-    "messung": "mutmut 3.8.1, Wertung 3"
+    "beurteilbar": 140,
+    "getoetet": 125,
+    "messung": "mutmut 3.9.0, Wertung 3"
   },
   "prozesscode.retro_ausloeser": {
-    "beurteilbar": 77,
-    "getoetet": 68,
-    "messung": "mutmut 3.8.1, Wertung 3"
+    "beurteilbar": 83,
+    "getoetet": 74,
+    "messung": "mutmut 3.9.0, Wertung 3"
   },
   "prozesscode.retro_report": {
-    "beurteilbar": 304,
-    "getoetet": 243,
-    "messung": "mutmut 3.8.1, Wertung 3"
+    "beurteilbar": 886,
+    "getoetet": 722,
+    "messung": "mutmut 3.9.0, Wertung 3"
   },
   "prozesscode.rueckgaben": {
     "beurteilbar": 340,

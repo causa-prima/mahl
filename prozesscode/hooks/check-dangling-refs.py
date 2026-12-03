@@ -33,6 +33,7 @@ Fail-open: ein Hook-eigener Fehler blockt nie einen Edit.
 import re
 from pathlib import Path
 
+from .. import repo_kontext
 from ._hook_io import edit_zustand
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent.parent
@@ -49,13 +50,6 @@ WATCHED = {
 }
 
 # Historische Verweise dürfen dangeln – sie beschreiben einen vergangenen Zustand.
-_SKIP_DIRS = {
-    ".git", "node_modules", "bin", "obj", "dist", "coverage", "__pycache__",
-    ".venv", "TestResults", "StrykerOutput", "playwright-report",
-    # Repo-Kopie, die mutmut für den Mutationslauf anlegt. Ohne sie ließe sich nach einem
-    # Lauf kein erledigter Eintrag mehr löschen – jeder Verweis stünde ein zweites Mal da.
-    "mutants",
-}
 _SKIP_PREFIXES = (
     "docs/kaizen/archive/", ".claude/tmp/",
     # Tooling-Tests nennen IDs als Fixture, nicht als Verweis – ohne diese Ausnahme
@@ -88,22 +82,13 @@ def removed_ids(pre: str, post: str, pattern: re.Pattern) -> list[str]:
 
 
 def _scannable_files() -> list[Path]:
-    """Alle Textdateien des Repos außer den bewusst ausgenommenen Bereichen."""
-    files = []
-    for path in _REPO_ROOT.rglob("*"):
-        if not path.is_file() or path.suffix not in _SCAN_SUFFIXES:
-            continue
-        rel = path.relative_to(_REPO_ROOT)
-        # Nur Segmente **innerhalb** des Repos prüfen. Über `path.parts` liefen auch die
-        # Verzeichnisse oberhalb der Repo-Wurzel mit – ein Checkout unter `/…/dist/…` oder
-        # `/home/coverage-user/…` hätte den Scan stumm auf null Dateien gesetzt, und der Hook
-        # meldete Vollständigkeit, ohne je gesucht zu haben.
-        if any(part in _SKIP_DIRS for part in rel.parts):
-            continue
-        if rel.as_posix().startswith(_SKIP_PREFIXES):
-            continue
-        files.append(path)
-    return files
+    """Alle Textdateien des Repos außer den bewusst ausgenommenen Bereichen.
+
+    Die Dateiliste kommt aus git: Caches, Build-Ausgaben, fremder Code und die Repo-Kopie von
+    mutmut fallen über `.gitignore` heraus, dieselbe Regel wie beim Anker-Scan.
+    """
+    return [_REPO_ROOT / rel for rel in repo_kontext.dateien(_REPO_ROOT)
+            if Path(rel).suffix in _SCAN_SUFFIXES and not rel.startswith(_SKIP_PREFIXES)]
 
 
 def find_references(ids: list[str], exclude: Path) -> list[tuple[str, int, str]]:

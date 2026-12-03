@@ -1,4 +1,4 @@
-"""Retro-Auslöser: Retro nach 15 Defekten oder spätestens nach 15 Sessions seit der letzten Retro.
+"""Retro-Auslöser: Retro nach 15 Defekten, frühestens nach 5 Sessions; spätestens nach 15 Sessions.
 
 Regel und Begründung: docs/kaizen/process.md#KPR-retro-trigger.
 
@@ -17,6 +17,8 @@ from .repo_kontext import abgeschlossene_sessions
 
 DEFEKT_SCHWELLE = 15
 SESSION_SCHWELLE = 15
+# Hält den gemeinten Abstand, auch wenn dichter erfasst wird und die Defekte schneller kommen.
+MINDEST_SESSIONS = 5
 
 DEFAULT_FILE = Path(REPO_ROOT) / "docs" / "kaizen" / "lessons_learned.md"
 DEFAULT_ARCHIVE = Path(REPO_ROOT) / "docs" / "kaizen" / "archive"
@@ -30,6 +32,7 @@ PERIODE_RE = re.compile(r"^session_\d+_to_(\d+)\.md$")
 
 OK = "OK"
 FAELLIG = "RETRO FÄLLIG"
+WARTET = "WARTET: frühestens nach {n} Sessions"
 SESSIONS_UNBEKANNT = "Sessions unbekannt (git-Historie nicht lesbar)"
 DATEI_FEHLT = "Fehler: {pfad} nicht gefunden – Pfad über --file angeben."
 BESCHREIBUNG = "Zählt Defekte und Sessions seit der letzten Retro."
@@ -51,13 +54,22 @@ def sessions_seit(abgeschlossen: list[int], grenze: int) -> int:
     return sum(1 for nummer in abgeschlossen if nummer > grenze)
 
 
+def _status(anzahl_defekte: int, anzahl_sessions: int | None) -> str:
+    if anzahl_sessions is None:
+        # Ohne Git-Historie ist der Mindestabstand nicht prüfbar – lieber zu früh als still.
+        return FAELLIG if anzahl_defekte >= DEFEKT_SCHWELLE else OK
+    if anzahl_sessions >= SESSION_SCHWELLE:
+        return FAELLIG
+    if anzahl_defekte < DEFEKT_SCHWELLE:
+        return OK
+    return FAELLIG if anzahl_sessions >= MINDEST_SESSIONS else WARTET.format(n=MINDEST_SESSIONS)
+
+
 def befund(anzahl_defekte: int, anzahl_sessions: int | None) -> str:
-    faellig = anzahl_defekte >= DEFEKT_SCHWELLE or (
-        anzahl_sessions is not None and anzahl_sessions >= SESSION_SCHWELLE)
     sessions = (SESSIONS_UNBEKANNT if anzahl_sessions is None
                 else f"{anzahl_sessions}/{SESSION_SCHWELLE} Sessions")
     return (f"Retro-Auslöser: {anzahl_defekte}/{DEFEKT_SCHWELLE} Defekte, {sessions}"
-            f"  [{FAELLIG if faellig else OK}]")
+            f"  [{_status(anzahl_defekte, anzahl_sessions)}]")
 
 
 def main(argv: list[str] | None = None) -> int:

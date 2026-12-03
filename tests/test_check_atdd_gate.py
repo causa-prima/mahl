@@ -263,11 +263,11 @@ def test_unbekannter_tag_ohne_titel(features, monkeypatch, capsys):
 
 # --- Aufruffehler -------------------------------------------------------------
 def test_ohne_argument_nennt_es_die_verwendung(features, monkeypatch, capsys):
-    assert cli_aufruf(monkeypatch, gate) == 1
+    assert cli_aufruf(monkeypatch, gate) == 2
     ausgabe = capsys.readouterr()
     assert ausgabe.out == ""
-    assert ausgabe.err == (
-        "Verwendung: check-atdd-gate.py <@tag> [Szenario-Titel] | <@story-tag> run-N\n")
+    assert "usage: check-atdd-gate" in ausgabe.err
+    assert "the following arguments are required: tag" in ausgabe.err
 
 
 def test_ohne_features_verzeichnis_haelt_das_gate_an(tmp_path, monkeypatch, capsys):

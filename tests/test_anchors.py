@@ -26,6 +26,9 @@ import pytest
 anchors = import_module("prozesscode.anchors")
 ordinale = import_module("prozesscode.ordinale")
 
+# Der Bestand kommt aus git (`repo_kontext.dateien`): `tmp_path` wird je Test ein leeres Repo.
+pytestmark = pytest.mark.usefixtures("tmp_path_als_repo")
+
 
 GUIDELINE = """# TypeScript-Guideline
 
@@ -222,33 +225,37 @@ def test_claude_verzeichnis_wird_geprueft(tmp_path):
 
 
 def test_git_verzeichnis_wird_uebersprungen(tmp_path):
-    """Gegenprobe: Ohne Ausschluss liefe der Scan über die gesamte Objektdatenbank."""
-    (tmp_path / ".git").mkdir()
+    """Ohne Ausschluss liefe der Scan über die gesamte Objektdatenbank."""
+    (tmp_path / ".git").mkdir(exist_ok=True)
     (tmp_path / ".git" / "COMMIT_EDITMSG.md").write_text("egal\n", encoding="utf-8")
     assert not any(".git" in p for p in anchors.lies_bestand(tmp_path))
 
 
-def test_lokale_artefaktordner_werden_uebersprungen(tmp_path):
-    """`.pytest_cache/` und `Server/wwwroot/` sind gitignored und ungetrackt – rein lokale
-    Cache-/Build-Artefakte ohne Anker. Der Hook las sie bei JEDEM Edit mit (S124, beim
-    Sichten der Ziffern-Obermenge aufgefallen: 54 Zeilen Rauschen aus generiertem JS)."""
-    (tmp_path / ".pytest_cache" / "v").mkdir(parents=True)
-    (tmp_path / ".pytest_cache" / "v" / "nodeids.md").write_text("x", encoding="utf-8")
-    (tmp_path / "Server" / "wwwroot" / "assets").mkdir(parents=True)
-    (tmp_path / "Server" / "wwwroot" / "assets" / "app.md").write_text("x", encoding="utf-8")
-    assert anchors.lies_bestand(tmp_path) == {}
+# Caches, Build-Ausgaben, fremder Code wie `.venv/` und die Repo-Kopie von mutmut: Darin entsteht
+# kein Verweis von uns. Der Hook las solche Ordner bei jedem Edit mit (generiertes JS unter
+# `wwwroot/`), `.venv/` führt Paket-Doku mit Beispielen wie `§1.2`, und die mutmut-Kopie brachte
+# nach jedem Lauf 386 „defekte" Verweise, die es im Bestand nicht gibt. Ausgeschlossen werden sie
+# über `.gitignore`, nicht über eine eigene Liste.
+_VERWEIS_UND_ORDINAL = "## 3. Nachtrag\n\nSiehe [X](a.md#CGT-gibt-es-nicht).\n"
 
 
-def test_virtuelle_python_umgebung_wird_uebersprungen(tmp_path):
-    """`.venv/` ist fremder Code wie `node_modules/`: Darin entsteht kein Verweis von uns, die
-    Paket-Doku führt aber Beispiele wie `§1.2`."""
-    paket = tmp_path / ".venv" / "lib" / "python3.12" / "site-packages" / "paket"
-    paket.mkdir(parents=True)
-    (paket / "index.py").write_text('"""references like ``§1.2``"""\n', encoding="utf-8")
-    (paket / "README.md").write_text("Siehe [XXX-weg](a.md#XXX-weg).\n", encoding="utf-8")
-
-    assert anchors.relevante_eintraege(tmp_path) == []
+@pytest.mark.parametrize("ordner, muster", [
+    (".pytest_cache/v", ".pytest_cache/"), ("Server/wwwroot/assets", "Server/wwwroot/"),
+    (".venv/lib/paket", ".venv/"), ("mutants/docs", "mutants/")])
+def test_was_git_ignoriert_wird_nicht_gelesen(tmp_path, ordner, muster):
+    (tmp_path / ".gitignore").write_text(muster + "\n", encoding="utf-8")
+    (tmp_path / ordner).mkdir(parents=True)
+    (tmp_path / ordner / "x.md").write_text(_VERWEIS_UND_ORDINAL, encoding="utf-8")
+    assert list(anchors.lies_bestand(tmp_path)) == [".gitignore"]
     assert ordinale.bestand(tmp_path) == []
+
+
+def test_nicht_ignorierter_ordner_wird_gelesen(tmp_path):
+    """Gegenprobe: Dieselbe Datei ohne Eintrag in `.gitignore` liefert beide Befunde."""
+    (tmp_path / "mutants" / "docs").mkdir(parents=True)
+    (tmp_path / "mutants" / "docs" / "x.md").write_text(_VERWEIS_UND_ORDINAL, encoding="utf-8")
+    assert "mutants/docs/x.md" in anchors.lies_bestand(tmp_path)
+    assert ordinale.bestand(tmp_path)
 
 
 def test_historie_wird_uebersprungen(tmp_path):
@@ -374,14 +381,6 @@ def test_binaerdatei_wird_uebersprungen(tmp_path):
     assert anchors.lies_bestand(tmp_path) == {}
 
 
-def test_generate_werden_uebersprungen(tmp_path):
-    """`__pycache__` und Report-Ausgaben sind Erzeugnisse, keine Quellen."""
-    for ordner in ("__pycache__", "reports"):
-        (tmp_path / ordner).mkdir()
-        (tmp_path / ordner / "x.md").write_text("Siehe [X](a.md#CGT-x)\n", encoding="utf-8")
-    assert anchors.lies_bestand(tmp_path) == {}
-
-
 def test_fixture_der_eigenen_tests_zaehlt_nicht_als_verweis(monkeypatch):
     """Ein Anker-String in den Tests DIESES Werkzeugs ist Eingabedatum – ohne die Ausnahme
     läse das Werkzeug seine eigenen Fixtures als Verweise und meldete sie als tot.
@@ -447,18 +446,3 @@ def test_ungueltige_anker(roh):
     assert not anchors.ist_anker(roh)
 
 
-def test_der_mutanten_baum_wird_nicht_gescannt(tmp_path):
-    """`mutants/` ist eine vollständige Repo-Kopie, die mutmut anlegt.
-
-    Ohne diesen Ausschluss zählt jede Anker-Prüfung nach einem Mutationslauf die Kopie mit:
-    real gemessen 386 „defekte" Verweise und 129 Ordinal-Funde, die es im Bestand nicht
-    gibt. Der Gate-Befund wäre dann eine Aussage über ein Build-Artefakt.
-    """
-    (tmp_path / "mutants" / "docs").mkdir(parents=True)
-    (tmp_path / "mutants" / "docs" / "kopie.md").write_text(
-        "Siehe [CGT-gibt-es-nicht](x.md#CGT-gibt-es-nicht)\n", encoding="utf-8")
-    (tmp_path / "echt.md").write_text("# echt\n", encoding="utf-8")
-
-    bestand = anchors.lies_bestand(tmp_path)
-    assert "echt.md" in bestand
-    assert not any(p.startswith("mutants/") for p in bestand), sorted(bestand)

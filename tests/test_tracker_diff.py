@@ -13,6 +13,7 @@ from importlib import import_module
 from pathlib import Path
 
 import pytest
+from conftest import git_repo
 
 from prozesscode import td_entry as tde
 
@@ -200,6 +201,7 @@ def verweis_auf(tmp_path, monkeypatch):
     """
     refs = import_module("prozesscode.hooks.check-dangling-refs")
     monkeypatch.setattr(refs, "_REPO_ROOT", tmp_path)
+    git_repo(tmp_path, [])
 
     def anlegen(eid: str) -> None:
         (tmp_path / "docs").mkdir(exist_ok=True)

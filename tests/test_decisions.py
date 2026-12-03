@@ -10,7 +10,7 @@ heißt hier „gilt als nicht vorhanden", also gerade kein Fehler, sondern still
 """
 from importlib import import_module
 
-from conftest import cli_aufruf
+from conftest import cli_aufruf, git_repo
 
 dec = import_module("prozesscode.decisions")
 
@@ -101,3 +101,15 @@ def test_check_zeigt_unbekannte_adr_und_scheitert(monkeypatch, capsys):
     assert code == 1
     assert "c.cs:3" in ausgabe and "nicht gefunden" in ausgabe
     assert "a.cs:1" not in ausgabe
+
+
+def test_code_verweise_kommen_nur_aus_dateien_die_git_nicht_ignoriert(monkeypatch, tmp_path):
+    """Build-Ausgaben wie `Server/obj/` sind Erzeugnisse, keine Quelle eines Verweises."""
+    git_repo(tmp_path, [])
+    monkeypatch.setattr(dec, "REPO_ROOT", tmp_path)
+    (tmp_path / ".gitignore").write_text("obj/\n", encoding="utf-8")
+    for rel in ("Server/A.cs", "Server/obj/B.cs", "Client/src/c.ts", "docs/d.cs"):
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text("// ADR-S001-1\n", encoding="utf-8")
+    assert sorted(dec.find_code_refs()) == [
+        ("Client/src/c.ts", 1, "ADR-S001-1"), ("Server/A.cs", 1, "ADR-S001-1")]

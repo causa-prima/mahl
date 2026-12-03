@@ -185,7 +185,7 @@ gilt:
 
 | Ursache | Wann | Naheliegender Ansatzpunkt |
 |---|---|---|
-| WERKZEUG | Ein Werkzeug lieferte ein falsches Ergebnis, und der Agent durfte sich darauf verlassen | Werkzeug reparieren, Gegenprobe einbauen |
+| WERKZEUG | Ein Werkzeug lieferte ein falsches Ergebnis, und der Agent durfte sich darauf verlassen – nicht, wenn das falsche Erzeugnis das eigene Werkzeug ist (Tätigkeit PROZESSCODE): dann riss beim Bau ein Schritt, und der Fehlgriff sagt, welcher; `lessons add` weist die Kombination ab | Werkzeug reparieren, Gegenprobe einbauen |
 | LÜCKE | Keine Regel deckte den **konkreten** Fall ab | Regel oder Schritt ergänzen |
 | REGEL FALSCH | Die Regel wurde befolgt und führte selbst zum Fehler | Regel korrigieren |
 | NICHT IM KONTEXT | Eine Regel oder Information deckte den Fall ab, war beim Handelnden aber nicht im Kontext (nicht gelesen, nicht übergeben, durch Compact verloren) | Ladeweg, Injektion oder Übergabe reparieren |
@@ -524,7 +524,7 @@ derselben Reihenfolge wie hier und als letzte Zeile.
 
 | Rang | Modul | Beansprucht, wenn |
 |------|-------|-------------------|
-| 1 | `retro` | 15 Defekte oder 15 Sessions seit der letzten Retro ([Retro-Auslöser](#KPR-retro-trigger)) |
+| 1 | `retro` | 15 Defekte (frühestens nach 5 Sessions) oder 15 Sessions seit der letzten Retro ([Retro-Auslöser](#KPR-retro-trigger)) |
 | 2 | `abhaengigkeiten` | kein Commit des laufenden Monats trägt `Dependency-Check: JJJJ-MM` ([Ablauf](../process/dev-workflow.md#DEV-abhaengigkeiten-durchsicht)) |
 | 3 | `obs-drain` | `triggers()` erfüllt – Top-5-Score ≥ 9 oder ≥ 4 Einträge über 15 Sessions alt |
 | 4 | `priorities` | ein AGENT_MEMORY-Punkt trägt `Fällig: jetzt` |
@@ -736,8 +736,8 @@ die Scripte **laut** (`TabelleFehlt`) – eine stumme Leerliste wäre der gefäh
 <a id="KPR-retro-trigger"></a>
 ## Retro-Auslöser
 
-**Regel:** Retro nach **15 Defekten** oder spätestens nach **15 Sessions** seit der letzten Retro,
-je nachdem, was zuerst eintritt. Ein Defekt ist ein Eintrag in `lessons_learned.md`; Umwege zählen
+**Regel:** Retro nach **15 Defekten**, frühestens aber **5 Sessions** nach der letzten Retro – oder
+spätestens nach **15 Sessions**, je nachdem, was zuerst eintritt. Ein Defekt ist ein Eintrag in `lessons_learned.md`; Umwege zählen
 nicht mit. Datenbasis einer Retro: von jetzt rückwärts, bis die Regel ausgelöst hätte. Ist eine
 Schwelle erreicht, beginnt die nächste Session mit einer Retro (Skill `kaizen`); ob der Takt passt,
 prüft jede Retro ([Takt der Retro](../../.claude/skills/kaizen/SKILL.md#KZN-takt)).
@@ -745,6 +745,16 @@ prüft jede Retro ([Takt der Retro](../../.claude/skills/kaizen/SKILL.md#KZN-tak
 **Jeder Defekt zählt gleich.** Die Dringlichkeit eines Defekts steuert die
 [Reaktions-Tabelle](#KPR-reaktion), nicht der Retro-Takt. Die Retro prüft, was ad hoc schiefging,
 und das wächst mit der Zahl der Defekte, kaum mit ihrer Stufe.
+
+**Warum eine Mindestzahl an Sessions:** Die Defekt-Schwelle ist auf rund 2 Defekte je Session
+geeicht (siehe die Werte unten: Retro alle 5–9 Sessions). Wie viele Defekte je Session anfallen,
+hängt aber auch daran, wie dicht erfasst wird: Seit „Jeder Defekt wird erfasst" waren es 6 je
+Session (S156–S159), der Zuwachs lag ganz bei dem, was die eigene Kette fand; die Funde des Users
+blieben bei rund 0,75 je Session (Retro S160, aus der Einstufung abgeleitet). Die Retro kam so nach
+vier Sessions, und keiner ihrer Beschlüsse hätte unter Warten gelitten. Die Mindestzahl hält den
+gemeinten Abstand, ohne die Defekt-Schwelle an eine Erfassungsdichte zu binden: Bei 2 je Session
+greift sie nicht. Der Wert 5 ist der untere Rand des bisherigen Abstands, nicht gemessen; jede Retro
+prüft ihn über ihren Takt-Befund.
 
 **Warum eine Obergrenze in Sessions:** Ohne sie fände bei seltenen Defekten – also gerade wenn es
 gut läuft – nie ein Check statt. Vorbild ist das Fehlerbudget aus SRE (geprüft: SRE-Workbook
@@ -784,7 +794,8 @@ Abruf. Zählt die Einträge der aktuellen `lessons_learned.md` und die abgeschlo
 (Git-Trailer `Session-Ende: N`) nach dem Ende der jüngsten archivierten Periode
 (`session_<X>_to_<Y>.md` → nach Y). Sessions zählt Git, nicht die Datei: Eine Session ohne Defekt
 hat dort keine Überschrift.
-Output: eine Zeile, z. B. `Retro-Auslöser: 4/15 Defekte, 2/15 Sessions  [OK]`.
+Output: eine Zeile, z. B. `Retro-Auslöser: 4/15 Defekte, 2/15 Sessions  [OK]`; sind die Defekte
+erreicht, der Mindestabstand aber nicht, steht statt `[OK]` `[WARTET: frühestens nach 5 Sessions]`.
 
 <a id="KPR-retro-report-script"></a>
 ### retro_report.py
@@ -793,7 +804,8 @@ Input: aktuelle `lessons_learned.md`, `countermeasures.md`, die jüngsten Retro-
 `docs/kaizen/archive/` (vorige Perioden des Fensters; ihre Namen auch für die Eskalation).
 Output: die Gruppen im Fenster ab zwei Fällen je Tätigkeit, Fehlgriff, Zelle Tätigkeit × Fehlgriff,
 Ursache und Ursache-Anker, mit IDs; Einträge ohne diese Felder je Periode gesondert; Stufe × Gefunden
-durch über das Fenster, die [Leitkennzahl](#KPR-reichweite) je Periode; AKTIV ohne
+durch über das Fenster, die [Leitkennzahl](#KPR-reichweite) je Periode; Kennzahlen je Periode (Defekte
+je Session mit Intervall, Latenz, Umfang aus Git; `--verlauf` über alle Archivperioden); AKTIV ohne
 Wirksamkeitskriterium; eskalierte Maßnahmen.
 Details: Kommentar-Header in `prozesscode/retro_report.py`.
 

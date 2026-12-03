@@ -10,7 +10,7 @@ from prozesscode import retro_ausloeser as ra
 from prozesscode import retro_report as rr
 from prozesscode._util import REPO_ROOT
 
-from conftest import cli_aufruf
+from conftest import cli_aufruf, git_repo
 
 
 def _eintrag(lid, *, taetigkeit="DOKU", fehlgriff="UNGEPRÜFT", ursache="LÜCKE", anker=None,
@@ -45,7 +45,7 @@ def test_liest_jedes_feld_eines_durchgerutschten_eintrags():
     assert defekte == [rr.Defekt(lid="LL-S200-1", stufe="DURCHGERUTSCHT", gefunden_durch="USER",
                                  taetigkeit="AUSSAGE", fehlgriff="UNVOLLSTÄNDIG",
                                  ursache="IM KONTEXT, NICHT ANGEWENDET",
-                                 anker="KPI-kommunikation")]
+                                 anker="KPI-kommunikation", seit=195)]
     assert ohne == []
 
 
@@ -195,6 +195,102 @@ def test_reichweite_ohne_defekte_mit_feldern_rechnet_keine_quote():
     assert "Keine Defekte mit Feldern" in rr.render_reichweite([rr.Periode("Datenbasis", [], [])])
 
 
+# --- Kennzahlen je Periode: Raten, Intervalle, Anteile, Latenz ----------------------
+# Tabellenwerte des exakten Poisson-Intervalls (Garwood) zu 95 %.
+@pytest.mark.parametrize("k, unten, oben", [
+    (0, 0.0, 3.689), (1, 0.0253, 5.572), (10, 4.795, 18.39), (24, 15.38, 35.71)])
+def test_poisson_intervall_trifft_die_tabellenwerte(k, unten, oben):
+    lo, hi = rr.poisson_intervall(k)
+    assert lo == pytest.approx(unten, abs=0.01)
+    assert hi == pytest.approx(oben, abs=0.01)
+
+
+def test_gleiche_raten_sind_nicht_unterscheidbar():
+    assert rr.p_gleiche_rate(4, 2, 4, 2) == pytest.approx(1.0)
+
+
+def test_deutlich_verschiedene_raten_sind_es():
+    # 6 je Session gegen 1 je Session, je 4 Sessions: exakt 2·(1/2)^28·Σ… – deutlich unter 1 %
+    assert rr.p_gleiche_rate(4, 4, 24, 4) < 0.01
+    assert rr.p_gleiche_rate(4, 4, 24, 4) == pytest.approx(rr.p_gleiche_rate(24, 4, 4, 4))
+
+
+def test_latenz_ist_der_abstand_von_seit_zur_session_des_eintrags():
+    defekte, _ = rr.lies_defekte(_datei(
+        _eintrag("LL-S200-1", stufe="DURCHGERUTSCHT", seit="S195", grenze="committet"),
+        _eintrag("LL-S200-2")))
+    assert [rr.latenz(d) for d in defekte] == [5, None]
+
+
+def _kennzahlen_periode():
+    defekte, _ = rr.lies_defekte(_datei(
+        _eintrag("LL-S200-1", stufe="DURCHGERUTSCHT", seit="S199", grenze="committet",
+                 gefunden="USER", taetigkeit="PROZESSCODE"),
+        _eintrag("LL-S200-2", stufe="DURCHGERUTSCHT", seit="S197", grenze="committet",
+                 gefunden="SELBST", taetigkeit="PROZESSCODE"),
+        _eintrag("LL-S200-3", gefunden="SELBST"),
+        _eintrag("LL-S200-4", gefunden="SELBST")))
+    return rr.Periode("Datenbasis", defekte, [], start=199, ende=200)
+
+
+def test_kennzahlen_nennen_rate_intervall_anteil_und_latenz():
+    zeilen = rr.render_kennzahlen([_kennzahlen_periode()], {199: (3, 100), 200: (5, 300)})
+    text = "\n".join(zeilen.splitlines())
+    assert "  Datenbasis (S199–S200): 2 Sessions, 8 Commits, 400 geänderte Zeilen" in text
+    assert "    Defekte             4  2,00 je Session [0,54–5,12]  5,0 je 10 Commits  10,0 je 1.000 Zeilen" in text
+    assert "    DURCHGERUTSCHT      2  1,00 [0,12–3,61]  50 %" in text
+    assert "      USER              1  0,50 [0,01–2,79]  25 %" in text
+    assert "    GEFANGEN            2  1,00 [0,12–3,61]  50 %" in text
+    assert "    Tätigkeit: DOKU 2 (50 %), PROZESSCODE 2 (50 %)" in text
+    assert "    Latenz durchgerutscht: Median 2 Sessions, höchstens 3 (2 Fälle, ohne seit: 0)" in text
+
+
+def test_kennzahlen_ohne_umfang_und_ohne_felder():
+    alt = rr.Periode("S100–S108", [], ["LL-S100-1"], start=100, ende=108)
+    text = rr.render_kennzahlen([alt, _kennzahlen_periode()], None)
+    assert "  S100–S108: keine Defekte mit Feldern" in text
+    assert "  Datenbasis (S199–S200): 2 Sessions, Umfang aus Git nicht ermittelt" in text
+    assert "Kein Vergleich: keine frühere Periode mit Feldern." in text
+
+
+def test_kennzahlen_vergleichen_die_datenbasis_mit_den_perioden_davor():
+    vor_defekte, _ = rr.lies_defekte(_datei(_eintrag("LL-S110-1")))
+    vor = rr.Periode("S110–S113", vor_defekte, [], start=110, ende=113)
+    text = rr.render_kennzahlen([vor, _kennzahlen_periode()], None)
+    p = rr.p_gleiche_rate(1, 4, 4, 2)
+    assert (f"  Datenbasis gegen die Perioden davor: 2,00 gegen 0,25 Defekte je Session, "
+            f"p = {p:.3f}".replace(".", ",")) in text
+
+
+def test_umfang_ordnet_jeden_commit_der_naechsten_session_marke_zu(tmp_path):
+    # Given – Trailer und alte Betreffzeile als Marke, ein Commit nach der letzten Marke
+    git_repo(tmp_path, ["a", "Session 4: alt", "b", "c\n\nSession-Ende: 5", "d"])
+    # When
+    umfang = rr.umfang(tmp_path)
+    # Then – je Commit eine Zeile; „d" gehört zur laufenden Session und fehlt
+    assert umfang == {4: (2, 2), 5: (2, 2)}
+
+
+def test_umfang_zaehlt_generierte_dateien_nicht(tmp_path):
+    git_repo(tmp_path, [])
+    (tmp_path / "Client").mkdir()
+    (tmp_path / "Client" / "package-lock.json").write_text("x\n" * 50, encoding="utf-8")
+    (tmp_path / "a.md").write_text("x\n", encoding="utf-8")
+    import subprocess
+    subprocess.run(["git", "add", "-A"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "commit", "-q", "-m", "x\n\nSession-Ende: 7"], cwd=tmp_path, check=True)
+    assert rr.umfang(tmp_path) == {7: (1, 1)}
+
+
+def test_verlauf_liest_alle_archivperioden(tmp_path):
+    archiv = _archiv_mit(tmp_path, {s: _datei(_eintrag(f"LL-S{s:03d}-1"))
+                                    for s in (99, 100, 120, 110)})
+    perioden = rr.lies_fenster(_datei(_eintrag("LL-S200-1")), archiv, verlauf=True)
+    assert [(p.name, p.start, p.ende) for p in perioden][:2] == [
+        ("S099–S107", 99, 107), ("S100–S108", 100, 108)]
+    assert len(perioden) == 5
+
+
 # --- Maßnahmen: ohne Wirksamkeitskriterium, eskaliert ------------------------------
 _CM = textwrap.dedent("""\
     ## Aktive Maßnahmen
@@ -265,8 +361,11 @@ def test_bericht_ueber_main_verdrahtet_jeden_abschnitt(tmp_path, monkeypatch, ca
     cm = tmp_path / "countermeasures.md"
     cm.write_text(_CM, encoding="utf-8")
     # When
+    (tmp_path / "repo").mkdir()
+    repo = git_repo(tmp_path / "repo", ["x\n\nSession-Ende: 199"])
     code = cli_aufruf(monkeypatch, import_module("prozesscode.retro_report"), "--current", str(ll),
-                      "--archive", _archiv(tmp_path, 101, 110), "--cm", str(cm))
+                      "--archive", _archiv(tmp_path, 101, 110), "--cm", str(cm),
+                      "--repo", str(repo))
     # Then
     ausgabe = capsys.readouterr().out
     assert code == 0
@@ -275,6 +374,7 @@ def test_bericht_ueber_main_verdrahtet_jeden_abschnitt(tmp_path, monkeypatch, ca
     assert "Datenbasis: 0 von 2 Defekten mit Feldern" in ausgabe
     assert "CM-S082-1 (seit S082) – Ohne Kriterium" in ausgabe
     assert "ESKALIERT CM-S100-1" in ausgabe
+    assert "Datenbasis (S119–S199): 81 Sessions, 1 Commits" in ausgabe
 
 
 def test_fehlende_datenbasis_bricht_mit_meldung_ab(tmp_path, monkeypatch, capsys):

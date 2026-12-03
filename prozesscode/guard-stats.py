@@ -24,6 +24,7 @@ import sys
 from importlib import import_module
 from pathlib import Path
 
+from ._cli import Parser
 from .hooks.checks import guard_log
 
 MARKE_STUMM = "← nie gefeuert"
@@ -116,6 +117,8 @@ def bericht(zaehlstand: dict[str, int], seit: str | None) -> list[str]:
 
 
 def main() -> int:
+    Parser(prog="guard-stats", description="Wie oft hat welcher Guard angeschlagen? "
+                                           "Bestandssichtung für die Retro.").parse_args()
     for zeile in bericht(guard_log.zaehlstand(), guard_log.beobachtet_seit()):
         print(zeile)
     return 0

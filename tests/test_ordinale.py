@@ -18,7 +18,12 @@ Edit an einer solchen Datei darf nicht kollateral blockieren.
 """
 from importlib import import_module
 
+import pytest
+
 ordinale = import_module("prozesscode.ordinale")
+
+# Der Bestand kommt aus git (`repo_kontext.dateien`): `tmp_path` wird je Test ein leeres Repo.
+pytestmark = pytest.mark.usefixtures("tmp_path_als_repo")
 
 
 # --- Muster 1: nummerierte / buchstabierte Überschrift ------------------------

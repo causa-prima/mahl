@@ -6,6 +6,8 @@ decisions.py – CLI-Tool zur Verwaltung von Architecture Decision Records in do
 import re
 import sys
 from pathlib import Path
+
+from . import repo_kontext
 from ._cli import Parser
 
 
@@ -26,10 +28,8 @@ def find_repo_root() -> Path:
 REPO_ROOT = find_repo_root()
 ADR_FILE = REPO_ROOT / "docs" / "history" / "adr.md"
 
-CODE_DIRS = [
-    REPO_ROOT / "Server",
-    REPO_ROOT / "Client" / "src",
-]
+# Repo-relativ; gelesen wird, was git dort kennt oder nicht ignoriert (`repo_kontext.dateien`).
+CODE_DIRS = ("Server/", "Client/src/")
 CODE_EXTENSIONS = {".cs", ".ts", ".tsx"}
 
 # ADR-IDs im Kommentarteil einer Codezeile (OBS-S108-1).
@@ -242,19 +242,16 @@ def cmd_get(args):
 def find_code_refs() -> list[tuple[str, int, str]]:
     """Return list of (filepath, lineno, adr_id) for all ADR refs in code."""
     refs = []
-    for code_dir in CODE_DIRS:
-        if not code_dir.exists():
+    for rel in repo_kontext.dateien(REPO_ROOT):
+        if not rel.startswith(CODE_DIRS) or Path(rel).suffix not in CODE_EXTENSIONS:
             continue
-        for path in code_dir.rglob("*"):
-            if path.suffix not in CODE_EXTENSIONS:
-                continue
-            try:
-                content = path.read_text(encoding="utf-8", errors="replace")
-            except OSError:
-                continue
-            for lineno, line in enumerate(content.splitlines(), 1):
-                for adr_id in adr_refs_in_line(line):
-                    refs.append((str(path.relative_to(REPO_ROOT)), lineno, adr_id))
+        try:
+            content = (REPO_ROOT / rel).read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        for lineno, line in enumerate(content.splitlines(), 1):
+            for adr_id in adr_refs_in_line(line):
+                refs.append((rel, lineno, adr_id))
     return refs
 
 

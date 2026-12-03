@@ -38,6 +38,7 @@ import sys
 from pathlib import Path
 
 from . import anchors
+from ._cli import Parser
 
 MARKER = "ordinal-ok"
 
@@ -227,10 +228,9 @@ def bestand(wurzel: Path | None = None) -> list[tuple[str, int, str, str]]:
     """
     wurzel = wurzel or anchors.REPO_ROOT
     funde = []
-    # Dieselbe Iteration wie die Anker-Prüfung – `os.walk` mit Pruning statt `rglob("*")`,
-    # das erst durch `node_modules` hindurchliefe (dort: 3161 ms → 28 ms). Bewusst kein
-    # Nachbau: Zwei Ausschlusslisten driften auseinander, und die Divergenz fällt erst auf,
-    # wenn eine Seite blind geworden ist (CM-S116-1).
+    # Dieselbe Dateiliste wie die Anker-Prüfung, bewusst kein Nachbau: Zwei Ausschlusslisten
+    # driften auseinander, und die Divergenz fällt erst auf, wenn eine Seite blind geworden ist
+    # (CM-S116-1).
     for rel, datei in sorted(anchors.relevante_eintraege(wurzel), key=lambda e: e[1]):
         if "ordinal" in anchors.ausnahmen_fuer(rel):
             continue  # führt die Muster als Eingabe – siehe anchors.MUSTER_AUSNAHMEN
@@ -245,6 +245,8 @@ def bestand(wurzel: Path | None = None) -> list[tuple[str, int, str, str]]:
 
 
 def main() -> None:
+    Parser(prog="ordinale", description="Selbstvergebene Gliederungsnummern im ganzen Bestand "
+                                        "(Exit 1 bei Fund).").parse_args()
     funde = bestand()
     if not funde:
         print("✓ Keine selbstvergebenen Gliederungsnummern im Bestand.")

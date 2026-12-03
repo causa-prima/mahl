@@ -6,6 +6,7 @@ steht der Hook-Vertrag über den Weg, den der Dispatcher nimmt: `check(payload)`
 from importlib import import_module
 
 import pytest
+from conftest import git_repo
 
 hook = import_module("prozesscode.hooks.check-anchors")
 
@@ -13,6 +14,7 @@ hook = import_module("prozesscode.hooks.check-anchors")
 @pytest.fixture
 def repo(tmp_path, monkeypatch):
     monkeypatch.setattr(hook.anchors, "REPO_ROOT", tmp_path)
+    git_repo(tmp_path, [])
     (tmp_path / "docs").mkdir()
     (tmp_path / "docs" / "ziel.md").write_text(
         '# Ziel\n\n<a id="ZIE-da"></a>\n## Da\n\nText.\n', encoding="utf-8")

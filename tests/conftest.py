@@ -113,6 +113,18 @@ def git_repo(verzeichnis, nachrichten: list[str]):
     return verzeichnis
 
 
+@pytest.fixture
+def tmp_path_als_repo(request):
+    """Macht `tmp_path` zum leeren git-Repo, sofern der Test es nutzt.
+
+    Bestandsscans lesen ihre Dateiliste aus git (`repo_kontext.dateien`); ungetrackte Dateien
+    zählen mit, ein Commit ist also nicht nötig. Modulweise einzuschalten über
+    `pytestmark = pytest.mark.usefixtures("tmp_path_als_repo")`.
+    """
+    if "tmp_path" in request.fixturenames:
+        git_repo(request.getfixturevalue("tmp_path"), [])
+
+
 def cli_aufruf(monkeypatch, modul, *argumente) -> int:
     """Startet `modul.main()` mit diesen Argumenten; `sys.exit` wird zum Rückgabewert.
 

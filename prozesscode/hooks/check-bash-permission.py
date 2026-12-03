@@ -683,9 +683,11 @@ ALLOW_PATTERNS: list[tuple[re.Pattern[str], str | None, str]] = [
         None,
         'npm [--prefix <dir>] run <script> | audit | outdated | update | ci',
     ),
-    # python3 -m pytest auf tests/ (die Suite des Prozess-Codes)
+    # python3 -m pytest auf tests/ (die Suite des Prozess-Codes). Der Pfad darf in einfachen
+    # Hochkommas stehen: So setzt Code Mode einen als Wert übergebenen Pfad ein; in Hochkommas
+    # wertet die Shell nichts aus.
     (
-        re.compile(r'^python3\s+-m\s+pytest\s+tests/'),
+        re.compile(r"^python3\s+-m\s+pytest\s+'?tests/"),
         None,
         'python3 -m pytest tests/[<test_script>.py]',
     ),
@@ -753,7 +755,7 @@ ALLOW_PATTERNS: list[tuple[re.Pattern[str], str | None, str]] = [
     # Wrapper-Test mit ab; für die Fehleranalyse braucht es den Direktstart, auf den die
     # Fehlermeldung selbst verweist.
     (
-        re.compile(r'^python3\s+(?!-)tests/\S+\.py'),
+        re.compile(r"^python3\s+'?tests/\S+\.py"),  # Hochkommas wie bei pytest
         None,
         'python3 tests/<runner>.py',
     ),
@@ -853,8 +855,8 @@ AUDITOR_PATTERNS: list[re.Pattern[str]] = [
     re.compile(_GIT + r'tag(?:\s+(?:-l|--list)(?:\s+\S+)?)?\s*$'),
     re.compile(_GIT + r'remote(?:\s+-v)?\s*$'),
     re.compile(_GIT + r'config\s+--get\b'),
-    re.compile(r'^python3\s+-m\s+pytest\s+tests/'),
-    re.compile(r'^python3\s+(?!-)tests/\S+\.py'),
+    re.compile(r"^python3\s+-m\s+pytest\s+'?tests/"),
+    re.compile(r"^python3\s+'?tests/\S+\.py"),
     re.compile(r'^python3\s+\S*\.claude/skills/recall-session/scripts/recall\.py\b'),
     re.compile(r'^python3\s+-m\s+prozesscode\.(?:'
                + '|'.join(re.escape(m) for m in sorted(_LESENDE_MODULE))

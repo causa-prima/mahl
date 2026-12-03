@@ -224,6 +224,20 @@ def test_bei_ursache_werkzeug_wird_ein_fehlgriff_abgewiesen():
         le.format_entry("LL-S115-1", **_mit(ursache="WERKZEUG", anker=None))
 
 
+def test_werkzeug_ist_keine_ursache_wenn_das_falsche_erzeugnis_eigener_prozesscode_ist():
+    """Dann ist das Werkzeug das Erzeugnis, nicht die Ursache: beim Bau riss ein Schritt."""
+    with pytest.raises(ValueError, match="PROZESSCODE") as fehler:
+        le.format_entry("LL-S115-1", **_mit(ursache="WERKZEUG", fehlgriff=None, anker=None,
+                                            taetigkeit="PROZESSCODE"))
+    assert "Fehlgriff" in str(fehler.value)
+
+
+def test_eigener_prozesscode_mit_fehlgriff_und_anderer_ursache_ist_zulaessig():
+    bullet = le.format_entry("LL-S115-1", **_mit(ursache="LÜCKE", fehlgriff="UNVOLLSTÄNDIG",
+                                                 anker=None, taetigkeit="PROZESSCODE"))
+    assert "  Tätigkeit: PROZESSCODE" in bullet.splitlines()
+
+
 @pytest.mark.parametrize("ursache", ["LÜCKE", "SONSTIGES", "IM KONTEXT, NICHT ANGEWENDET"])
 def test_sonst_ist_der_fehlgriff_pflicht_und_die_meldung_nennt_die_werte(ursache):
     anker = "KPI-kommunikation" if ursache.startswith("IM KONTEXT") else None

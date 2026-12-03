@@ -9,7 +9,7 @@ from importlib import import_module
 
 import pytest
 
-from conftest import cli_aufruf
+from conftest import cli_aufruf, git_repo
 from prozesscode.hooks.checks import guard_log
 
 
@@ -17,6 +17,7 @@ from prozesscode.hooks.checks import guard_log
 def mini_repo(tmp_path, monkeypatch):
     anchors = import_module("prozesscode.anchors")
     monkeypatch.setattr(anchors, "REPO_ROOT", tmp_path)
+    git_repo(tmp_path, [])
     (tmp_path / "docs").mkdir()
     return tmp_path
 

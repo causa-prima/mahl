@@ -951,12 +951,24 @@ def test_settings_registriert_genau_die_definierten_bloecke():
     assert fremd == [], f"unbekannter SessionStart-Hook ohne --block: {fremd}"
 
 
-def test_die_bloecke_zusammen_ergeben_die_gesamtausgabe():
+def test_die_bloecke_zusammen_ergeben_die_gesamtausgabe(monkeypatch):
     """Eine Quelle, zwei Sichten: Der Gesamtmodus setzt dieselben Blöcke zusammen.
 
     Sonst driften Injektion und manueller Aufruf auseinander, und der Bestand, den ein
-    Mensch prüft, wäre nicht der, den der Agent bekommt.
+    Mensch prüft, wäre nicht der, den der Agent bekommt. Beide Sichten lesen denselben
+    Repo-Stand: Ein paralleler Lauf ändert den Arbeitsbaum zwischen den Aufrufen, und der
+    Vergleich würde rot, ohne dass sich die Zusammensetzung unterscheidet.
     """
+    echt = agenda._laufe
+    stand: dict = {}
+
+    def einmal(*befehl, **kwargs):
+        schluessel = (befehl, tuple(sorted(kwargs.items())))
+        if schluessel not in stand:
+            stand[schluessel] = echt(*befehl, **kwargs)
+        return stand[schluessel]
+
+    monkeypatch.setattr(agenda, "_laufe", einmal)
     einzeln = "\n".join(agenda.rendere_block(n)
                         for n, _t, _f in agenda.INJEKTIONS_BLOECKE)
     assert agenda.rendere_alles() == einzeln

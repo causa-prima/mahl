@@ -1,4 +1,4 @@
-"""Tests für retro_ausloeser.py – Retro nach 15 Defekten oder spätestens nach 15 Sessions.
+"""Tests für retro_ausloeser.py – Retro nach 15 Defekten, frühestens nach 5 Sessions; spätestens nach 15.
 
 Regel und Begründung: docs/kaizen/process.md#KPR-retro-trigger. Die Fixtures haben die Form des
 Bestands: Datei-Header mit Beispielzeilen, Einträge im alten und im neuen Format, eine
@@ -82,12 +82,21 @@ def test_sessions_zaehlen_nur_nach_der_letzten_retro():
 
 @pytest.mark.parametrize("defekte, sessions, status", [
     (14, 14, "OK"),
-    (15, 0, "RETRO FÄLLIG"),
+    (15, 5, "RETRO FÄLLIG"),
     (0, 15, "RETRO FÄLLIG"),
 ])
 def test_faellig_ab_der_schwelle_in_einer_der_beiden_zaehlungen(defekte, sessions, status):
     assert ra.befund(defekte, sessions) == (
         f"Retro-Auslöser: {defekte}/15 Defekte, {sessions}/15 Sessions  [{status}]")
+
+
+@pytest.mark.parametrize("sessions", [0, 4])
+def test_genug_defekte_vor_der_mindestzahl_an_sessions_wartet_die_retro(sessions):
+    # Given – die Defekt-Schwelle ist erreicht, der Mindestabstand von 5 Sessions nicht
+    # When / Then – nicht fällig, und der Befund sagt, worauf er wartet
+    assert ra.befund(24, sessions) == (
+        f"Retro-Auslöser: 24/15 Defekte, {sessions}/15 Sessions"
+        "  [WARTET: frühestens nach 5 Sessions]")
 
 
 def test_ohne_lesbare_git_historie_sagt_der_befund_es_und_urteilt_nach_den_defekten():

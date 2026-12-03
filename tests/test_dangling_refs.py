@@ -8,7 +8,12 @@ from importlib import import_module
 
 import pytest
 
+from conftest import git_repo
+
 hook = import_module("prozesscode.hooks.check-dangling-refs")
+
+# Die Dateiliste kommt aus git (`repo_kontext.dateien`): `tmp_path` wird je Test ein leeres Repo.
+pytestmark = pytest.mark.usefixtures("tmp_path_als_repo")
 
 
 # --- watched_pattern ---------------------------------------------------------
@@ -96,11 +101,13 @@ def test_tooling_test_fixtures_are_skipped(monkeypatch, tmp_path):
 
 def test_der_mutanten_baum_wird_nicht_gescannt(monkeypatch, tmp_path):
     """`mutants/` ist eine Repo-Kopie von mutmut – Verweise darin sind Kopien, keine Verweise.
+    Ausgeschlossen über `.gitignore`, wie jeder Cache- und Build-Ordner.
 
     Ohne den Ausschluss ließe sich nach einem Mutationslauf kein erledigter Eintrag mehr
     löschen: Die Kopie enthält jeden Verweis ein zweites Mal, und der Hook blockt darauf.
     """
     monkeypatch.setattr(hook, "_REPO_ROOT", tmp_path)
+    (tmp_path / ".gitignore").write_text("mutants/\n", encoding="utf-8")
     d = tmp_path / "mutants" / "docs"
     d.mkdir(parents=True)
     (d / "kopie.md").write_text("Siehe TD-S001-1\n", encoding="utf-8")
@@ -154,6 +161,7 @@ def test_skip_dirs_apply_only_inside_the_repo(monkeypatch, tmp_path):
     # Checkout unter einem Segment wie `dist`, lief der Scan stumm auf null Dateien.
     repo = tmp_path / "dist" / "mahl"
     repo.mkdir(parents=True)
+    git_repo(repo, [])
     monkeypatch.setattr(hook, "_REPO_ROOT", repo)
     (repo / "notes.md").write_text("TD-S001-1\n", encoding="utf-8")
 
@@ -162,6 +170,7 @@ def test_skip_dirs_apply_only_inside_the_repo(monkeypatch, tmp_path):
 
 def test_nested_skip_dir_inside_repo_is_still_skipped(monkeypatch, tmp_path):
     monkeypatch.setattr(hook, "_REPO_ROOT", tmp_path)
+    (tmp_path / ".gitignore").write_text("obj/\n", encoding="utf-8")
     build = tmp_path / "Server" / "obj"
     build.mkdir(parents=True)
     (build / "generated.cs").write_text("// TD-S001-1\n", encoding="utf-8")

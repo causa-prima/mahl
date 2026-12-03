@@ -16,7 +16,7 @@ kritische-regeln:
 |-----------|--------|------------|
 | [Geltungsbereich](#CGP-geltungsbereich) | Was dieser Code ist und was ihn von Produktcode trennt | Einmal, zum Einordnen |
 | [Das Fehlerprofil](#CGP-fehlerprofil) | Warum hier andere Maßgaben gelten als für C#/TypeScript | Vor jeder Diskussion über Qualitätswerkzeuge |
-| [Was gilt](#CGP-was-gilt) | Tests, Linter, Gegenprobe, Mutanten sichten, echtes Artefakt, Protokoll | Bevor du etwas schreibst |
+| [Was gilt](#CGP-was-gilt) | Tests, Linter, Gegenprobe, Mutanten sichten, echtes Artefakt, Protokoll, unbedachte Eingaben | Bevor du etwas schreibst |
 | [Was nicht gilt](#CGP-was-nicht-gilt) | Bewusst nicht übernommene Produktcode-Regeln, mit Grund | Wenn du eine Regel vermisst |
 | [Werkzeuge](#CGP-werkzeuge) | venv, ruff, Wrapper | Beim ersten Aufsetzen |
 
@@ -193,6 +193,23 @@ eigene Anweisung mit `# pragma: no mutate – <Grund>` am Ende – innerhalb von
 mutmut das Pragma nicht, und es nimmt die erste Zeile der Anweisung ganz aus. Der Wrapper weist
 solche Zeilen im Verdikt aus. Protokollschlüssel, Konstanten und Regex-Muster gehören nicht
 dazu: Sie sind Verhalten und werden getestet.
+
+<a id="CGP-unbedachte-eingaben"></a>
+### Unbedachte Eingaben scheitern laut
+
+Ein Werkzeug wird für die Eingaben gebaut, an die dabei gedacht war. Jede andere läuft oft still
+durch und liefert ein falsches Ergebnis, also Klasse STUMM. Zwei Bauteile nehmen das allen
+Werkzeugen ab; ein neues nutzt sie, statt sie nachzubauen:
+
+- **Optionen:** Den Parser baut `prozesscode._cli.Parser`. Er weist abgekürzte und doppelt
+  angegebene Einzelwert-Optionen ab; `tests/test_cli_konventionen.py` verbietet `ArgumentParser`
+  direkt.
+- **Bestand:** Ein Scan über die Dateien des Repos nimmt seine Liste aus `repo_kontext.dateien`.
+  Was er nicht liest, legt `.gitignore` fest. Eine eigene Ordnerliste kennt nur die Ordner, an die
+  beim Bauen gedacht war; ein neuer Cache oder fremder Code liefe dann mit.
+
+Für alles, was keins der beiden abdeckt: beim Bauen fragen, welche Eingabe außer der gedachten
+ankommen kann, und für sie einen Test schreiben.
 
 <a id="CGP-duplikate"></a>
 ### Duplikate: gemessen, nicht als Gate

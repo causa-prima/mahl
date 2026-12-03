@@ -36,6 +36,7 @@ import re
 import sys
 from collections import defaultdict
 from pathlib import Path
+from . import repo_kontext
 from ._cli import Parser
 
 
@@ -109,24 +110,11 @@ PRAEFIXE = {
 # über hundert Falschmeldungen zu erzeugen und den Prüfer damit unbenutzbar zu machen.
 SKIP_PREFIXES = ("docs/history/", "docs/kaizen/archive/", ".claude/tmp/")
 
-# Geprüft wird JEDE Textdatei außerhalb dieser Verzeichnisse – bewusst eine Deny- und keine
-# Allowlist. Eine Allowlist erzeugt den Fehler, der in S124 zweimal auftrat: erst blieb
-# `.claude/**` ungeprüft, dann `.cs`/`.ts` – beide Male meldete der Prüfer grün für einen
-# Bereich, den er nie geöffnet hatte (CM-S116-1). Ein neuer Dateityp fällt so nicht mehr
-# stillschweigend heraus; er müsste hier ausdrücklich eingetragen werden.
-SKIP_ORDNER = frozenset({".git", "node_modules", "bin", "obj", "dist", "coverage",
-                         "StrykerOutput", ".vs", "__pycache__", "reports",
-                         # gitignored und ungetrackt – rein lokale Cache-/Build-Artefakte.
-                         # Ohne sie las der Hook bei jedem Edit generiertes JS mit (S124).
-                         ".pytest_cache", "wwwroot",
-                         # Vollständige Repo-Kopie, die mutmut für den Mutationslauf anlegt.
-                         # Ohne sie meldet die Prüfung nach jedem Lauf den Bestand doppelt –
-                         # gemessen 386 „defekte" Verweise, die es nur in der Kopie gibt.
-                         "mutants",
-                         # Fremder Code wie `node_modules`, gitignored. Paket-Doku führt
-                         # Beispiele wie `§1.2`, die als Gliederungsnummern gälten, und rund
-                         # 1.900 Textdateien verlängerten jeden Scan um Sekunden.
-                         ".venv"})
+# Geprüft wird JEDE Datei, die git kennt oder nicht ignoriert (`repo_kontext.dateien`) – bewusst
+# eine Deny- und keine Allowlist. Eine Allowlist erzeugt den Fehler, der in S124 zweimal auftrat:
+# erst blieb `.claude/**` ungeprüft, dann `.cs`/`.ts` – beide Male meldete der Prüfer grün für
+# einen Bereich, den er nie geöffnet hatte (CM-S116-1). Caches, Build-Ausgaben, fremder Code und
+# die Repo-Kopie von mutmut fallen über `.gitignore` heraus – eine Liste für alle Werkzeuge.
 
 # Von einem Werkzeug geschrieben, nicht von Hand gepflegt: Ein Verweis kann dort weder
 # entstehen noch veralten. `package-lock.json` allein stellte 13.012 der 22.723 Zahl-Vorkommen
@@ -351,44 +339,23 @@ def wird_geprueft(rel: str) -> bool:
     blind geworden ist (CM-S116-1).
 
     Hier fällt nur heraus, worin **nichts** zu prüfen ist: eingefrorene Historie, generierte
-    und Laufzeit-Dateien. Alles, worin das Meiste zu prüfen ist und nur einzelne Muster
+    und Laufzeit-Dateien. Was git ignoriert, liest der Bestandsscan gar nicht erst
+    (`relevante_eintraege`); ein Hook entscheidet am Pfad der bearbeiteten Datei und fragt
+    git dafür nicht. Alles, worin das Meiste zu prüfen ist und nur einzelne Muster
     Eingabedatum sind, bleibt drin und wird über `ausnahmen_fuer` behandelt.
     """
-    if rel.startswith(SKIP_PREFIXES) or rel.startswith(GENERIERT) or rel in LAUFZEIT:
-        return False
-    # Bewusst NICHT „alles Versteckte überspringen": `.claude/**` trägt die Skills und damit
-    # die meisten Verweise überhaupt. Eine solche Pauschalregel hat den Prüfer in S124 für
-    # diesen Bereich blind gemacht, während er grün meldete.
-    return not any(teil in SKIP_ORDNER for teil in rel.split("/"))
+    return not (rel.startswith(SKIP_PREFIXES) or rel.startswith(GENERIERT) or rel in LAUFZEIT)
 
 
 def relevante_dateien(root: Path | None = None) -> list[Path]:
-    """Alle Dateien, in denen Anker und Verweise geprüft werden.
-
-    `os.walk` mit Pruning statt `rglob("*")`: Ein nachgelagerter Filter müsste erst durch
-    `node_modules` hindurch, was den Aufruf von Millisekunden auf Sekunden hebt – spürbar,
-    weil der Hook bei JEDEM Edit den ganzen Bestand liest.
-    """
+    """Alle Dateien, in denen Anker und Verweise geprüft werden."""
     return [pfad for _rel, pfad in relevante_eintraege(root)]
 
 
 def relevante_eintraege(root: Path | None = None) -> list[tuple[str, Path]]:
-    """(repo-relativer Pfad, Pfad) je geprüfter Datei.
-
-    Der relative Pfad entsteht einmal je Ordner als Text: `Path.relative_to` je Datei kostete
-    bei rund 2.000 Dateien und zwei Scans pro Session-Start ~0,4 s (S133 gemessen) – und der
-    Anker-Hook liest den Bestand bei jedem Edit.
-    """
+    """(repo-relativer Pfad, Pfad) je geprüfter Datei, aus der Dateiliste von git."""
     basis = root or REPO_ROOT
-    eintraege = []
-    for wurzel, ordner, namen in os.walk(basis):
-        ordner[:] = [o for o in ordner if o not in SKIP_ORDNER]
-        rel_ordner = os.path.relpath(wurzel, basis).replace(os.sep, "/")
-        praefix = "" if rel_ordner == "." else rel_ordner + "/"
-        for name in namen:
-            if wird_geprueft(praefix + name):
-                eintraege.append((praefix + name, Path(wurzel) / name))
-    return eintraege
+    return [(rel, basis / rel) for rel in repo_kontext.dateien(basis) if wird_geprueft(rel)]
 
 
 def _text_oder_none(pfad: Path) -> str | None:

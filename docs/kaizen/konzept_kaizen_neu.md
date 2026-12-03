@@ -16,7 +16,7 @@ Offene Stufen, in der Reihenfolge ihrer Abhängigkeiten:
 | Stufe | Was | Grundlage |
 |---|---|---|
 | Werkzeuge | früherer gleicher Fall; geladene Regelquellen (baut auf dem Verlaufsleser von `check-belege.py` auf); `seit` bestimmen | offene Punkte |
-| Übergang und Altlasten | Archiv-Einträge alt → neu oder bewusster Bruch (Eingang: `docs/kaizen/archive/einstufung_s133_bis_s155.md`); jedes Vorkommen von `KRITISCH` einordnen | offene Punkte |
+| Übergang und Altlasten | Archiv-Einträge alt → neu oder bewusster Bruch (Eingang: `docs/kaizen/archive/einstufung_s133_bis_s155.md`; erst danach rechnet `retro_report --verlauf` die Kennzahlen über frühere Perioden); jedes Vorkommen von `KRITISCH` einordnen | offene Punkte |
 | Aufräumen | dieses Konzept löschen; den Test `test_konzept_und_entwurf_der_kaizen_neuordnung_bleiben_geschuetzt` in `tests/test_ref_direction.py` auf das Nötige kürzen | – |
 
 Die zweite Retro läuft schon im festen Ablauf und prüft das Modell selbst: Sinkt der Anteil der

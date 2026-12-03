@@ -2,7 +2,7 @@
 name: kaizen
 description: >
   Wird ausgelöst, wenn die Session-Agenda die Retro als nächste Aufgabe nennt („Retro-Auslöser: …
-  [RETRO FÄLLIG]" – nach 15 Defekten oder 15 Sessions seit der letzten Retro) oder wenn der User "Retro", "Kaizen",
+  [RETRO FÄLLIG]" – nach 15 Defekten, frühestens nach 5 Sessions, oder nach 15 Sessions seit der letzten Retro) oder wenn der User "Retro", "Kaizen",
   "Rückschau" oder "Retrospektive" anfordert. Prüft, ob Defekte beim Auftreten behandelt wurden
   und ob die Maßnahmen wirken, sucht gemeinsame Ursachen über das Fenster, misst die Einstufung,
   räumt den Regelbestand auf und archiviert lessons_learned.md.
@@ -137,6 +137,12 @@ erklärende Sätze gehören dazu.
   User? Das ist die Leitkennzahl ([Reichweite](../../../docs/kaizen/process.md#KPR-reichweite)) – der
   Report nennt sie je Periode über die Einträge mit Feldern; von Hand eingestufte dazurechnen und die
   Perioden vergleichen.
+- **Kennzahlen je Periode:** Der Report nennt im Abschnitt „Kennzahlen je Periode“ Defekte je
+  Session mit 95-%-Intervall, je Stufe und Fundstelle, die Anteile von Tätigkeit, Fehlgriff und
+  Ursache, die Latenz der durchgerutschten Defekte und den Umfang aus Git (Commits, geänderte Zeilen)
+  als zweite Bezugsgröße. Dazu kommt der exakte Test der Datenbasis gegen die Perioden davor.
+  `--verlauf` nimmt alle Archivperioden statt der jüngsten drei. Überlappen sich zwei Intervalle,
+  ist ein Unterschied nicht belegt.
 - **Yokoten:** Für jeden Vorschlag fragen, ob die Lösung auf gleichartige Stellen übertragen werden
   sollte – auch auf Stellen ohne bisherigen Defekt.
 
@@ -190,9 +196,7 @@ zwischen zwei Retros genug Auslösungen sammelt.
   Aufräumen, damit die Zählung zuordenbar bleibt.
 
 **Gegenproben zählen nicht als Betrieb.** Wer einen Guard absichtlich bricht, erzeugt Auslösungen;
-sie werden abgezogen. Offen für die nächste Retro (danach diese Zeile entfernen): sechs Auslösungen
-der C#-Teilchecks aus der Gegenprobe in S156 (je eine bei constructors, immutability, primitives,
-rop, throw_check, immutability_strict) und vier von `check-belege` aus Offline-Proben in S155.
+sie werden abgezogen.
 
 Der Bash-Hook führt sein eigenes Protokoll (`tool-usage.py`) und ist hier **nicht** enthalten.
 
@@ -245,6 +249,11 @@ nachgemessen:
   dann nur die Einzelfälle lesen. Uneinigkeiten werden einzeln gelesen; eine neue Regel braucht
   mehrere echt uneinige Einträge, ein Einzelfall bleibt Einzelfall. Wird die Rubrik geschärft, dann
   an einer Entwicklungsmenge und gemessen an einer getrennten Testmenge.
+- **Erfasser gegen Bewerter:** je Merkmal die Einstufung beim Erfassen gegen die einstimmigen
+  Bewerter halten. Alpha misst nur die Bewerter untereinander; ob die Erfassung beim Auftreten der
+  Rubrik folgt, zeigt erst dieser Vergleich (Retro S160: elf Abweichungen, darunter dreimal die
+  Ursache WERKZEUG für einen Fehler im eigenen Prozess-Code). Die Bewerter sehen die Ursache nicht –
+  ein Fehlgriff, den sie setzen, wo der Erfasser WERKZEUG hat, ist darum erst am Text zu prüfen.
 - **Ursache:** nicht blind – aus dem Eintragstext ist „im Kontext" nicht beurteilbar. Für eine
   Stichprobe am Session-Log prüfen, ob die Regel seit dem letzten Compact geladen war
   ([Ursache](../../../docs/kaizen/process.md#KPR-ursache)), auch bei LÜCKE. Prinzipien gelten als im
@@ -297,7 +306,9 @@ sagen, erst über mehrere. Jede Retro erhebt deshalb ihren Befund und legt ihn a
   Fälle dafür lagen schon zu einem früheren Zeitpunkt vollständig vor – das spricht für „zu spät".
 - **Zu früh?** Das Gegenstück, sonst misst der Schritt nur in eine Richtung: Welche Schritte liefen
   leer, weil Material fehlte – keine Gruppe ab zwei Fällen, Maßnahmen ohne neue Evidenz, eine
-  Stichprobe zu klein für ein Alpha?
+  Stichprobe zu klein für ein Alpha? Und: Hätte ein Beschluss dieser Retro unter einigen Sessions
+  Warten gelitten? Material allein belegt nicht, dass die Retro jetzt nötig war – auch eine zu
+  früh gekommene Retro findet Gruppen.
 - **Zu viel, zu wenig?** Welcher Schritt brachte nichts, was fehlte, wo musste improvisiert werden?
   Das ändert den Ablauf dieses Skills, nicht den Takt.
 
@@ -307,7 +318,9 @@ sagen, erst über mehrere. Jede Retro erhebt deshalb ihren Befund und legt ihn a
 **Entscheidung über die Reihe:** Solange nur wenige Befunde vorliegen, wird nur ein deutliches
 „viel zu früh" oder „viel zu spät" gemeldet. Angepasst wird der [Auslöser](../../../docs/kaizen/process.md#KPR-retro-trigger)
 (die Schwellen für Defekte und Sessions) erst, wenn mehrere Retros in dieselbe Richtung zeigen – ein
-Einzelbefund bleibt Einzelbefund, wie bei der Rubrik.
+Einzelbefund bleibt Einzelbefund, wie bei der Rubrik. Ausnahme: Ist die Ursache benannt und
+keine Schwankung – etwa eine geänderte Erfassung, die die Defekte je Session verschiebt –, wird
+gleich angepasst, und die nächste Retro prüft den neuen Wert.
 
 ---
 

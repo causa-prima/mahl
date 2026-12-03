@@ -37,6 +37,8 @@ URSACHE_WERTE = ("WERKZEUG", "LÜCKE", "REGEL FALSCH", "NICHT IM KONTEXT",
 URSACHE_MIT_ANKER = ("REGEL FALSCH", "NICHT IM KONTEXT", "IM KONTEXT, NICHT ANGEWENDET")
 # Das Werkzeug verhielt sich unerwartet, kein Denkfehler – also kein Fehlgriff.
 URSACHE_OHNE_FEHLGRIFF = "WERKZEUG"
+# Ist das falsche Erzeugnis das eigene Werkzeug, war es nicht die Ursache, sondern das Erzeugnis.
+TAETIGKEIT_EIGENES_WERKZEUG = "PROZESSCODE"
 NICHT_IM_KONTEXT = "NICHT IM KONTEXT"
 PRINZIP_PRAEFIX = "KPI-"
 
@@ -49,6 +51,12 @@ FEHLGRIFF_PFLICHT = ("Fehlgriff fehlt. Pflicht außer bei Ursache WERKZEUG; erla
                      "Prüfreihenfolge: {werte}.")
 FEHLGRIFF_BEI_WERKZEUG = ("Fehlgriff entfällt bei Ursache WERKZEUG: Kein Denkfehler war beteiligt. "
                           "War doch einer beteiligt, ist die Ursache eine andere.")
+WERKZEUG_BEI_PROZESSCODE = (
+    "Ursache WERKZEUG passt nicht zu Tätigkeit PROZESSCODE: Das falsche Erzeugnis ist das eigene "
+    "Werkzeug, beim Bau riss ein Schritt – Fehlgriff angeben (meist UNVOLLSTÄNDIG: Eingaben, an "
+    "die beim Bau nicht gedacht war) und die Ursache nach dem Regelstand zur Bauzeit "
+    "(docs/kaizen/process.md#KPR-ursache). Brach es nur, weil sich ein fremdes Werkzeug änderte, "
+    "den Fall dem User vorlegen: Für ihn gibt es noch keine Ausnahme.")
 ANKER_PFLICHT = ("Ursache {ursache} verlangt einen Anker: die Regel, um die es geht "
                  "(z. B. CGP-echtes-artefakt). Suchen: python3 -m prozesscode.anchors list")
 ANKER_VERBOTEN = ("Ursache {ursache} trägt keinen Anker – es gibt keine Regel, die er nennen "
@@ -155,7 +163,9 @@ def _stufe(stufe: str, seit: str | None, grenze: str | None) -> str:
     return f"{stufe} seit {seit.strip()} ({grenze})" if durchgerutscht else stufe
 
 
-def _pruefe_fehlgriff(ursache: str, fehlgriff: str | None) -> None:
+def _pruefe_fehlgriff(ursache: str, fehlgriff: str | None, taetigkeit: str) -> None:
+    if ursache == URSACHE_OHNE_FEHLGRIFF and taetigkeit == TAETIGKEIT_EIGENES_WERKZEUG:
+        raise ValueError(WERKZEUG_BEI_PROZESSCODE)
     if ursache == URSACHE_OHNE_FEHLGRIFF:
         if fehlgriff:
             raise ValueError(FEHLGRIFF_BEI_WERKZEUG)
@@ -190,7 +200,7 @@ def format_entry(lid: str, *, titel: str, quelle: str, stufe: str, gefunden_durc
     _pruefe("Gefunden durch", gefunden_durch, GEFUNDEN_WERTE)
     _pruefe("Tätigkeit", taetigkeit, TAETIGKEIT_WERTE)
     _pruefe("Ursache", ursache, URSACHE_WERTE)
-    _pruefe_fehlgriff(ursache, fehlgriff)
+    _pruefe_fehlgriff(ursache, fehlgriff, taetigkeit)
     _pruefe_anker(ursache, anker)
     for name, wert in (("Titel", titel), ("Beleg", beleg), ("Was", was), ("Warum", warum),
                        ("Behandelt", behandelt)):

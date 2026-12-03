@@ -17,6 +17,7 @@ import re
 import sys
 from pathlib import Path
 
+from ._cli import Parser
 from ._feature import parse_feature, parse_header_rules
 
 _FEATURES_DIR = Path(__file__).parent.parent / "features"
@@ -110,22 +111,24 @@ def _tag_mode(tag: str, title_filter: str | None) -> None:
 
 
 def main() -> None:
-    if len(sys.argv) < 2:
-        print("Verwendung: check-atdd-gate.py <@tag> [Szenario-Titel] | <@story-tag> run-N", file=sys.stderr)
-        sys.exit(1)
+    parser = Parser(prog="check-atdd-gate",
+                    description="Gate vor jeder Szenario-Implementierung: Gibt es die Szenarien?")
+    parser.add_argument("tag", help="@tag eines Szenarios oder @story-tag eines Laufs")
+    parser.add_argument("auswahl", nargs="?", help="run-N (Lauf-Modus) oder ein Szenario-Titel")
+    args = parser.parse_args()
 
     if not _FEATURES_DIR.exists():
         print(f"❌  features/-Verzeichnis nicht gefunden: {_FEATURES_DIR}", file=sys.stderr)
         sys.exit(1)
 
-    tag = sys.argv[1] if sys.argv[1].startswith("@") else f"@{sys.argv[1]}"
+    tag = args.tag if args.tag.startswith("@") else f"@{args.tag}"
 
-    run_match = _RUN_ARG_RE.match(sys.argv[2]) if len(sys.argv) > 2 else None
+    run_match = _RUN_ARG_RE.match(args.auswahl) if args.auswahl else None
     if run_match:
         _run_mode(tag, int(run_match.group(1)))
         return
 
-    title_filter = sys.argv[2].lower() if len(sys.argv) > 2 else None
+    title_filter = args.auswahl.lower() if args.auswahl else None
     _tag_mode(tag, title_filter)
 
 

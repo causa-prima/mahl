@@ -260,9 +260,12 @@ def test_allow_patterns() -> int:
         # python3 -m pytest auf tests/
         ("python3 -m pytest tests/ -p no:cacheprovider -s -q", "pytest tests/"),
         ("python3 -m pytest tests/test_hook_io.py -q", "pytest einzelne Testdatei"),
+        # Code Mode setzt einen als Wert übergebenen Pfad in einfache Anführungszeichen.
+        ("python3 -m pytest 'tests/test_hook_io.py' -q", "pytest, Pfad in Hochkommas"),
         # Eigenständige Runner in tests/ – test-bash-permission.py bringt sein eigenes
         # main() mit und wird von der Fehlermeldung genau so zum Nachfahren angeboten.
         ("python3 tests/test-bash-permission.py", "eigenständiger Test-Runner"),
+        ("python3 'tests/test-bash-permission.py'", "Test-Runner, Pfad in Hochkommas"),
         # Projekt-Scripts
         ("python3 -m prozesscode.dotnet-test --filter TestName", "dotnet-test.py"),
         ("python3 -m prozesscode.dotnet-stryker --mutate Domain/Foo.cs --verbose", "dotnet-stryker.py"),
@@ -633,7 +636,9 @@ def test_auditoren_nur_lesend() -> int:
         ("grep -rn check_command prozesscode/", "grep"),
         ("git diff | grep '^+'", "Compound aus Lesebefehlen"),
         ("python3 -m pytest tests/test_session_agenda.py", "pytest"),
+        ("python3 -m pytest 'tests/test_session_agenda.py'", "pytest, Pfad in Hochkommas"),
         ("python3 tests/test-bash-permission.py", "Test-Runner"),
+        ("python3 'tests/test-bash-permission.py'", "Test-Runner, Pfad in Hochkommas"),
         ("python3 -m prozesscode.doc get KPI-kommunikation", "doc get"),
         ("python3 -m prozesscode.obs get OBS-S125-4", "obs get"),
         ("python3 -m prozesscode.td list", "td list"),
