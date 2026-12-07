@@ -156,6 +156,16 @@ def test_gruppe_reicht_ueber_die_perioden_und_von_hand_steht_je_periode(tmp_path
     assert "Datenbasis:" not in ausgabe  # Gegenprobe: ohne Fälle keine Zeile
 
 
+def test_perioden_nur_im_alten_format_stehen_in_einer_zeile_ohne_ids(tmp_path):
+    """Bewusster Bruch (process.md, KPR-bruch-altformat): nicht mehr von Hand einstufen."""
+    archiv = _archiv_mit(tmp_path, {100: _datei(_ALT), 110: _datei(_ALT, _ALT.replace("-1 ", "-2 ")),
+                                    120: _datei(_eintrag("LL-S120-1"))})
+    ausgabe = rr.render_gruppen(rr.lies_fenster(_datei(_eintrag("LL-S200-1")), archiv))
+    assert ("  Altes Format, nicht eingestuft (docs/kaizen/process.md#KPR-bruch-altformat): "
+            "S100–S108 (1), S110–S118 (2)") in ausgabe.splitlines()
+    assert "von Hand einstufen" not in ausgabe
+
+
 # --- Reichweite: Stufe × Gefunden durch und die Leitkennzahl -------------------------
 
 def test_reichweite_zaehlt_stufe_mal_fundstelle_und_den_anteil_des_users():
@@ -186,7 +196,7 @@ def test_reichweite_zaehlt_ueber_das_fenster_und_nennt_die_leitkennzahl_je_perio
     # Then
     assert next(z for z in zeilen if z.strip().startswith("GEFANGEN")).split()[1:] == [
         "1", "0", "0", "1", "0"]
-    assert zeilen[-3:] == ["    S100–S108: keine Defekte mit Feldern",
+    assert zeilen[-3:] == ["    S100–S108: altes Format, nicht eingestuft",
                            "    S110–S118: 1 von 1 Defekten mit Feldern (100 %)",
                            "    Datenbasis: 0 von 1 Defekten mit Feldern (0 %)"]
 
@@ -247,8 +257,10 @@ def test_kennzahlen_nennen_rate_intervall_anteil_und_latenz():
 
 def test_kennzahlen_ohne_umfang_und_ohne_felder():
     alt = rr.Periode("S100–S108", [], ["LL-S100-1"], start=100, ende=108)
-    text = rr.render_kennzahlen([alt, _kennzahlen_periode()], None)
-    assert "  S100–S108: keine Defekte mit Feldern" in text
+    leer = rr.Periode("S110–S118", [], [], start=110, ende=118)
+    text = rr.render_kennzahlen([alt, leer, _kennzahlen_periode()], None)
+    assert "  S100–S108: altes Format, nicht eingestuft" in text
+    assert "  S110–S118: keine Defekte mit Feldern" in text
     assert "  Datenbasis (S199–S200): 2 Sessions, Umfang aus Git nicht ermittelt" in text
     assert "Kein Vergleich: keine frühere Periode mit Feldern." in text
 
@@ -296,23 +308,23 @@ _CM = textwrap.dedent("""\
     ## Aktive Maßnahmen
 
     ### CM-S140-1 – Mit Kriterium
-    **Impact:** HOCH | **Kategorie:** PROZESS | **Kontext:** Gherkin | **Status:** AKTIV | **Seit:** S140
+    **Status:** AKTIV | **Seit:** S140
     **Problem:** P
     **Maßnahme:** M. **Wirksamkeit prüfen:** BEWÄHRT, wenn …
 
     ### CM-S082-1 – Ohne Kriterium
-    **Impact:** MITTEL | **Kategorie:** PROZESS | **Kontext:** Gherkin | **Status:** AKTIV | **Seit:** S082
+    **Status:** AKTIV | **Seit:** S082
     **Problem:** P
     **Maßnahme:** M ohne Kriterium
 
     ### CM-S100-1 – Lange offen
-    **Impact:** MITTEL | **Kategorie:** PROZESS | **Kontext:** Doku | **Status:** OFFEN | **Seit:** S100
+    **Status:** OFFEN | **Seit:** S100
     **Problem:** P
 
     ## Bewährte Maßnahmen
 
     ### CM-S124-3 – Bewährt ohne Kriterium
-    **Impact:** MITTEL | **Kategorie:** TOOLING | **Kontext:** Doku | **Status:** BEWÄHRT | **Seit:** S124
+    **Status:** BEWÄHRT | **Seit:** S124
     **Problem:** P
     **Maßnahme:** M
     """)

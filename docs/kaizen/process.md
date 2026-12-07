@@ -590,6 +590,14 @@ die Agenda läuft weiter. Ein Totalausfall wäre von „nichts zu tun" ununtersc
 
 **ID für neue LL-Einträge:** `LL-S<NNN>-<n>` (3-stellige Session-Nummer, laufende Nummer innerhalb der Session), direkt am Anfang des Titels: `- **LL-S158-1 – Kurztitel**`. Ältere Einträge tragen davor noch die Tags Impact, Kategorie und Kontext; die Werkzeuge lesen beide Formen.
 
+<a id="KPR-bruch-altformat"></a>
+**Bewusster Bruch bei S156:** Einträge im alten Format werden nicht nachträglich
+eingestuft; Gruppen und Kennzahlen der Retro beginnen mit S156, `retro_report` nennt ältere Perioden
+nur als „altes Format". Nachtragen hieße nicht nur Felder vergeben: Erfasst wurde damals etwas
+anderes (auch Umwege und Abweichungen ohne Schaden – in S148–S155 5 von 25 Einträgen), ein Verlauf über
+den Bruch zeigte vor allem die geänderte Erfassung. Die Handeinstufung S133–S155 bleibt zum
+Nachschlagen in `docs/kaizen/archive/einstufung_s133_bis_s155.md`.
+
 **Quelle-Markierung:** Pflicht-Zeile `Quelle: User | Subagent | Orchestrator` – Herkunft des Eintrags (KEINE Session – die steckt in der ID); `Subagent`/`Orchestrator` machen die Feedback-Quelle beobachtbar (z.B. ob Schicht-Implementer-Feedback ankommt). `Quelle` meint den Melder; wer den Fehler **fand**, steht in `Gefunden durch` ([Reichweite](#KPR-reichweite)).
 
 **Behandlung beim Erfassen, nicht in der Retro:** Rückfall-Vermerk und neue Maßnahme stehen in

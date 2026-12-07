@@ -354,8 +354,8 @@ def test_known_cm_ids_are_read_from_the_measures_file():
     eine tote Referenz. Deshalb kennt das Modul den Bestand."""
     bestand = (
         "# Countermeasures\n\n## Aktive Maßnahmen\n\n"
-        "### CM-S116-1 – Titel\n**Impact:** HOCH\n\n"
-        "### CM-S078-2 – Anderer Titel\n**Impact:** MITTEL\n"
+        "### CM-S116-1 – Titel\n**Status:** AKTIV | **Seit:** S116\n\n"
+        "### CM-S078-2 – Anderer Titel\n**Status:** BEWÄHRT | **Seit:** S078\n"
     )
     assert le.cm_ids(bestand) == {"CM-S116-1", "CM-S078-2"}
 

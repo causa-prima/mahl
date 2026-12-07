@@ -22,7 +22,9 @@ Je Kennzeichen, seit dem letzten Compact im Verlauf (nur eigene `assistant`-Aufr
 
 Grenzen: Ungekennzeichnete Aussagen, falsch gelesene Zeilen und Quellen außerhalb des Verlaufs
 fängt der Hook nicht. Fail-open: Fehlt der Verlauf oder ist die Eingabe unlesbar, passiert der
-Aufruf.
+Aufruf. Zu streng nach einem Compact: Aufrufe, die er behält (`preservedMessages`), und danach
+wieder eingespielte Dateien zählen nicht als gelesen – folgenlos außer einem erneuten Lesen; kein
+Block in den Logs bis S161 ging darauf zurück.
 """
 import json
 import re

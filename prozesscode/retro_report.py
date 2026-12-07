@@ -10,8 +10,9 @@ Abschnitte:
   Gruppen im Fenster – die Defekte mit Feldern je Tätigkeit, Fehlgriff, Zelle Tätigkeit ×
     Fehlgriff, Ursache und Ursache-Anker; gelistet wird jede Gruppe ab zwei Fällen mit ihren IDs.
     Ob eine Gruppe eine gemeinsame Maßnahme trägt, entscheidet die Retro (Skill kaizen,
-    Quer-Blick). Einträge ohne diese Felder (älteres Format) stehen je Periode gesondert: Sie
-    stuft die Retro von Hand ein.
+    Quer-Blick). Perioden ganz im alten Format fallen unter den bewussten Bruch
+    (docs/kaizen/process.md, KPR-bruch-altformat) und stehen nur mit ihrer Zahl da; einzelne
+    Einträge ohne Felder in einer Periode mit Feldern stuft die Retro von Hand ein.
   Reichweite – Stufe × Gefunden durch über das Fenster und die Leitkennzahl je Periode
     (docs/kaizen/process.md, Reichweite).
   AKTIV ohne Wirksamkeitskriterium.
@@ -103,6 +104,16 @@ class Periode:
     @property
     def sessions(self) -> int | None:
         return None if self.start is None or self.ende is None else self.ende - self.start + 1
+
+    @property
+    def altformat(self) -> bool:
+        """Nur Einträge ohne Felder: fällt unter den bewussten Bruch, wird nicht eingestuft."""
+        return not self.defekte and bool(self.ohne)
+
+
+# Bewusster Bruch (docs/kaizen/process.md, KPR-bruch-altformat).
+ALTFORMAT = "altes Format, nicht eingestuft"
+ALTFORMAT_ZEILE = "  Altes Format, nicht eingestuft (docs/kaizen/process.md#KPR-bruch-altformat): {perioden}"
 
 
 _ARCHIV = re.compile(r"session_(\d+)_to_(\d+)\.md$")
@@ -205,11 +216,15 @@ def render_gruppen(perioden: list[Periode]) -> str:
         zeilen.append(f"  {name}")
         zeilen += [f"    {wert} ({len(ids)}): {', '.join(ids)}" for wert, ids in liste]
     zeilen += [f"  Ohne Felder – von Hand einstufen, {p.name}: {', '.join(p.ohne)}"
-               for p in perioden if p.ohne]
+               for p in perioden if p.ohne and not p.altformat]
+    if alt := [f"{p.name} ({len(p.ohne)})" for p in perioden if p.altformat]:
+        zeilen.append(ALTFORMAT_ZEILE.format(perioden=", ".join(alt)))
     return "\n".join(zeilen)
 
 
 def _leitkennzahl(p: Periode) -> str:
+    if p.altformat:
+        return f"    {p.name}: {ALTFORMAT}"
     if not p.defekte:
         return f"    {p.name}: keine Defekte mit Feldern"
     vom_user = sum(d.gefunden_durch == LEITKENNZAHL_FUND for d in p.defekte)
@@ -361,6 +376,8 @@ def _je_umfang(p: Periode, umfang_: dict[int, tuple[int, int]] | None) -> str:
 
 
 def _periode_kennzahlen(p: Periode, umfang_: dict[int, tuple[int, int]] | None) -> list[str]:
+    if p.altformat:
+        return [f"  {p.name}: {ALTFORMAT}"]
     if not p.defekte or not p.sessions:
         return [f"  {p.name}: keine Defekte mit Feldern" if not p.defekte
                 else f"  {p.name}: Sessionzahl unbekannt"]

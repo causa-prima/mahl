@@ -36,8 +36,8 @@ von Maßnahmen zu einzelnen Defekten (geschieht beim Erfassen), Grooming der OBS
 - **Quer-Blick-Fenster:** die Datenbasis und die drei vorigen (die jüngsten drei Archivdateien
   `docs/kaizen/archive/session_*.md`, `FENSTER_VORPERIODEN` in `retro_report`) – damit eine Ursache,
   die je Periode nur einmal auftritt, als Gruppe sichtbar wird, und die Leitkennzahl einen Verlauf
-  hat. Der Report wertet aus, was Felder trägt. Für Perioden bis S155 steht die Einstufung von Hand in
-  `docs/kaizen/archive/einstufung_s133_bis_s155.md` – dort nachschlagen, nicht neu erheben.
+  hat. Der Report wertet aus, was Felder trägt; Perioden vor S156 zählen nicht mit
+  ([bewusster Bruch](../../../docs/kaizen/process.md#KPR-bruch-altformat)).
 - **Modellversion** dieser Session festhalten (`"model"` im eigenen Session-Log); sie gehört zu jeder
   Einstufung und Bewertung, damit sich Prozess- und Modelleffekte trennen lassen.
 
@@ -132,7 +132,7 @@ erklärende Sätze gehören dazu.
   verhindert?** Ja → ein Vorschlag, die Fälle sind, was die Maßnahme abdecken muss. Nein → die
   Gruppe bleibt liegen; die Häufung allein ist kein Befund. Die Einträge, die der Report je Periode
   „von Hand einstufen" nennt, fehlen in den Gruppen – nach ihrer [Einstufung](#KZN-vorbereitung)
-  (für Perioden bis S155 nachschlagen, siehe Quer-Blick-Fenster) mitprüfen.
+  mitprüfen.
 - **Nach „Gefunden durch" und `seit`:** Welche Prüfungen lassen Defekte lange durch? Wo findet nur der
   User? Das ist die Leitkennzahl ([Reichweite](../../../docs/kaizen/process.md#KPR-reichweite)) – der
   Report nennt sie je Periode über die Einträge mit Feldern; von Hand eingestufte dazurechnen und die
