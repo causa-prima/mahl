@@ -11,6 +11,7 @@ import pytest
 
 from conftest import cli_aufruf
 from prozesscode import obs_entry
+from test_lessons_entry import ARCHIV_NEU, BESTAND
 
 
 def _obs_eintrag(oid: str, status: str = "NEU") -> str:
@@ -35,7 +36,23 @@ def ll_datei(tmp_path, monkeypatch):
     datei = tmp_path / "lessons_learned.md"
     datei.write_text("# Lessons Learned\n\n---\n", encoding="utf-8")
     monkeypatch.setattr(import_module("prozesscode.lessons"), "ll_path", lambda: datei)
+    monkeypatch.setattr(import_module("prozesscode.lessons"), "archiv_pfade", lambda: [])
     return datei
+
+
+@pytest.fixture
+def ll_mit_archiven(tmp_path, monkeypatch):
+    """Aktuelle Datei und zwei Archive in Bestandsform: eins im alten, eins im neuen Format."""
+    alt = tmp_path / "session_112_to_114.md"
+    alt.write_text(BESTAND, encoding="utf-8")
+    neu = tmp_path / "session_156_to_159.md"
+    neu.write_text(ARCHIV_NEU, encoding="utf-8")
+    aktuell = tmp_path / "lessons_learned.md"
+    aktuell.write_text("# Lessons Learned\n\n---\n", encoding="utf-8")
+    modul = import_module("prozesscode.lessons")
+    monkeypatch.setattr(modul, "ll_path", lambda: aktuell)
+    monkeypatch.setattr(modul, "archiv_pfade", lambda: [alt, neu])
+    return modul
 
 
 @pytest.mark.aufrufpfad("lessons")
@@ -98,6 +115,77 @@ def test_lessons_get_liefert_den_eintrag_und_meldet_fehlende(ll_datei, monkeypat
     assert "LL-S999-1 – Probe" in ausgabe.out
     assert "LL-S999-9" in ausgabe.err
     assert code == 1
+
+
+@pytest.mark.aufrufpfad("lessons")
+def test_lessons_get_findet_archivierte_eintraege_beider_formate(ll_mit_archiven, monkeypatch,
+                                                                 capsys):
+    code = cli_aufruf(monkeypatch, ll_mit_archiven, "get", "LL-S156-3", "LL-S113-2")
+    ausgabe = capsys.readouterr().out
+    assert code == 0
+    assert ausgabe.startswith("- **LL-S156-3 – Aussage eines Skills")
+    assert "\n\n- **[MITTEL] [TOOLING] [Hook/Script] LL-S113-2 – Zweiter Titel**" in ausgabe
+
+
+def test_lessons_get_liefert_nach_einer_fehlenden_id_die_uebrigen(ll_mit_archiven, monkeypatch,
+                                                                  capsys):
+    code = cli_aufruf(monkeypatch, ll_mit_archiven, "get", "LL-S999-8", "LL-S156-3", "LL-S999-9")
+    ausgabe = capsys.readouterr()
+    assert code == 1
+    assert "LL-S156-3 – Aussage eines Skills" in ausgabe.out
+    assert ausgabe.err == "Nicht gefunden (lessons_learned.md und Archive): LL-S999-8, LL-S999-9\n"
+
+
+@pytest.mark.aufrufpfad("lessons")
+def test_lessons_list_nennt_die_treffer_und_was_durchsucht_wurde(ll_mit_archiven, monkeypatch,
+                                                                 capsys):
+    code = cli_aufruf(monkeypatch, ll_mit_archiven, "list", "--anker", "KPI-kommunikation",
+                      "--fehlgriff", "UNGEPRÜFT", "--taetigkeit", "DOKU")
+    assert code == 0
+    assert capsys.readouterr().out == (
+        "LL-S156-3 – Aussage eines Skills über ein Werkzeug ungeprüft in einen anderen Skill "
+        "übernommen  [DOKU · UNGEPRÜFT · KPI-kommunikation]\n"
+        "Durchsucht: 3 Einträge im neuen Format (S114–S159) aus lessons_learned.md und den "
+        "Archiven; 3 ältere Einträge ohne diese Felder nicht durchsucht.\n")
+
+
+@pytest.mark.parametrize("filter_, erwartet", [
+    (["--anker", "KPI-kommunikation"], ["LL-S156-3"]),
+    (["--fehlgriff", "SCHUTZ ENTFERNT"], ["LL-S159-8"]),
+    (["--taetigkeit", "DOKU"], ["LL-S156-3", "LL-S159-8"]),
+])
+def test_lessons_list_wendet_jeden_filter_an(ll_mit_archiven, monkeypatch, capsys, filter_,
+                                            erwartet):
+    cli_aufruf(monkeypatch, ll_mit_archiven, "list", *filter_)
+    zeilen = capsys.readouterr().out.splitlines()
+    assert [z.split(" ")[0] for z in zeilen if z.startswith("LL-")] == erwartet
+
+
+def test_lessons_list_ohne_filter_zeigt_fehlende_merkmale_als_strich(ll_mit_archiven,
+                                                                     monkeypatch, capsys):
+    cli_aufruf(monkeypatch, ll_mit_archiven, "list")
+    assert "LL-S114-1 – Vierter Titel  [– · – · –]\n" in capsys.readouterr().out
+
+
+def test_lessons_list_ohne_treffer_sagt_es(ll_mit_archiven, monkeypatch, capsys):
+    code = cli_aufruf(monkeypatch, ll_mit_archiven, "list", "--anker", "KPR-gibt-es-nicht")
+    ausgabe = capsys.readouterr().out
+    assert code == 0
+    assert ausgabe.startswith("Keine Treffer.\nDurchsucht: 3 Einträge")
+
+
+def test_lessons_list_ohne_eintraege_im_neuen_format(ll_datei, monkeypatch, capsys):
+    code = cli_aufruf(monkeypatch, import_module("prozesscode.lessons"), "list")
+    assert code == 0
+    assert capsys.readouterr().out == (
+        "Keine Treffer.\nDurchsucht: keine Einträge im neuen Format; 0 ältere Einträge ohne "
+        "diese Felder nicht durchsucht.\n")
+
+
+def test_lessons_list_weist_einen_unbekannten_fehlgriff_ab(ll_mit_archiven, monkeypatch, capsys):
+    code = cli_aufruf(monkeypatch, ll_mit_archiven, "list", "--fehlgriff", "UNGEPRUEFT")
+    assert code == 2
+    assert "UNGEPRÜFT" in capsys.readouterr().err
 
 
 # --- lessons: Anschluss an die Maßnahme (CM-S078-2) -----------------------------------

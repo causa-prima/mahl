@@ -82,8 +82,11 @@ user-invocable: true
 
    - **Stufe und `seit`** nach der [Reichweite](../../../docs/kaizen/process.md#KPR-reichweite): Hat
      das falsche Ergebnis die Grenze überschritten (committet, in Betrieb gewirkt, dem User
-     übergeben)? Wenn ja, in welcher Session zuerst – bei Code zeigt es `git log`, bei Aussagen der
-     Verlauf. `seit ?` nur mit Begründung.
+     übergeben)? Wenn ja, in welcher Session zuerst – bei Aussagen zeigt es der Verlauf, bei Code
+     und Doku Git: `git log -S '<falsche Stelle>' --format='%h %ad %s' --date=short -- <datei>`
+     nennt den einführenden Commit (der älteste unten), `git log --reverse --ancestry-path
+     <commit>^..HEAD --grep='^Session-Ende:' --format='%(trailers:key=Session-Ende,valueonly)' |
+     head -1` dessen Session. `seit ?` nur mit Begründung.
    - **Gefunden durch** – der Schritt, der es fand; wo erkennbar `durchgelassen von`.
    - **Tätigkeit und Fehlgriff** nach den Tabellen und Entscheidungsregeln in
      [Tätigkeit und Fehlgriff](../../../docs/kaizen/process.md#KPR-taetigkeit-fehlgriff) – je ein
@@ -92,9 +95,12 @@ user-invocable: true
      ([Ursache](../../../docs/kaizen/process.md#KPR-ursache)): War die zuständige Regel nach dem
      letzten Compact geladen (Read, `doc get`, Skill, Werkzeughilfe, Subagenten-Auftrag)? Gibt es
      für den konkreten Fall überhaupt eine Regel? Betrifft die Ursache eine Regel, deren Anker
-     nennen.
-   - **Wiederholung suchen, nicht schätzen:** gleiche Fälle in `lessons_learned.md` und den letzten
-     Archivdateien (`grep` nach Werkzeug, Datei, Mechanismus), dazu die Maßnahmen-Titel
+     nennen. Ob er geladen war: `python3 -m prozesscode.regelquellen <session> [--agent <id>]
+     --anker <ANKER> --bis <Zeile>` – die Ausgabezeile ist der Beleg im `(geprüft: …)`.
+   - **Wiederholung suchen, nicht schätzen** ([warum nach Merkmalen](../../../docs/kaizen/process.md#KPR-reaktion)):
+     `python3 -m prozesscode.lessons list --anker <ANKER> --fehlgriff <FEHLGRIFF> [--taetigkeit …]`,
+     `grep` nach Werkzeug, Datei, Mechanismus in `lessons_learned.md` und den Archivdateien, dazu
+     die Maßnahmen-Titel
      (`python3 -m prozesscode.cm list`, 1–3 Kandidaten per `cm get` im Volltext prüfen – die Datei
      ist über 100 KB). Prüfsatz: Hätte eine wirksame Behebung des früheren Falls diesen verhindert?
    - **Reagieren** nach der [Reaktions-Tabelle](../../../docs/kaizen/process.md#KPR-reaktion): Folgen
@@ -117,7 +123,7 @@ user-invocable: true
        --beleg "Session-Log: Abschnitt nach dem Compact nicht geladen" \
        --was "…" --warum "…" --behandelt "Rückfall an CM-S116-1 vermerkt, …" --cm-bezug CM-S116-1
    ```
-   Bestehende Einträge nachlesen: `python3 -m prozesscode.lessons get LL-SNNN-N`.
+   Bestehende Einträge nachlesen, auch archivierte: `python3 -m prozesscode.lessons get LL-SNNN-N`.
 
 5. <a id="CLS-projekt-status"></a>Projekt-Status aktualisieren:
    - **`docs/AGENT_MEMORY.md` schlank halten** – wird bei jedem Session-Start voll injiziert (jede Zeile kostet Token). Leitfrage: „Welche Info braucht JEDER Agent beim Start, um den Projektstatus einzuordnen?" Nur: **Phase**, **Aktuelle Story**, **Nächste Prioritäten**.

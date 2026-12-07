@@ -49,8 +49,8 @@ Auswahl. TD-Einträge mit
 
 ## Nächste Prioritäten
 
-- **Überführung der Kaizen-Neuordnung** — `Fällig: jetzt` · Quelle: `docs/kaizen/konzept_kaizen_neu.md#KKZ-ueberfuehrung` (nächste Stufe: Werkzeuge – früherer gleicher Fall, geladene Regelquellen, `seit`) · Done: alle Stufen dort erledigt, Konzept gelöscht.
-- **Probelauf Code Mode** — `Fällig: jetzt` · Quelle: `docs/process/probelauf-code-mode.md` (in einer Prozess-Code-Session; Start mit `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 claude`) · Done: Vorprüfungen und Arbeitsphase gelaufen, User hat entschieden, Folgearbeiten erfasst, Plan gelöscht.
+- **Überführung der Kaizen-Neuordnung** — `Fällig: jetzt` · Quelle: `docs/kaizen/konzept_kaizen_neu.md#KKZ-ueberfuehrung` (nächste Stufe: Übergang und Altlasten) · Done: alle Stufen dort erledigt, Konzept gelöscht.
+- **Probelauf Code Mode** — `Fällig: Phase:MVP` · Quelle: `docs/process/probelauf-code-mode.md` (pausiert, wartet auf Claude Code: `/remote-control` im Code Mode; der Claude-Code-Abgleich der monatlichen Durchsicht setzt den Punkt dann auf `jetzt`, MVP ist nur der Backstop; Start mit `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 claude` in einer Prozess-Code-Session) · Done: Vorprüfungen und Arbeitsphase gelaufen, User hat entschieden, Folgearbeiten erfasst, Plan gelöscht.
 - TD-S150-1 · Done: SDK 11 und `net11.0` überall, Pakete auf 11.0, Sum-Types nach ADR-S150-1 umgestellt; `dotnet-test` und beide Mutationsläufe grün, Backend-Stryker 100 %.
 - **Mutanten sichten, Stufe 2: schreibende Tracker-Werkzeuge** — `Fällig: S147` · Quelle: `docs/guidelines/coding-guideline-python.md#CGP-mutanten-sichten`; Module `obs`, `td`, `oq`, `lessons`, `decisions`, `tracker`, `tracker_preview`, `obs_entry`, `td_entry`, `oq_entry`, `lessons_entry`, `tracker_entry` · Done: Je Modul überlebt kein Mutant mit Folge mehr (`mutmut-run --mutate prozesscode.<modul> --ratchet`), offene sind begründet.
 - **Mutanten sichten, Stufe 3: Produktcode-Guards** — `Fällig: S148` · Quelle: wie Stufe 2; Module `hooks.checks.immutability`, `immutability_strict`, `rop`, `throw_check`, `constructors`, `primitives`, `test_patterns`, `common` · Done: wie Stufe 2.

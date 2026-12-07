@@ -15,7 +15,6 @@ Offene Stufen, in der Reihenfolge ihrer Abhängigkeiten:
 
 | Stufe | Was | Grundlage |
 |---|---|---|
-| Werkzeuge | früherer gleicher Fall; geladene Regelquellen (baut auf dem Verlaufsleser von `check-belege.py` auf); `seit` bestimmen | offene Punkte |
 | Übergang und Altlasten | Archiv-Einträge alt → neu oder bewusster Bruch (Eingang: `docs/kaizen/archive/einstufung_s133_bis_s155.md`; erst danach rechnet `retro_report --verlauf` die Kennzahlen über frühere Perioden); jedes Vorkommen von `KRITISCH` einordnen | offene Punkte |
 | Aufräumen | dieses Konzept löschen; den Test `test_konzept_und_entwurf_der_kaizen_neuordnung_bleiben_geschuetzt` in `tests/test_ref_direction.py` auf das Nötige kürzen | – |
 
@@ -26,16 +25,10 @@ Modellwechsel?
 <a id="KKZ-offen"></a>
 ## Offene Punkte
 
-- Bestimmen von `seit S<NNN>` beim Erfassen: wie billig (Git bei Code; schwerer bei Aussagen und
-  Entscheidungen), gegebenenfalls mit Werkzeug.
 - OBS-Skala: In `process.md` ist sie als eigene Skala gefasst (Schaden je Vorfall); prüfen, ob
   `obs_parse`/`obs-drain` oder der OBS-Header dafür etwas ändern müssen (ungeprüft).
 - Jedes Vorkommen von `KRITISCH` einzeln einordnen: meint es die alte LL-Skala (umbenennen bzw.
   entfernen) oder die OBS-Skala (bleibt)?
-- Werkzeug, mit dem der Agent beim Erfassen einen möglichen früheren gleichen Fall findet.
-- Werkzeug, das aus dem Session-Log (auch der Subagenten) die seit dem letzten Compact geladenen
-  Regelquellen nennt – Beleg für NICHT IM KONTEXT gegenüber IM KONTEXT, NICHT ANGEWENDET. Nachträglich
-  kostet die Prüfung von Hand rund zehn Aufrufe je Eintrag.
 - Erweiterung der Subagenten-Rückmeldung (heute Reibungen mit `Ursache:` und `Folge:`, geprüft:
   `.claude/agents/backend-layer-implementer.md`, frontend-layer-implementer gleich), damit der
   Orchestrator Ursache, `Gefunden durch` und die Kontext-Frage beim Erfassen beantworten kann.

@@ -195,8 +195,11 @@ gilt:
 **Die Ursache wird am Session-Log belegt, nicht geschätzt.** Ob eine Regel im Kontext war, zeigt der
 Log: Wurde Datei, Abschnitt (`doc get`), Skill oder Werkzeughilfe **nach dem letzten Compact**
 geladen, oder stand sie im Subagenten-Auftrag? Subagenten-Logs enthalten Auftrag und jeden
-Read-Aufruf (`~/.claude/projects/<projekt>/<session>/subagents/agent-*.jsonl`); durchsuchen lässt sich
-der Log mit dem Skill `recall-session`. Prinzipien gelten als im Kontext – sie werden bei jedem
+Read-Aufruf (`~/.claude/projects/<projekt>/<session>/subagents/agent-*.jsonl`). Ob der Abschnitt
+einer Regel geladen war, nennt `python3 -m prozesscode.regelquellen <session> [--agent <id>]
+--anker <ANKER> --bis <Zeile des Defekts>` – mit Ladestelle oder, wenn nicht, mit dem Compact und
+einer bloßen Nennung des Ankers; die Grenzen stehen in seiner Hilfe. Alles Weitere im Log findet der
+Skill `recall-session`. Prinzipien gelten als im Kontext – sie werden bei jedem
 Session-Start und nach jedem Compact eingespielt. Beleg in S155: Vier von sieben geschätzten
 „im Kontext, nicht angewendet" waren am Log falsch, zweimal folgte die Schätzung dem Selbstbericht
 „die Regel war bekannt"; in S156 hatte ein als LÜCKE erfasster Eintrag die Regel nachweislich
@@ -246,7 +249,11 @@ SRE-Book). Sonst kommt in der Retro zu viel auf einmal zur Entscheidung. Zwei ge
   des ersten Falls auch diesen verhindert?* Hatte der erste Fall schon eine Maßnahme, ist das
   zugleich ein Rückfall auf sie. Hätte nur ein Prinzip oder eine breitere Maßnahme beide abgedeckt,
   ist es nicht „wiederholt", sondern ein Rückfall auf diese. Ob es den Fall schon gab, wird beim
-  Erfassen **gesucht** (LL und Archiv der letzten Perioden, `cm list`), nicht geschätzt.
+  Erfassen **gesucht**, nicht geschätzt: nach Merkmalen mit `python3 -m prozesscode.lessons list`
+  (Anker, Fehlgriff, Tätigkeit; aktuelle Datei und Archive ab S156), nach Wörtern per `grep`, dazu
+  `cm list`. Die Merkmale tragen, weil eine Wiederholung oft den Gegenstand wechselt – eine
+  Wortsuche fand einen solchen Vorläufer nicht, der Filter auf Anker und Fehlgriff fand ihn unter
+  acht Einträgen.
 - **Zwei Ebenen zählen beide hoch:** Der **Fall** zählt als „wiederholt" in dieser Tabelle; an
   jeder Maßnahme, die die eingetretene Situation verhindern soll, zählt er als Rückfall – über die
   Reaktion darauf entscheidet die Retro ([Rückfall](#KPR-rueckfall)).

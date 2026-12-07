@@ -3,7 +3,14 @@
 **Status:** Vorprüfungen bestanden (S159), Arbeitsphase offen: ein Fenster von drei
 Prozess-Code-Sessions im Code Mode, danach Entscheidung nach den Kriterien unten. Die Datei wird
 gelöscht, wenn entschieden ist; was bleibt, steht dann in [Anknüpfung an Claude Code](claude-code-anknuepfung.md#CCA-liste)
-oder als OBS. Uncommittet – sie lebt nur im Arbeitsbaum.
+oder als OBS.
+
+**Pausiert seit S161:** `/remote-control` steht im Code Mode noch nicht zur Verfügung (laut User,
+beim Start der zweiten Fenster-Session; Claude Code um 2.1.337 – die genaue Version des Versuchs
+ist ungeprüft). Ohne `/remote-control` arbeitet der User nicht im Code Mode; die Session wurde vor
+jeder Arbeit abgebrochen und zählt nicht zum Fenster. Gelaufen ist damit eine von drei Sessions
+(S160). Fortgesetzt wird, sobald der Claude-Code-Abgleich der monatlichen Durchsicht die Funktion
+im Code Mode findet – dann zuerst am echten Start prüfen, ob `/remote-control` dort verfügbar ist.
 
 **Worum es geht:** Code Mode (experimentell, ab Claude Code 2.1.323) lässt Claude mehrere
 Tool-Aufrufe als ein JavaScript-Skript über das Tool `REPL` abschicken. Zu klären ist, ob unsere

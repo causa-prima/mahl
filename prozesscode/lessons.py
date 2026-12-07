@@ -1,12 +1,18 @@
 #!/usr/bin/env python3
-"""Zugriff auf einzelne Learnings – lesen und erfassen.
+"""Zugriff auf einzelne Learnings – lesen, suchen und erfassen.
 
 Statt `docs/kaizen/lessons_learned.md` ganz zu lesen, um einen Eintrag zu sehen oder einen
 neuen anzuhängen. Der neue Eintrag entsteht formatgetreu; die Bedeutung der Felder steht in
 `docs/kaizen/process.md`, das Format im Header der Datei.
 
+`get` und `list` lesen die aktuelle Datei und die Archive (docs/kaizen/archive/session_*.md).
+`list` sucht einen früheren gleichen Fall über Merkmale statt Wörter – eine Wiederholung
+wechselt oft den Gegenstand, nicht aber Regel, Fehlgriff und Tätigkeit. Die Merkmale trägt nur
+das Format ab S156; ältere Einträge zählt `list` und nennt ihre Zahl.
+
 Beispiele:
   python3 -m prozesscode.lessons get LL-S113-1
+  python3 -m prozesscode.lessons list --anker KPI-kommunikation --fehlgriff UNGEPRÜFT
   python3 -m prozesscode.lessons add --titel "…" --quelle Orchestrator \\
       --stufe DURCHGERUTSCHT --seit S157 --grenze committet --gefunden-durch REVIEW \\
       --taetigkeit DOKU --fehlgriff UNVOLLSTÄNDIG \\
@@ -28,13 +34,16 @@ from .lessons_entry import (  # noqa: E402
     URSACHE_MIT_ANKER,
     URSACHE_WERTE,
     add,
+    archiv_pfade,
     cm_erwaehnt,
     cm_ids,
     cm_nennt,
     cm_path,
+    filtere,
     get,
     laufende_session,
     ll_path,
+    merkmale_aller,
 )
 
 ANKER_FEHLT = ("Anker: '{anker}' ist nirgends im Repo definiert. Suchen: "
@@ -47,13 +56,26 @@ VERMERK_FEHLT = ("CM-Bezug: {cm_id} nennt {lid} noch nicht. Erst dort vermerken 
                  "Defekt) –, dann erneut erfassen.")
 BEHANDELT_UNBEKANNT = ("Behandelt: {ids} gibt es nicht in docs/kaizen/countermeasures.md. "
                        "Vorhandene Maßnahmen: python3 -m prozesscode.cm list")
+NICHT_GEFUNDEN = "Nicht gefunden (lessons_learned.md und Archive): {ids}"
+TREFFER = "{lid} – {titel}  [{taetigkeit} · {fehlgriff} · {anker}]"
+KEINE_TREFFER = "Keine Treffer."
+UMFANG = ("Durchsucht: {neu} Einträge im neuen Format ({von}–{bis}) aus lessons_learned.md und "
+          "den Archiven; {alt} ältere Einträge ohne diese Felder nicht durchsucht.")
+UMFANG_LEER = ("Durchsucht: keine Einträge im neuen Format; {alt} ältere Einträge ohne diese "
+               "Felder nicht durchsucht.")
+FEHLT = "–"
+
+
+def _bestand() -> list[str]:
+    """Archive, älteste zuerst, dann die aktuelle Datei."""
+    return [p.read_text(encoding="utf-8") for p in [*archiv_pfade(), ll_path()]]
 
 
 def cmd_get(args) -> int:
-    text = ll_path().read_text(encoding="utf-8")
+    texte = _bestand()
     fehlend = []
     for i, lid in enumerate(args.ids):
-        eintrag = get(text, lid)
+        eintrag = next((e for text in reversed(texte) if (e := get(text, lid))), None)
         if eintrag is None:
             fehlend.append(lid)
             continue
@@ -61,8 +83,29 @@ def cmd_get(args) -> int:
             print()
         print(eintrag)
     if fehlend:
-        print(f"Nicht gefunden: {', '.join(fehlend)}", file=sys.stderr)
+        print(NICHT_GEFUNDEN.format(ids=", ".join(fehlend)), file=sys.stderr)
         return 1
+    return 0
+
+
+def _session(lid: str) -> int:
+    return int(lid.split("-")[1].removeprefix("S"))
+
+
+def cmd_list(args) -> int:
+    neu, alt = merkmale_aller(_bestand())
+    treffer = filtere(neu, anker=args.anker, fehlgriff=args.fehlgriff, taetigkeit=args.taetigkeit)
+    for m in treffer:
+        print(TREFFER.format(lid=m.lid, titel=m.titel, taetigkeit=m.taetigkeit or FEHLT,
+                             fehlgriff=m.fehlgriff or FEHLT, anker=m.anker or FEHLT))
+    if not treffer:
+        print(KEINE_TREFFER)
+    if neu:
+        sessions = [_session(m.lid) for m in neu]
+        print(UMFANG.format(neu=len(neu), von=f"S{min(sessions):03d}",
+                            bis=f"S{max(sessions):03d}", alt=alt))
+    else:
+        print(UMFANG_LEER.format(alt=alt))
     return 0
 
 
@@ -130,9 +173,16 @@ def main() -> None:
     )
     sub = parser.add_subparsers(dest="befehl", required=True)
 
-    p_get = sub.add_parser("get", help="Volltext eines oder mehrerer Learnings")
+    p_get = sub.add_parser("get", help="Volltext eines oder mehrerer Learnings, auch archivierter")
     p_get.add_argument("ids", nargs="+", metavar="LL-ID")
     p_get.set_defaults(func=cmd_get)
+
+    p_list = sub.add_parser("list", help="früheren gleichen Fall suchen: Einträge ab S156, die "
+                            "in allen angegebenen Merkmalen übereinstimmen")
+    p_list.add_argument("--anker", help="die Regel aus der Ursache, z. B. KPI-kommunikation")
+    p_list.add_argument("--fehlgriff", choices=FEHLGRIFF_WERTE)
+    p_list.add_argument("--taetigkeit", choices=TAETIGKEIT_WERTE)
+    p_list.set_defaults(func=cmd_list)
 
     p_add = sub.add_parser("add", help="neues Learning erfassen")
     p_add.add_argument("--titel", required=True)

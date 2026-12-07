@@ -383,3 +383,103 @@ def test_quelle_ausserhalb_des_wertebereichs_wird_abgewiesen(quelle):
     """LL-S131-1 trug 'Agent'. Ein LL hat genau eine Herkunft – kombiniert nur bei OBS."""
     with pytest.raises(ValueError):
         le.format_entry("LL-S115-1", **_mit(quelle=quelle))
+
+
+# --- Früherer gleicher Fall: Merkmale und Filter -------------------------------------
+# Bestandsform des Archivs ab S156 – zwei echte Einträge, Was/Warum/Behandelt gekürzt.
+# LL-S159-8 trägt in der Ursache einen Retro-Vermerk, der den früheren Anker nennt: Der gehört
+# nicht zum Eintrag.
+ARCHIV_NEU = """# Lessons Learned
+
+<!--
+  - **LL-S<NNN>-<n> – Kurztitel**
+    Ursache: <…>[ – <Anker>] (geprüft: <Beleg am Log>)
+-->
+
+---
+
+## Session 156 – 2026-11-28
+
+- **LL-S156-3 – Aussage eines Skills über ein Werkzeug ungeprüft in einen anderen Skill übernommen**
+  Quelle: Orchestrator
+  Stufe: GEFANGEN
+  Gefunden durch: SELBST
+  Tätigkeit: DOKU
+  Fehlgriff: UNGEPRÜFT
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: Log c604b8e3 ohne Compact; Edit am Skill committing in c604b8e3.jsonl:2185, Nachprüfung am Code ab c604b8e3.jsonl:2199, vor dem Commit; Prinzipien im Kontext)
+  Was: Im Skill committing begründete ich etwas.
+  Warum: Die Vorschrift eines Skills wurde als Beschreibung des Werkzeugs genommen.
+  Behandelt: korrigiert; Rückfall an CM-S064-1 vermerkt
+  CM-Bezug: CM-S064-1
+
+## Session 159 – 2026-12-02
+
+- **LL-S159-8 – Behebung von TD-S150-1 neu geschrieben – Belegsatz verloren, Reihenfolge widersprüchlich**
+  Quelle: Orchestrator
+  Stufe: GEFANGEN
+  Gefunden durch: SELBST
+  Tätigkeit: DOKU
+  Fehlgriff: SCHUTZ ENTFERNT
+  Ursache: LÜCKE (Retro S160: vorher IM KONTEXT, NICHT ANGEWENDET – CMT-gesamtpruefung; die Gesamtprüfung ist aber die Prüfung, die den Fehler fing)
+  Was: Beim Zusammenführen fiel das Done-Kriterium aus der Behebung.
+  Warum: Das Feld wurde als Ganzes neu formuliert.
+  Behandelt: vor dem Commit 15a3d89 korrigiert
+"""
+
+
+def _merkmale(lid: str, text: str = ARCHIV_NEU) -> le.Merkmale:
+    return le.merkmale(le.get(text, lid))
+
+
+def test_merkmale_liest_titel_taetigkeit_fehlgriff_und_anker():
+    assert _merkmale("LL-S156-3") == le.Merkmale(
+        lid="LL-S156-3",
+        titel="Aussage eines Skills über ein Werkzeug ungeprüft in einen anderen Skill übernommen",
+        taetigkeit="DOKU", fehlgriff="UNGEPRÜFT", anker="KPI-kommunikation")
+
+
+def test_ein_anker_im_retro_vermerk_ist_nicht_der_anker_des_eintrags():
+    assert _merkmale("LL-S159-8").anker is None
+    assert _merkmale("LL-S159-8").fehlgriff == "SCHUTZ ENTFERNT"
+
+
+def test_ohne_taetigkeit_und_fehlgriff_bleiben_die_felder_leer():
+    """Die Zeilen fehlen etwa bei Ursache WERKZEUG – der Eintrag zählt trotzdem zum neuen Format."""
+    assert _merkmale("LL-S114-1", BESTAND) == le.Merkmale(
+        lid="LL-S114-1", titel="Vierter Titel", taetigkeit=None, fehlgriff=None, anker=None)
+
+
+def test_ein_eintrag_im_alten_format_hat_keine_merkmale():
+    assert _merkmale("LL-S113-1", BESTAND) is None
+
+
+def test_merkmale_aller_texte_in_reihenfolge_und_zahl_der_alten():
+    neu, alt = le.merkmale_aller([BESTAND, ARCHIV_NEU])
+    assert [m.lid for m in neu] == ["LL-S114-1", "LL-S156-3", "LL-S159-8"]
+    assert alt == 3
+
+
+@pytest.mark.parametrize("filter_, erwartet", [
+    ({}, ["LL-S114-1", "LL-S156-3", "LL-S159-8"]),
+    ({"anker": "KPI-kommunikation"}, ["LL-S156-3"]),
+    ({"fehlgriff": "SCHUTZ ENTFERNT"}, ["LL-S159-8"]),
+    ({"taetigkeit": "DOKU"}, ["LL-S156-3", "LL-S159-8"]),
+    ({"taetigkeit": "DOKU", "fehlgriff": "UNGEPRÜFT"}, ["LL-S156-3"]),
+    ({"anker": "KPI-kommunikation", "fehlgriff": "SCHUTZ ENTFERNT"}, []),
+    ({"anker": "KPI-kommunikation", "taetigkeit": "AUSSAGE"}, []),
+    # Der Anker im Retro-Vermerk trifft nicht.
+    ({"anker": "CMT-gesamtpruefung"}, []),
+])
+def test_filter_verknuepft_alle_angegebenen_merkmale(filter_, erwartet):
+    neu, _ = le.merkmale_aller([BESTAND, ARCHIV_NEU])
+    assert [m.lid for m in le.filtere(neu, **filter_)] == erwartet
+
+
+def test_archiv_pfade_sind_die_session_archive_in_namensfolge(tmp_path):
+    archiv = tmp_path / "docs/kaizen/archive"
+    archiv.mkdir(parents=True)
+    for name in ("session_156_to_159.md", "session_048_to_055.md", "observations_archive.md",
+                 "einstufung_s133_bis_s155.md", "session_001_to_046.legacy"):
+        (archiv / name).write_text("", encoding="utf-8")
+    assert [p.name for p in le.archiv_pfade(tmp_path)] == ["session_048_to_055.md",
+                                                          "session_156_to_159.md"]

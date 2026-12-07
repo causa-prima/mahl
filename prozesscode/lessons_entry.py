@@ -4,6 +4,9 @@ Gleiche Begründung wie `obs_entry.py`: Ein Learning wird in nahezu jeder Sessio
 und wer die Datei ändert, muss sie vorher lesen. Über `add()` entsteht der Eintrag stattdessen
 formatgetreu aus geprüften Argumenten.
 
+Gelesen wird auch aus den Archiven (`archiv_pfade`); `merkmale` und `filtere` suchen dort einen
+früheren gleichen Fall.
+
 Format-Kopplung: `## Session NNN – YYYY-MM-DD`, darunter je Learning ein Bullet
 `- **LL-S<NNN>-<n> – Titel**` mit eingerückten Feldzeilen in fester Folge. Kanonisch im Header
 der Datei, die Bedeutung der Werte in `docs/kaizen/process.md`. Gelesen wird auch das alte
@@ -12,6 +15,7 @@ Format mit drei Tags vor der ID: Solche Einträge stehen bis zur nächsten Retro
 import re
 from datetime import date
 from pathlib import Path
+from typing import NamedTuple
 
 from . import eintrag_felder
 from .anchors import ist_anker
@@ -19,6 +23,9 @@ from .repo_kontext import current_session, repo_root
 
 LL_FILE = "docs/kaizen/lessons_learned.md"
 CM_FILE = "docs/kaizen/countermeasures.md"
+# Die Retro archiviert die Einträge des Fensters je in eine Datei session_<von>_to_<bis>.md.
+ARCHIV_ORDNER = "docs/kaizen/archive"
+ARCHIV_MUSTER = "session_*.md"
 
 # Bedeutung und Entscheidungsregeln: docs/kaizen/process.md (Reichweite, Ursache,
 # Tätigkeit und Fehlgriff).
@@ -69,10 +76,32 @@ PRINZIP_NICHT_IM_KONTEXT = ("Anker: Prinzipien ({praefix}…) lädt jeder Sessio
 # Altes Format: drei Tags vor der ID; neues: keine.
 _BULLET = re.compile(r"^- \*\*(?:\[[^\]]+\] )*(LL-S\d+-\d+)", re.M)
 _SESSION_HEADING = re.compile(r"^## Session (\d+)\b.*$", re.M)
+# Nur das neue Format trägt Tätigkeit, Fehlgriff und den Anker der Ursache.
+_KOPF_NEU = re.compile(r"\A- \*\*(LL-S\d+-\d+) – (.+?)\*\*[ \t]*$", re.M)
+_FELD = r"^  {name}: (.+?)[ \t]*$"
+# Der Anker steht direkt hinter dem Wert; was in der Klammer folgt (Beleg, Retro-Vermerk mit
+# früherem Anker), gehört nicht dazu.
+_URSACHE_ANKER = re.compile(
+    r"^  Ursache: (?:" + "|".join(map(re.escape, URSACHE_WERTE)) + r") – (\S+)(?: \(|[ \t]*$)",
+    re.M)
+
+
+class Merkmale(NamedTuple):
+    """Woran ein früherer gleicher Fall zu erkennen ist – nur im neuen Format vorhanden."""
+    lid: str
+    titel: str
+    taetigkeit: str | None
+    fehlgriff: str | None
+    anker: str | None
 
 
 def ll_path(root: Path | None = None) -> Path:
     return (root or repo_root()) / LL_FILE
+
+
+def archiv_pfade(root: Path | None = None) -> list[Path]:
+    """Die Archive der Learnings, älteste zuerst (die Namen beginnen mit der Session)."""
+    return sorted(((root or repo_root()) / ARCHIV_ORDNER).glob(ARCHIV_MUSTER))
 
 
 def cm_path(root: Path | None = None) -> Path:
@@ -100,6 +129,43 @@ def entry_spans(text: str) -> dict[str, tuple[int, int]]:
 def get(text: str, lid: str) -> str | None:
     span = entry_spans(text).get(lid)
     return text[span[0]:span[1]].rstrip() if span else None
+
+
+def _feld(eintrag: str, name: str) -> str | None:
+    treffer = re.search(_FELD.format(name=name), eintrag, re.M)
+    return treffer.group(1) if treffer else None
+
+
+def merkmale(eintrag: str) -> Merkmale | None:
+    """Merkmale eines Eintrags (Text wie von `get`); None für das alte Format."""
+    kopf = _KOPF_NEU.search(eintrag)
+    if kopf is None:
+        return None
+    anker = _URSACHE_ANKER.search(eintrag)
+    return Merkmale(lid=kopf.group(1), titel=kopf.group(2),
+                    taetigkeit=_feld(eintrag, "Tätigkeit"),
+                    fehlgriff=_feld(eintrag, "Fehlgriff"),
+                    anker=anker.group(1) if anker else None)
+
+
+def merkmale_aller(texte: list[str]) -> tuple[list[Merkmale], int]:
+    """Merkmale aller Einträge im neuen Format, in Lesefolge, und die Zahl der alten."""
+    neu, alt = [], 0
+    for text in texte:
+        for start, ende in entry_spans(text).values():
+            if (m := merkmale(text[start:ende])) is None:
+                alt += 1
+            else:
+                neu.append(m)
+    return neu, alt
+
+
+def filtere(eintraege: list[Merkmale], *, anker: str | None = None,
+            fehlgriff: str | None = None, taetigkeit: str | None = None) -> list[Merkmale]:
+    """Die Einträge, die in jedem angegebenen Merkmal übereinstimmen."""
+    gesucht = {"anker": anker, "fehlgriff": fehlgriff, "taetigkeit": taetigkeit}
+    return [m for m in eintraege
+            if all(getattr(m, feld) == wert for feld, wert in gesucht.items() if wert)]
 
 
 def next_id(text: str, session: int) -> str:
