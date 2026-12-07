@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using OneOf;
 
 namespace mahl.Server.Types;
 
@@ -21,7 +20,7 @@ internal readonly record struct NonEmptyImmutableArray<T>
 
     private NonEmptyImmutableArray(ImmutableArray<T> items) => _items = items;
 
-    public static OneOf<NonEmptyImmutableArray<T>, ListViolation> Create(ImmutableArray<T> input) =>
+    public static Result<NonEmptyImmutableArray<T>, ListViolation> Create(ImmutableArray<T> input) =>
         input.IsDefaultOrEmpty
             ? ListViolation.Empty
             : new NonEmptyImmutableArray<T>(input);

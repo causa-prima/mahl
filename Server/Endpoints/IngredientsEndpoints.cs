@@ -6,9 +6,8 @@ using mahl.Server.Middleware;
 using mahl.Server.Types;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
-using OneOf;
 using static mahl.Server.Endpoints.ValidationProblems;
-using static mahl.Server.OneOfExtensions;
+using static mahl.Server.ResultExtensions;
 
 // Die validierte Nutzlast eines Ingredient-Schreibzugriffs – Name und Einheit, keine Identität.
 // Ein Tupel-Alias statt eines eigenen Typs: der Typ hätte keine Invariante zu wahren (die halten
@@ -103,7 +102,7 @@ file static class IngredientMappings
     // Ergebnis ist die validierte Nutzlast OHNE Identität: die vergibt allein der anlegende Pfad
     // (ADR-S030-1), und der Restore-Pfad identifiziert die Zeile über den Routenparameter. So kann
     // kein Ingredient ohne brauchbare Id entstehen.
-    internal static OneOf<IngredientValues, IReadOnlyList<FieldError>> ToValues(this IngredientValuesDto dto) =>
+    internal static Result<IngredientValues, IReadOnlyList<FieldError>> ToValues(this IngredientValuesDto dto) =>
         Collect(
             IngredientName.Create(dto.Name).MapError<IngredientName, IngredientNameError, FieldError>(DescribeName),
             Unit.Create(dto.BaseUnit).MapError<Unit, UnitError, FieldError>(DescribeBaseUnit),
@@ -193,7 +192,7 @@ file static class IngredientMappings
     // umbenennt – über HTTP nicht deterministisch herstellbar, und coverlet schließt nur ganze Methoden
     // aus. Die 409/422-Entscheidung darunter bleibt durch Integrationstests und Stryker gedeckt.
     [ExcludeFromCoverageGate("null branch only reachable via a concurrent-restore race, not deterministically testable over HTTP (ADR-S041-9, ADR-S111-2)")]
-    internal static async Task<OneOf<IngredientDto, IResult>> SoftDeletedOrDuplicateConflict(
+    internal static async Task<Result<IngredientDto, IResult>> SoftDeletedOrDuplicateConflict(
         IngredientDbType failedInsert, Ingredient ingredient, MahlDbContext db)
     {
         db.Entry(failedInsert).State = EntityState.Detached;
@@ -218,14 +217,13 @@ file static class IngredientMappings
             .FirstOrDefaultAsync();
 #pragma warning restore CA1862
 
-        var duplicateProblem = OneOf<IngredientDto, IResult>.FromT1(
-            ValidationProblemFor([DuplicateName(ingredient.Name.Value)]));
+        Result<IngredientDto, IResult> duplicateProblem = ValidationProblemFor([DuplicateName(ingredient.Name.Value)]);
 
         if (conflicting is null)
             return duplicateProblem;
 
         return conflicting.DeletedAt is not null
-            ? OneOf<IngredientDto, IResult>.FromT1(SoftDeletedConflict(conflicting.Id))
+            ? SoftDeletedConflict(conflicting.Id)
             : duplicateProblem;
     }
 
@@ -244,7 +242,7 @@ file static class IngredientMappings
             {
                 var row = await db.Ingredients.FirstOrDefaultAsync(i => i.Id == id);
                 if (row is null)
-                    return OneOf<IngredientDto, IResult>.FromT1(NotFoundProblem());
+                    return NotFoundProblem();
 
                 return row.DeletedAt is null
                     ? await RestoreActiveRow(row, requested, db)
@@ -256,15 +254,15 @@ file static class IngredientMappings
     // Schreibvorgang) vs. Konflikt (409, fremde Werte bleiben unangetastet). Der case-insensitive
     // Duplikat-Check (ADR-S051-3) beantwortet "ist das dieselbe Zutat", hier zählt nur "sind die
     // WERTE identisch" – deshalb Ordinal, nicht die case-insensitive Namensgleichheit.
-    private static Task<OneOf<IngredientDto, IResult>> RestoreActiveRow(IngredientDbType row, IngredientValues requested, MahlDbContext db)
+    private static Task<Result<IngredientDto, IResult>> RestoreActiveRow(IngredientDbType row, IngredientValues requested, MahlDbContext db)
     {
         var xmin = db.ReadXmin(row);
         var isUnchanged = string.Equals(row.Name, requested.Name.Value, StringComparison.Ordinal)
             && string.Equals(row.BaseUnit, requested.BaseUnit.Value, StringComparison.Ordinal);
 
-        OneOf<IngredientDto, IResult> result = isUnchanged
+        Result<IngredientDto, IResult> result = isUnchanged
             ? row.ToDto(xmin)
-            : OneOf<IngredientDto, IResult>.FromT1(AlreadyActiveConflict(row.ToDto(xmin)));
+            : AlreadyActiveConflict(row.ToDto(xmin));
         return Task.FromResult(result);
     }
 
@@ -273,7 +271,7 @@ file static class IngredientMappings
     // Schreib-Endpoint (kein bloßes DeletedAt-Clear mehr) und braucht deshalb dieselbe
     // Exception-Behandlung wie jeder andere Schreibpfad (Review run-11: RestoreSoftDeletedRow war der
     // einzige Schreibpfad ohne sie, TD-S106-1 – kein globaler Exception-Handler im Projekt).
-    private static async Task<OneOf<IngredientDto, IResult>> RestoreSoftDeletedRow(IngredientDbType row, IngredientValues requested, MahlDbContext db)
+    private static async Task<Result<IngredientDto, IResult>> RestoreSoftDeletedRow(IngredientDbType row, IngredientValues requested, MahlDbContext db)
     {
         row.Name = requested.Name.Value;
         row.BaseUnit = requested.BaseUnit.Value;
@@ -289,8 +287,7 @@ file static class IngredientMappings
             // kollidiert, verletzt den Index genauso wie beim POST. Über die aktuelle UI nicht
             // erreichbar (der Client sendet nur LOWER-gleiche Namen), über die API sehr wohl -> derselbe
             // 422-Pfad wie POST (ADR-S090-1/ADR-S051-2).
-            return OneOf<IngredientDto, IResult>.FromT1(
-                ValidationProblemFor([DuplicateName(requested.Name.Value)]));
+            return ValidationProblemFor([DuplicateName(requested.Name.Value)]);
         }
     }
 
@@ -298,7 +295,7 @@ file static class IngredientMappings
     // schließt nur ganze Methoden aus. Der Preis: der (getestete) Speichern-Erfolgsfall dieser Methode
     // fällt mit aus der Messung – gedeckt bleibt er durch die Restore-Integrationstests und Stryker.
     [ExcludeFromCoverageGate("concurrency branch not deterministically triggerable over HTTP (ADR-S041-9, ADR-S111-1)")]
-    private static async Task<OneOf<IngredientDto, IResult>> SaveOrResolveConcurrentRestore(IngredientDbType row, IngredientValues requested, MahlDbContext db)
+    private static async Task<Result<IngredientDto, IResult>> SaveOrResolveConcurrentRestore(IngredientDbType row, IngredientValues requested, MahlDbContext db)
     {
         try
         {

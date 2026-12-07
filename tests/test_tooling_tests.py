@@ -14,7 +14,7 @@ from conftest import make_input
 def test_watches_scripts_hooks_and_tests():
     assert tt.betrifft("prozesscode/qa-check.py")
     assert tt.betrifft("prozesscode/hooks/check-ref-direction.py")
-    assert tt.betrifft("/home/x/repo/prozesscode/hooks/checks/rop.py")
+    assert tt.betrifft("/home/x/repo/prozesscode/hooks/checks/throw_check.py")
     assert tt.betrifft("tests/test_tooling_tests.py")
 
 

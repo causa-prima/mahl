@@ -4,7 +4,7 @@
 wann-lesen: Beim Implementieren von Backend-/Frontend-Code, bei Architektur-Entscheidungen, beim Erstellen neuer Domain-Typen oder Endpoints
 kritische-regeln:
   - Jedes Domänen-Konzept bekommt einen eigenen Typ – keine Primitive Obsession (string, int, Guid)
-  - Fehler sind Rückgabewerte (OneOf/Result), keine Exceptions – throw nur für technische Ausnahmen
+  - Fehler sind Rückgabewerte (Result), keine Exceptions – throw nur für technische Ausnahmen
   - Objekte sind nach Konstruktion unveränderlich (init, ImmutableList, readonly)
   - Create() nimmt nur Primitives oder Domain-Typen – niemals DTOs oder DbTypes
 -->
@@ -17,7 +17,7 @@ kritische-regeln:
 | [Design Philosophy](#ARC-design-philosophy) | Die Kernprinzipien (Type-Driven Dev, ROP, Layer-Isolation, Immutability) – auch für Test-Code | Immer zuerst beim Einstieg in die Architektur |
 | [Wie Regeln lesen](#ARC-regeln-lesen) | Guidelines ≠ absolute Gesetze; Abweichungen sofort kommunizieren und dokumentieren | Bei Unsicherheit über Regelauslegung |
 | [Hexagonal Architecture](#ARC-hexagonal) | Ports & Adapters, Projekt-Visibility (public/internal), kein InternalsVisibleTo | Beim Anlegen neuer Projekte, beim Verstehen der Test-Strategie |
-| [Tech Stack](#ARC-tech-stack) | Backend (.NET 10, Minimal APIs, EF Core 10), Frontend (React 19, MUI v7, Vite, React Query), DB (PostgreSQL) | Beim Einrichten der Umgebung oder Wahl neuer Abhängigkeiten |
+| [Tech Stack](#ARC-tech-stack) | Backend (.NET 11, Minimal APIs, EF Core 11), Frontend (React 19, MUI v7, Vite, React Query), DB (PostgreSQL) | Beim Einrichten der Umgebung oder Wahl neuer Abhängigkeiten |
 | [Domain Modeling](#ARC-domain-modeling) | Make Illegal States Unrepresentable, Validation = Konstruktion, Dependency Rule, bestehende Typen (NonEmptyNormalizedString etc.) | Beim Erstellen neuer Domain-Typen oder Validierungslogik |
 | [Endpoint-Pattern](#ARC-endpoint-pattern) | Dateistruktur für Minimal API Endpoints, EF Core Include-Pflicht | Beim Anlegen neuer Endpoints |
 | [Projekt-Struktur](#ARC-projekt-struktur) | Verzeichnis-Layout: mahl.Infrastructure (public) / mahl.Server (internal) – strikt getrennt | Beim Anlegen neuer Dateien oder Projekte |
@@ -45,7 +45,7 @@ Dieser Codebase folgt vier übergreifenden Paradigmen, die für **alle** Code-Eb
 Primitive Typen (`string`, `int`, `number`) tragen keine Domänen-Semantik. Jedes Domänen-Konzept bekommt einen eigenen Typ (Value Object / Branded Type), der seine Invarianten selbst durchsetzt. Ein Wert, der diesen Typ hat, ist garantiert gültig – der Compiler erzwingt das.
 
 **Railway-Oriented Programming (ROP)**
-Fehler sind Rückgabewerte, keine Exceptions. Validierungsfehler und erwartbare Fehlerzustände werden über typisierte Ergebnis-Typen kommuniziert (`OneOf<T, <Konzept>Error>` in C# – benannter Fehlerfall, den Meldungstext erzeugt erst die API-Grenze, siehe [Regeln in den Domänentyp, Meldungen an die Grenze](../guidelines/coding-guideline-csharp.md#CGC-regel-meldungen-an-die-grenze); `Result<T, E>` via `neverthrow` in TypeScript). `try/catch` ist nur für echte technische Ausnahmezustände (Datenbank nicht erreichbar, Netzwerk-Ausfall) erlaubt.
+Fehler sind Rückgabewerte, keine Exceptions. Validierungsfehler und erwartbare Fehlerzustände werden über typisierte Ergebnis-Typen kommuniziert (`Result<T, <Konzept>Error>` in C# – benannter Fehlerfall, den Meldungstext erzeugt erst die API-Grenze, siehe [Regeln in den Domänentyp, Meldungen an die Grenze](../guidelines/coding-guideline-csharp.md#CGC-regel-meldungen-an-die-grenze); `Result<T, E>` via `neverthrow` in TypeScript). `try/catch` ist nur für echte technische Ausnahmezustände (Datenbank nicht erreichbar, Netzwerk-Ausfall) erlaubt.
 
 **Layer-Isolation**
 Jeder Layer schützt sich aktiv gegen fehlerhafte Daten aus benachbarten Layern. Die Domäne vertraut weder Request-Daten noch DB-Daten – `Create()` ist in beiden Pfaden (Write und Read) die einzige Einstiegsmethode. DB-Inkonsistenzen (z. B. durch manuelle Eingriffe oder Migrations-Fehler) werden im Read-Pfad als `Results.Problem()` (strukturiertes `application/problem+json`) zurückgegeben, nicht als unbehandeltes `throw`.
@@ -105,9 +105,9 @@ Kein `InternalsVisibleTo` – das erzwingt, dass Tests ausschließlich über die
 ## Tech Stack
 
 ### Backend
-- **.NET 10.0 (LTS)** – ASP.NET Core Web API
+- **.NET 11.0 (STS)** – ASP.NET Core Web API, C# 15
 - **Minimal APIs** – Endpoint-Pattern statt Controllers (`Server/Endpoints/`)
-- **Entity Framework Core 10** mit **Npgsql** (PostgreSQL-Provider)
+- **Entity Framework Core 11** mit **Npgsql** (PostgreSQL-Provider)
 - **Logging** – Framework-Standard von ASP.NET Core, siehe [Logging](#ARC-logging)
 - **OpenAPI** – API-Dokumentation via `Microsoft.AspNetCore.OpenApi` (built-in seit .NET 9, verfügbar unter `/openapi/v1.json` in Development; kein Swashbuckle erforderlich)
 
@@ -140,7 +140,7 @@ Für jedes Domänen-Konzept existiert ein eigener Typ, der seine Invarianten sel
 - **Factory Function = Validierung:** Gibt entweder ein gültiges Objekt oder einen Fehler zurück – keine separate Validierungs-Schicht. Fehlerfall im Endpoint/Handler → HTTP 400.
 - **Dependency Rule:** Factory Functions nehmen Domain-Typen oder Primitives – niemals DTOs, API-Response-Typen oder DB-Entities. Mapping findet im Endpoint-Layer statt.
 - **Cross-Entity-Constraints** (Uniqueness etc.) können nicht im Typ ausgedrückt werden → expliziter Check im Endpoint-Layer.
-- **Result-Typen als Bausteine:** `OneOf<A, B>` (C#) / `Result<T, E>` (TypeScript) sind Bausteine, kein Ersatz für eigene Domain-Typen. Je mehr Semantik ein Konzept trägt, desto eher verdient es einen eigenen Typ.
+- **Result-Typen als Bausteine:** `Result<T, TError>` (C#) / `Result<T, E>` (TypeScript) sind Bausteine, kein Ersatz für eigene Domain-Typen. Je mehr Semantik ein Konzept trägt, desto eher verdient es einen eigenen Typ.
 - **Domänentyp ≠ Constraint-Typ:** Ein **Constraint-Typ** ist ein Prädikat über einer Repräsentation (feldagnostisch, wiederverwendbar); ein **Domänentyp** ist eine Rolle in der Fachsprache und *benutzt* Constraint-Typen als Baumaterial. Nur der Domänentyp erfüllt „ein eigener Typ je Domänen-Konzept" oben – ein Constraint-Typ in einer Signatur leckt ein Implementierungsdetail. Fünf Regeln dazu (Domänentyp = Schnittstelle, Constraint-Typ = Implementierung; Rolle ≠ Typ; Verwechslungsschutz ist Nebenprodukt; Abwesenheit ist keine Einschränkung; Regeln in den Typ, Meldungen an die Grenze) kanonisch in `docs/guidelines/coding-guideline-csharp.md` [die Regeln dazu](../guidelines/coding-guideline-csharp.md#CGC-domaenentyp-regeln). Dort sind sie für C# ausformuliert; die TypeScript-Seite ist noch nicht darauf nachgezogen (siehe `docs/open-questions.md`).
 - **Immutability:** Objekte sind nach Konstruktion unveränderlich (C#: `init`-Properties; TypeScript: `readonly`, Spreading statt Mutation).
 

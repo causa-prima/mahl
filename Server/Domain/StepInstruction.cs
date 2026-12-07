@@ -1,5 +1,4 @@
 using mahl.Server.Types;
-using OneOf;
 
 namespace mahl.Server.Domain;
 
@@ -27,7 +26,7 @@ internal readonly record struct StepInstruction
     private StepInstruction(Bounded<NonEmptyNormalizedString, Max1000> value) => _value = value;
 
     // ADR-S135-1: normalisiert gespeichert.
-    public static OneOf<StepInstruction, StepInstructionError> Create(string? input) =>
+    public static Result<StepInstruction, StepInstructionError> Create(string? input) =>
         Bounded<NonEmptyNormalizedString, Max1000>.Create(input)
             .MapError<Bounded<NonEmptyNormalizedString, Max1000>, StringViolation, StepInstructionError>(v => v switch
             {

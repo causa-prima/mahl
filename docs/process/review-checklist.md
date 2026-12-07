@@ -82,7 +82,7 @@ Alle Punkte sind **Probleme, die gefunden und gefixt werden müssen**. Ein Haken
   → Read-Pfad: DbType → `ToDomain()` → Domain → `domain.ToDto(...)`. `ToDto()` lebt als file-level Extension Method auf dem Domain-Typ (nicht auf DbType). Siehe `docs/guidelines/coding-guideline-csharp.md` [Systemgrenz-Architektur](../guidelines/coding-guideline-csharp.md#CGC-systemgrenze).
 
 - [ ] `T?` (nullable) als **Property-Typ** eines Domain-Typs verwendet, obwohl null einen semantischen Sonderzustand bedeutet?
-  → Ein eigener Typ mit `OneOf<T, Unknown>` intern. `T?` als Domain-Property ist verboten – auch nicht als "pragmatischer Shortcut".
+  → Ein eigener Sum-Type: `closed record` mit eigenem Fall für „unbekannt" ([Sum Types](../guidelines/csharp-sumtypes.md#SUM-sum-types)). `T?` als Domain-Property ist verboten – auch nicht als "pragmatischer Shortcut".
   → Nullable als **Parameter** einer Factory-Methode ist OK (Systemgrenze zu DTO/Primitives).
   → Nullable ist außerdem erlaubt in: DbTypes (`Server/Data/DatabaseTypes/`), DTOs, ASP.NET Options/Settings.
 

@@ -53,7 +53,7 @@ Beantworte aufgabenspezifisch:
   Für jede neue Property und jede neue Methode: „Welcher aktuell rote Test fordert genau das?"
   Kein Test → nicht schreiben – auch wenn die Property „offensichtlich bald gebraucht wird".
 - **KISS:** Wie halte ich die Lösung minimal? (keine vorzeitigen Abstraktionen)
-- **Fehlerbehandlung:** Welches Pattern nutze ich? (ROP/OneOf/Result – kein `throw` für Business-Fehler)
+- **Fehlerbehandlung:** Welches Pattern nutze ich? (ROP/Result – kein `throw` für Business-Fehler)
 
 <a id="WRC-prozess-code"></a>
 ### Prozess-Code: der kurze Pfad
@@ -112,8 +112,8 @@ Damit ist der Pfad zu Ende – die Produktcode-Schritte und der allgemeine
 
 | Statt | Verwende |
 |---|---|
-| `.IsT0`, `.IsT1`, `.AsT0` | `.Match()` |
-| `throw` für Business-Fehler | `OneOf<T, TError>` mit typisiertem Fehlerfall |
+| `is`/`switch` auf ein `Result` | `.Match()` |
+| `throw` für Business-Fehler | `Result<T, TError>` mit typisiertem Fehlerfall |
 | `new` für Domain-Entities | Factory Method |
 | `public set;` (außer EF-Entities) | `init;` |
 

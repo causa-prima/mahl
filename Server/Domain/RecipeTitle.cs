@@ -1,5 +1,4 @@
 using mahl.Server.Types;
-using OneOf;
 
 namespace mahl.Server.Domain;
 
@@ -26,7 +25,7 @@ internal readonly record struct RecipeTitle
     private RecipeTitle(Bounded<NonEmptyNormalizedString, Max100> value) => _value = value;
 
     // ADR-S135-1: normalisiert gespeichert, ADR-S135-3: sonst in eingegebener Schreibweise.
-    public static OneOf<RecipeTitle, RecipeTitleError> Create(string? input) =>
+    public static Result<RecipeTitle, RecipeTitleError> Create(string? input) =>
         Bounded<NonEmptyNormalizedString, Max100>.Create(input)
             .MapError<Bounded<NonEmptyNormalizedString, Max100>, StringViolation, RecipeTitleError>(v => v switch
             {

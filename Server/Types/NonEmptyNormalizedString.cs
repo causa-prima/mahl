@@ -1,5 +1,4 @@
 using System.Text;
-using OneOf;
 
 namespace mahl.Server.Types;
 
@@ -31,7 +30,7 @@ internal readonly record struct NonEmptyNormalizedString : IStringConstraint<Non
     // Feldnamen noch Request-Format (Meldungen an die Grenze, ADR-S051-2).
     // `string?`: ein fehlendes oder explizit null gesetztes JSON-Property kommt hier als null an
     // (System.Text.Json erzwingt die NRT-Annotationen des DTOs nicht) und ist wie leer zu behandeln.
-    public static OneOf<NonEmptyNormalizedString, StringViolation> Create(string? input)
+    public static Result<NonEmptyNormalizedString, StringViolation> Create(string? input)
     {
         var normalized = Normalize(input ?? string.Empty);
         if (normalized.Length == 0)

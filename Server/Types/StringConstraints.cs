@@ -1,5 +1,3 @@
-using OneOf;
-
 namespace mahl.Server.Types;
 
 // Constraint-Träger für String-Feldregeln (ADR-S119-1,
@@ -17,7 +15,7 @@ internal enum StringViolation { Empty, TooLong }
 // sagen, sonst schreibt der nächste Implementierer input.Trim() und der Fall wird still zum 500er.
 internal interface IStringConstraint<TSelf> where TSelf : IStringConstraint<TSelf>
 {
-    static abstract OneOf<TSelf, StringViolation> Create(string? input);
+    static abstract Result<TSelf, StringViolation> Create(string? input);
     string Value { get; }
 }
 
@@ -39,10 +37,10 @@ internal readonly record struct Bounded<TInner, TMax>
 
     // ADR-S051-3: die Länge wird auf dem bereits normalisierten Wert gemessen (ADR-S135-1) – der innere Träger
     // normalisiert, bevor hier gemessen wird.
-    public static OneOf<Bounded<TInner, TMax>, StringViolation> Create(string? input) =>
+    public static Result<Bounded<TInner, TMax>, StringViolation> Create(string? input) =>
         TInner.Create(input).Bind<TInner, Bounded<TInner, TMax>, StringViolation>(inner =>
             inner.Value.Length > TMax.MaxLength
-                ? (OneOf<Bounded<TInner, TMax>, StringViolation>) StringViolation.TooLong
+                ? StringViolation.TooLong
                 : new Bounded<TInner, TMax>(inner));
 }
 

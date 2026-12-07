@@ -24,7 +24,7 @@ PRÜFPUNKTE:
    - Gibt es eingebaute Typen (string, int, decimal, ...) oder Custom Types, wo ein eigener Typ
      die Invarianten besser ausdrücken würde?
    - Gibt es T? für Werte, die semantisch "vorhanden oder unbekannt" bedeuten?
-     (Besser: eigener Domain-Typ, der intern OneOf<T, Unknown> nutzt)
+     (Besser: eigener Sum-Type als `closed record` mit eigenem Fall für „unbekannt")
    - Werden Domain-Entities mit `new` statt Factory Method erstellt?
    - Gibt es `set`-Properties statt `init` auf Domain-Entities?
    - Werden Factory-Method-Fehler korrekt weitergegeben statt durch separaten

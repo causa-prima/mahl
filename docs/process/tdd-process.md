@@ -182,7 +182,7 @@ Führe diese Checkliste explizit durch und dokumentiere das Ergebnis:
 - [ ] Haben neue Properties einen passenden Custom Value Type verdient?
 - [ ] Ist eine Methode > ~20 Zeilen? → Extraktion erwägen
 - [ ] Ist die Verschachtelung > 3 Ebenen? → Vereinfachung erwägen
-- [ ] **Guideline-Compliance (C# Endpoints):** Nutzt der Endpoint Railway-Oriented Programming? (Sync-Validierung via `.Bind()/.Map()/.MapError()`, Async DB via `.BindAsync()`, Terminal via `.MatchAsync()` – kein `.IsT0/.IsT1` im Endpoint-Body.) Referenz: `docs/guidelines/coding-guideline-csharp.md`
+- [ ] **Guideline-Compliance (C# Endpoints):** Nutzt der Endpoint Railway-Oriented Programming? (Sync-Validierung via `.Bind()/.Map()/.MapError()`, Async DB via `.BindAsync()`, Terminal via `.MatchAsync()` – kein `is`/`switch` auf ein `Result` im Endpoint-Body.) Referenz: `docs/guidelines/coding-guideline-csharp.md`
 - [ ] **Guideline-Compliance (TypeScript):** Werden Branded Types für IDs und andere Domain-Konzepte verwendet? Werden Fehler via `neverthrow` / `Result<T, E>` kommuniziert? Referenz: `docs/guidelines/coding-guideline-typescript.md`
 
 **PFLICHT-OUTPUT:** *"Refactoring: [Was wurde geändert]"* oder *"Kein Refactoring nötig, weil: [Begründung]"*

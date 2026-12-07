@@ -5,9 +5,9 @@ wann-lesen: Bevor du C#-Produktionscode oder Tests schreibst (nach docs/guidelin
 kritische-regeln:
   - readonly record struct für Domain-Typen (auch generische)
   - Create() nimmt Domain-Typen oder Primitives – kein DTO, kein DbType
-  - ROP: .Bind()/.Map()/.MatchAsync() – kein .IsT0/.IsT1/.AsT0 im Produktionscode
-  - throw nur für nicht-behebbare technische Ausnahmen – Domänenfehler via OneOf
-  - Kein From() in Domain-Typen – DB-Rekonstruktion via ToDomain() → OneOf<Domain, Error<string>> im Mapping-Layer; Endpoints nutzen Results.Problem() statt throw bei Inkonsistenz
+  - ROP: .Bind()/.Map()/.MatchAsync() – kein switch/is auf ein Result beim Aufrufer
+  - throw nur für nicht-behebbare technische Ausnahmen – Domänenfehler via Result
+  - Kein From() in Domain-Typen – DB-Rekonstruktion via ToDomain() → Result<Domain, Error<string>> im Mapping-Layer; Endpoints nutzen Results.Problem() statt throw bei Inkonsistenz
 -->
 
 <a id="CGC-inhalt"></a>
@@ -18,7 +18,7 @@ kritische-regeln:
 | [Immutability & Typen](#CGC-immutability) | Typen-Tabelle (class/record/struct), keine public Setter, ImmutableList | Beim Erstellen neuer Klassen oder Typen |
 | [Primitive Obsession](#CGC-primitive-obsession) | Drei-Ebenen-Regel (Constraint-Typ / Domänentyp / Entity) und die Regeln dazu, Konvertierungsoperatoren | Beim Modellieren von Fachkonzepten |
 | [Illegal States Unrepresentable](#CGC-illegal-states) | Private Ctors, Factory-Methoden, Default-Ctor bei struct absichern | Beim Erstellen von Domain-Typen |
-| [Pure Functions & Extension Methods](#CGC-pure-functions) | Extension Methods für Geschäftslogik, OneOf als Rückgabe | Beim Kapseln von Logik ohne Seiteneffekte |
+| [Pure Functions & Extension Methods](#CGC-pure-functions) | Extension Methods für Geschäftslogik, Result als Rückgabe | Beim Kapseln von Logik ohne Seiteneffekte |
 | [Domain-Typen (Architektur)](#CGC-domain-typen) | Systemgrenz-Architektur (Write/Read-Pfad), Dependency Rule, Typ-Deklarationen sind `internal`, Typ-Struktur, Datei-Orte, kanonisches Beispiel | Beim Anlegen neuer Entities oder Umstrukturierung des Domain-Layers |
 | [Endpoints: ETag-Pflicht](#CGC-endpoints-etag) | ETag für alle Endpoints: xmin (Single Resource), Content-Hash (Collection), 304/412/428-Muster | Bei jedem neuen Endpoint |
 | [Test-Code](#CGC-test-code) | Given/When/Then-Struktur (Pflicht), Full-State-Assertions (`BeEquivalentTo`) | Beim Schreiben von Backend-Tests |
@@ -123,7 +123,7 @@ internal readonly record struct IngredientName
     private IngredientName(Bounded<NonEmptyNormalizedString, Max30> value) => _value = value;
 
     // Meldungen an die Grenze: der Typ liefert die Fehlerfälle SEINES Konzepts, keine Texte und keinen Feldbezug.
-    public static OneOf<IngredientName, IngredientNameError> Create(string input) =>
+    public static Result<IngredientName, IngredientNameError> Create(string input) =>
         Bounded<NonEmptyNormalizedString, Max30>.Create(input)
             .MapError<Bounded<NonEmptyNormalizedString, Max30>, StringViolation, IngredientNameError>(v => v switch
             {
@@ -177,7 +177,7 @@ Suppression bekommt, regelt [Welcher Survivor bekommt welche Reaktion?](../proce
 <a id="CGC-pure-functions"></a>
 ## Reine Funktionen (Pure Functions) & Extension Methods
 
-- Geschäftslogik, die den Zustand eines Objekts "verändert", wird oft als statische Klasse mit Extension Methods implementiert, die den alten Zustand aufnimmt und ein `OneOf<NeuerZustand, <Konzept>Error>` zurückgibt – ein benannter Fehlerfall, kein Meldungstext ([Regeln in den Domänentyp, Meldungen an die Grenze](#CGC-regel-meldungen-an-die-grenze)).
+- Geschäftslogik, die den Zustand eines Objekts "verändert", wird oft als statische Klasse mit Extension Methods implementiert, die den alten Zustand aufnimmt und ein `Result<NeuerZustand, <Konzept>Error>` zurückgibt – ein benannter Fehlerfall, kein Meldungstext ([Regeln in den Domänentyp, Meldungen an die Grenze](#CGC-regel-meldungen-an-die-grenze)).
 
 <a id="CGC-code-beispiel"></a>
 ## Code-Beispiel als Referenz-Stil:
@@ -198,7 +198,7 @@ internal readonly record struct TrimmedNonEmpty
     // Constraint-Typen nehmen rohe Primitives – sie SIND die Validierungsebene (Drei-Ebenen-Regel).
     // Sie liefern einen Verstoß, keinen Meldungstext: der Typ ist feldagnostisch und kennt
     // weder Feldnamen noch Request-Format (Meldungen an die Grenze, ADR-S051-2).
-    public static OneOf<TrimmedNonEmpty, StringViolation> Create(string input)
+    public static Result<TrimmedNonEmpty, StringViolation> Create(string input)
     {
         var trimmed = input?.Trim();
         if (string.IsNullOrEmpty(trimmed))
@@ -244,7 +244,7 @@ public static class IngredientsEndpoints { ... }
 ### Systemgrenz-Architektur
 
 - **Write-Pfad**: `CreateDto` → `ToDomain(dto)` im Mapping-Layer (baut die Domänentypen, **sammelt alle** Feldfehler – ADR-S090-1) → DbType (Persistenz-Mapping). Das DTO bleibt im Mapping-Layer; `Domain.Create(...)` sieht es nie (Dependency Rule unten)
-- **Read-Pfad**: DbType → `ToDomain()` → `OneOf<Domain, Error<string>>` (Rekonstruktion im Mapping-Layer) → bei Fehler `Results.Problem(detail, statusCode: 500)` → bei Erfolg DTO
+- **Read-Pfad**: DbType → `ToDomain()` → `Result<Domain, Error<string>>` (Rekonstruktion im Mapping-Layer) → bei Fehler `Results.Problem(detail, statusCode: 500)` → bei Erfolg DTO
 - Die Domäne vertraut weder Request-Daten noch DB-Daten – `Create()` ist die einzige Einstiegsmethode
 - **Layer-Isolation:** DB-Inkonsistenz (fehlerhafte Daten in der Datenbank) darf kein unbehandeltes `throw` auslösen. `Results.Problem(detail, statusCode: 500)` gibt strukturiertes `application/problem+json` zurück – testbar per ContentType und Body-Assertion. Unbehandelte Exceptions geben HTML/plain-text zurück und sind nicht testbar.
 
@@ -295,14 +295,14 @@ Domain-Typ    DbType    DTO
 - Domain-Typen kennen **weder** DbTypes **noch** externe Infrastruktur
 - `Create(...)` nimmt Domain-Typen oder Primitives als Input
 - Mapping-Code (DbType ↔ Domain, Domain → DTO) lebt in **`file static class`-Extension Methods** in der jeweiligen Endpoint-Datei (z.B. `IngredientsEndpoints.cs`). Nicht zwischen Endpoints geteilt – `file`-Sichtbarkeit erzwingt das und verhindert stilles Drift. Ausnahme: Liefern mehrere Endpoints ausdrücklich dieselbe Listenform oder dieselbe Sortierung, teilen sie eine Abfrage (`internal`, neben den Endpoints) – dort wäre gerade die Kopie die Drift-Quelle (Rezept-Listen, Sortierung nach Zutatenname; ADR-S142-1).
-- **Kein `From()`**: DB-Rekonstruktion via `ToDomain()` → `OneOf<Domain, Error<string>>` im Mapping-Layer. Endpoints behandeln Fehler mit `Results.Problem(detail, statusCode: 500)` – kein `throw` im Endpoint-Body.
+- **Kein `From()`**: DB-Rekonstruktion via `ToDomain()` → `Result<Domain, Error<string>>` im Mapping-Layer. Endpoints behandeln Fehler mit `Results.Problem(detail, statusCode: 500)` – kein `throw` im Endpoint-Body.
 
 <a id="CGC-typ-struktur"></a>
 ### Typ-Struktur
 
 - `readonly record struct` – Compiler-generierte Equality, parameterlosen Konstruktor public lassen und mit `throw new InvalidOperationException("Uninitialized")` absichern
 - Das gilt auch für generische Typen (z.B. `NonEmptyImmutableArray<T>`): Ein **privater** parameterloser Konstruktor ist in C# für keinen Struct möglich – auch nicht für `readonly struct` (`CS8958: The parameterless struct constructor must be 'public'`). `new T()` lässt sich daher nirgends zum Compile-Fehler machen; der Runtime-Guard ist der einzige Weg.
-- `Create(...)` → `OneOf<DomainType, <Konzept>Error>`, wenn der Typ eine Regel prüft (Fehlerfall statt Meldungstext, [Regeln in den Domänentyp, Meldungen an die Grenze](#CGC-regel-meldungen-an-die-grenze)); nimmt er nur bereits validierte Domänentypen entgegen, gibt er den Typ direkt zurück. `Error<string>` nur für die Rekonstruktion beim Lesen aus der DB (`ToDomain()` im Mapping-Layer)
+- `Create(...)` → `Result<DomainType, <Konzept>Error>`, wenn der Typ eine Regel prüft (Fehlerfall statt Meldungstext, [Regeln in den Domänentyp, Meldungen an die Grenze](#CGC-regel-meldungen-an-die-grenze)); nimmt er nur bereits validierte Domänentypen entgegen, gibt er den Typ direkt zurück. `Error<string>` nur für die Rekonstruktion beim Lesen aus der DB (`ToDomain()` im Mapping-Layer)
 - Keine `ToDto()`/`ToDbType()`-Methoden am Domain-Typ selbst
 
 <a id="CGC-ort"></a>
@@ -337,21 +337,21 @@ internal readonly record struct Ingredient
         _id = id; _name = name; _baseUnit = baseUnit;
     }
 
-    // Create() akzeptiert nur validierte Domänentypen – kein OneOf nötig wenn keine Cross-Field-Invarianten
+    // Create() akzeptiert nur validierte Domänentypen – kein Result nötig wenn keine Cross-Field-Invarianten
     public static Ingredient Create(IngredientId id, IngredientName name, Unit baseUnit) =>
         new Ingredient(id, name, baseUnit);
 }
 
-// Server/OneOfExtensions.cs – Applicative-Kombinator neben Map/Bind/MapError (ADR-S119-2).
+// Server/ResultExtensions.cs – Applicative-Kombinator neben Map/Bind/MapError (ADR-S119-2).
 // Bind kann nicht sammeln: es schließt beim ersten Fehler kurz. Collect wertet seine Eingänge
 // unabhängig aus und konkateniert deren Fehler. Nur so bleibt Collect-All auf dem Gleis, statt
 // den Fehlerkanal per MapError(_ => …) durch parallel berechneten Zustand zu ersetzen.
 // Ein Overload je Arity – Begründung und verworfene Alternativen: ADR-S119-2.
-internal static OneOf<TOut, IReadOnlyList<TError>> Collect<T1, T2, TOut, TError>(
-    OneOf<T1, TError> first, OneOf<T2, TError> second, Func<T1, T2, TOut> combine);
+internal static Result<TOut, IReadOnlyList<TError>> Collect<T1, T2, TOut, TError>(
+    Result<T1, TError> first, Result<T2, TError> second, Func<T1, T2, TOut> combine);
 
-internal static OneOf<TOut, IReadOnlyList<TError>> Collect<T1, T2, T3, TOut, TError>(
-    OneOf<T1, TError> first, OneOf<T2, TError> second, OneOf<T3, TError> third,
+internal static Result<TOut, IReadOnlyList<TError>> Collect<T1, T2, T3, TOut, TError>(
+    Result<T1, TError> first, Result<T2, TError> second, Result<T3, TError> third,
     Func<T1, T2, T3, TOut> combine);
 
 // IngredientsEndpoints.cs – file-level mapping
@@ -359,13 +359,13 @@ file static class IngredientMappings
 {
     // Fehlerfall eines Feldes → Feldname. Reines MapError; hier sitzen die Typargumente,
     // die der Compiler beim Wechsel des Fehlertyps nicht inferieren kann.
-    private static OneOf<T, string> OrFieldName<T, TError>(this OneOf<T, TError> field, string fieldName) =>
+    private static Result<T, string> OrFieldName<T, TError>(this Result<T, TError> field, string fieldName) =>
         field.MapError<T, TError, string>(_ => fieldName);
 
     // READ-Pfad: collect-all. Der Empfänger ist das Log bzw. der 500-Detailtext (ADR-S039-3:
     // 500 + problem+json bei korrupter DB-Zeile, kein silent null) – wer eine korrupte Zeile
     // repariert, braucht alle kaputten Felder auf einmal, nicht eines pro Durchlauf.
-    public static OneOf<Ingredient, Error<string>> ToDomain(this IngredientDbType db) =>
+    public static Result<Ingredient, Error<string>> ToDomain(this IngredientDbType db) =>
         Collect(
                 IngredientId.Create(db.Id).OrFieldName(nameof(db.Id)),
                 IngredientName.Create(db.Name).OrFieldName(nameof(db.Name)),
@@ -383,7 +383,7 @@ file static class IngredientMappings
     // validiert (Restore – die Zeile steht über den Routenparameter fest), braucht gar keine.
     // Damit gibt es keinen Ingredient ohne brauchbare Id, und der Compiler verhindert, dass ein
     // solcher an eine Grenze gerät, die eine Identität voraussetzt (Abwesenheit ist keine Einschränkung).
-    internal static OneOf<IngredientValues, IReadOnlyList<FieldError>> ToValues(this IngredientValuesDto dto) =>
+    internal static Result<IngredientValues, IReadOnlyList<FieldError>> ToValues(this IngredientValuesDto dto) =>
         Collect(
             IngredientName.Create(dto.Name).MapError(DescribeName),
             Unit.Create(dto.BaseUnit).MapError(DescribeBaseUnit),

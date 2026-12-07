@@ -7,12 +7,11 @@ ein Urteil braucht, gehört in den nicht-blockierenden Dispatcher oder ins Revie
 import sys
 
 from .checks.common import parse_input, BLOCKING_DISCUSSION_NOTE
-from .checks import guard_log, rop, throw_check, immutability_strict, immutability, constructors
+from .checks import guard_log, throw_check, immutability_strict, immutability, constructors
 from .checks import nullbedingte_assertion, unsichtbare_zeichen
 from .checks.primitives import check_blocking as primitives_blocking
 
 CHECKS = [
-    rop.check,
     throw_check.check,
     immutability_strict.check,
     immutability.check,

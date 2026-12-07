@@ -39,7 +39,7 @@ def test_string_param_without_error_string_hints():
     assert check_nonblocking(inp) != []
 
 def test_error_string_factory_method_not_hinted():
-    inp = make_input(DOMAIN_FILE, "public static OneOf<Ingredient, Error<string>> Create(string name) =>")
+    inp = make_input(DOMAIN_FILE, "public static Result<Ingredient, Error<string>> Create(string name) =>")
     assert check_nonblocking(inp) == []
 
 def test_string_property_not_hinted_by_nonblocking():
@@ -59,7 +59,7 @@ DOMAIN_TYPE_FILE = "Server/Domain/IngredientName.cs"
 _VALUE_WRAPPER = (
     "private readonly Bounded<NonEmpty<TrimmedString>, Max30> _value;\n"
     "public string Value => _value.Value;\n"
-    "public static OneOf<IngredientName, IngredientValidationError> Create(string input) =>\n"
+    "public static Result<IngredientName, IngredientValidationError> Create(string input) =>\n"
 )
 _ENTITY = (
     "public IngredientName Name => _name;\n"
@@ -156,7 +156,7 @@ def _cs_file(tmp_path, name: str, body: str) -> str:
 def test_value_property_is_found_in_file_not_only_in_fragment(tmp_path):
     path = _cs_file(tmp_path, "IngredientName.cs", _VALUE_WRAPPER)
     # Fragment ohne Value-Property – die Rolle steht nur in der Datei.
-    inp = make_input(path, "public static OneOf<IngredientName, Err> Create(string input) =>")
+    inp = make_input(path, "public static Result<IngredientName, Err> Create(string input) =>")
     assert check_blocking(inp) == []
 
 

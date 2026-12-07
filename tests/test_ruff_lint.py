@@ -19,7 +19,7 @@ class _Lauf:
 # --- Relevanz ----------------------------------------------------------------
 def test_prueft_python_unter_prozesscode_und_tests():
     assert rl._is_watched("prozesscode/qa-check.py")
-    assert rl._is_watched("prozesscode/hooks/checks/rop.py")
+    assert rl._is_watched("prozesscode/hooks/checks/throw_check.py")
     assert rl._is_watched("tests/test_ruff_lint.py")
 
 

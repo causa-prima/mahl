@@ -1016,6 +1016,8 @@ Jede fehlerhafte Zeile bekommt genau eine Meldung, die die Zeile zitiert (Texte:
 - **Variante A – verschachtelte `private` Subtypen:** Stärkste Kapselung. `private SumType() { }` verhindert jede externe Ableitung. Standard für Wert-Träger-Sum-Types (reine Zustandscontainer).
 - **Variante B – `file`-scoped Subtypen + `private protected` Konstruktor:** Wenn alle Operationen als Extension Methods in derselben Datei geführt werden sollen. `private protected` statt `private`, weil top-level `file`-Records keinen privaten Basiskonstruktor aufrufen können.
 
+Der Basistyp ist in beiden Varianten ein `closed record` (ADR-S161-1).
+
 `Match<T>` ist immer die **einzige** öffentliche Schnittstelle für Consumer. **public** für Wert-Träger-Sum-Types (Mapping-Layer braucht Zugriff), **internal** für operationale Sum-Types.
 
 Konvertierungsoperatoren: `implicit` wenn verlustfrei und reversibel, `explicit` wenn Information verloren geht.
@@ -1025,20 +1027,20 @@ Konvertierungsoperatoren: `implicit` wenn verlustfrei und reversibel, `explicit`
 
 ---
 
-### ADR-S040-1: Switch + `SumType.Unreachable<T>()` als einziges erlaubtes Dispatch-Pattern
+### ADR-S040-1: Dispatch per `switch` – über geschlossene Typen ohne `_`-Arm, über Enums mit `SumType.Unreachable<T>()`
 
 **Status:** Accepted
 **Tags:** scope:cross-cutting, arch:sum-type, testing:stryker
 
 **Entscheidung:**
-1. `Match<T>` nutzt immer `switch` mit `_ => SumType.Unreachable<T>()`. Der Helper `SumType.Unreachable<T>()` liegt in `Server/Types/SumType.cs` – Stryker-Suppress einmal dort, nicht in jeder Implementierung.
+1. `Match<T>` nutzt immer `switch`. Über einen `closed record` und über die Union `Result` (ADR-S161-1) **ohne** `_`-Arm – der Compiler prüft die Vollständigkeit, ein fehlender Fall ist CS8509. Über ein Enum **mit** `_ => SumType.Unreachable<T>()`, denn C# 15 kennt keine geschlossenen Enums: Ein Enum-Wert außerhalb der deklarierten Member ist zulässig. Der Helper liegt in `Server/Types/SumType.cs` – Stryker-Suppress einmal dort, nicht an jedem Arm.
 2. Kein Ternary (`this is X u ? ... : ...`) – bei einer neuen Variante die in `Match<T>` vergessen wird, ruft Ternary still den falschen Arm auf; Switch wirft klar.
-3. `[ExcludeFromCodeCoverage]` auf `Match<T>` (strukturell unerreichbarer `_`-Arm). **Ersetzt (S132):** `[ExcludeFromCoverageGate]` – `[ExcludeFromCodeCoverage]` nähme Stryker die Methode mit weg (ADR-S041-9, Addendum S132).
+3. `[ExcludeFromCoverageGate]` auf `Match<T>` (und `Result.Switch`): Auch ohne `_`-Arm erzeugt der Compiler einen Ausweich-Zweig (`SwitchExpressionException`), den Coverlet als Branch zählt – bei `closed` unerreichbar, bei der Union nur über den leeren `default` erreichbar. Bei Enums trägt `SumType.Unreachable<T>()` das Attribut. `[ExcludeFromCodeCoverage]` scheidet aus, es nähme Stryker die Methode mit weg (ADR-S041-9, Addendum S132).
 4. **S3060 pro Sum-Type-Datei unterdrücken (S091):** SonarAnalyzer S3060 feuert auf den `this switch`-Typ-Test in `Match<T>` (will polymorphen Dispatch, der hier nach Punkt 2 bewusst verworfen ist). Pro Sum-Type-Datei einen `[<pfad>]`-Block mit `dotnet_diagnostic.S3060.severity = none` in `.editorconfig` (Muster S091, analog zu S1118/MA0048). **Nicht** projektweit – S3060 hat außerhalb von Sum-Types legitime Treffer (Typ-Test-Verzweigung, die Polymorphie sein sollte).
 
 **Verworfen:** Ternary – besser für Coverage, schlechter für Korrektheit bei Erweiterungen.
 **Verworfen (S091):** Polymorpher Dispatch (abstrakte `Match<T>` je Subtyp, was S3060 will) – S3060-konform und suppression-frei, aber das Hinzufügen einer Variante ändert die `Match<T>`-Signatur und zwingt damit Edits in **jedem** bestehenden Subtyp-Override (O(N)); der zentrale Switch ist O(1) je neuer Variante. Der einmalige Setup-Preis (S3060-Suppression + `SumType.cs`) wiegt leichter als die wiederkehrende O(N)-Steuer.
-**Verworfen:** Switch ohne `_`-Arm – Coverlet trackt die compiler-generierte `throw new SwitchExpressionException()`-Branch auf IL-Ebene, Branch Coverage fällt auf ~98%. Kein Gewinn gegenüber dem expliziten `_`-Arm.
+**Verworfen (S161):** `_`-Arm auch über `closed`-Typen – hebt die Vollständigkeitsprüfung auf: Ein vergessener Fall fiele erst zur Laufzeit in `Unreachable` statt zur Compile-Zeit auf. Der Coverage-Preis des Ausweich-Zweigs ist mit Punkt 3 bezahlt.
 
 ---
 
@@ -1049,7 +1051,7 @@ Konvertierungsoperatoren: `implicit` wenn verlustfrei und reversibel, `explicit`
 
 **Entscheidung:** Der `"Unreachable."`-Zweig in Sum-Type `Match`-Methoden ist strukturell nie erreichbar. Stryker-String-Mutation auf diesem String ist ein äquivalenter Mutant. Exclusion per `// Stryker disable once String` direkt über der Zeile (Stryker.NET 4.x: Kategorie ohne Suffix „Mutation").
 
-**Gilt für:** Seit ADR-S040-1 genau eine Stelle – `SumType.Unreachable<T>()` in `Server/Types/SumType.cs`, die alle `Match`-Implementierungen als `_`-Arm aufrufen. Eigene `throw`-Arme mit eigener Suppression in einzelnen Sum-Types gibt es nicht mehr.
+**Gilt für:** Genau eine Stelle – `SumType.Unreachable<T>()` in `Server/Types/SumType.cs`, die jeder `switch` über ein Enum als `_`-Arm aufruft (ADR-S040-1). Eigene `throw`-Arme mit eigener Suppression gibt es nicht.
 
 ---
 
@@ -1085,17 +1087,17 @@ Bausteine in `Server/Types/`: `IStringConstraint<TSelf>` (CRTP mit `static abstr
 // dieser Träger "" und kann keinen Fehler melden.
 internal readonly record struct TrimmedString : IStringConstraint<TrimmedString>
 {
-    public static OneOf<TrimmedString, StringViolation> Create(string input) =>
+    public static Result<TrimmedString, StringViolation> Create(string input) =>
         new TrimmedString(input?.Trim() ?? "");
 }
 
 internal readonly record struct NonEmpty<TInner> : IStringConstraint<NonEmpty<TInner>>
     where TInner : IStringConstraint<TInner>
 {
-    public static OneOf<NonEmpty<TInner>, StringViolation> Create(string input) =>
+    public static Result<NonEmpty<TInner>, StringViolation> Create(string input) =>
         TInner.Create(input).Bind<TInner, NonEmpty<TInner>, StringViolation>(inner =>
             inner.Value.Length == 0
-                ? (OneOf<NonEmpty<TInner>, StringViolation>) StringViolation.Empty
+                ? StringViolation.Empty
                 : new NonEmpty<TInner>(inner));
 }
 ```
@@ -1124,17 +1126,17 @@ Erneut geprüft und verworfen: das Prädikat im **Rohwert** von `NonEmpty<TInner
 **Status:** Accepted
 **Tags:** scope:cross-cutting, arch:error-handling, arch:validation
 
-**Entscheidung:** Collect-All-Validierung (ADR-S090-1: der 422-Body nennt alle Feldfehler gleichzeitig) läuft über einen Applicative-Kombinator `Collect` in `Server/OneOfExtensions.cs`, mit **einem Overload je Stelligkeit**:
+**Entscheidung:** Collect-All-Validierung (ADR-S090-1: der 422-Body nennt alle Feldfehler gleichzeitig) läuft über einen Applicative-Kombinator `Collect` in `Server/ResultExtensions.cs`, mit **einem Overload je Stelligkeit**:
 
 ```csharp
-internal static OneOf<TOut, IReadOnlyList<TError>> Collect<T1, T2, TOut, TError>(
-    OneOf<T1, TError> first, OneOf<T2, TError> second, Func<T1, T2, TOut> combine);
+internal static Result<TOut, IReadOnlyList<TError>> Collect<T1, T2, TOut, TError>(
+    Result<T1, TError> first, Result<T2, TError> second, Func<T1, T2, TOut> combine);
 // … analog für 3, 4, 5 Eingänge
 ```
 
 `Collect` wertet seine Eingänge unabhängig aus und konkateniert deren Fehler. Anwendungsbeispiel: `coding-guideline-csharp.md`, Sektion „Kanonisches Beispiel".
 
-**Begründung:** `Bind` kann strukturell nicht sammeln – es schließt beim ersten Fehler kurz. Sammeln ist ein Applicative, kein Monad. Ohne einen solchen Kombinator entsteht die Ersatzkonstruktion, die der Bestand zeigt (`IngredientsEndpoints.cs`): Fehler werden per `ErrorOrEmpty()` aus dem `OneOf` ausgepackt, parallel zur Kette in einer Liste gesammelt und am Ende per `MapError(_ => errors)` wieder eingeschleust. Das `_` verwirft den tatsächlichen Fehler des Fehlerkanals – der Kanal trägt die Information nicht mehr, und das Auspacken ist verkapptes `.AsT1`. Beides widerspricht der ROP-Pflicht (`csharp-rop.md`).
+**Begründung:** `Bind` kann strukturell nicht sammeln – es schließt beim ersten Fehler kurz. Sammeln ist ein Applicative, kein Monad. Ohne einen solchen Kombinator entsteht die Ersatzkonstruktion, die der Bestand zeigt (`IngredientsEndpoints.cs`): Fehler werden per `ErrorOrEmpty()` aus dem Ergebnis ausgepackt, parallel zur Kette in einer Liste gesammelt und am Ende per `MapError(_ => errors)` wieder eingeschleust. Das `_` verwirft den tatsächlichen Fehler des Fehlerkanals – der Kanal trägt die Information nicht mehr, und das Auspacken ist ein verkappter Zugriff am `Match` vorbei. Beides widerspricht der ROP-Pflicht (`csharp-rop.md`).
 
 **Warum ein Overload je Arity:** Der Preis ist einmalige Boilerplate in **einer** Bibliotheksdatei; realistisch werden Arity 2 bis ~5 gebraucht (`Recipe` hat die meisten Felder). Die Aufrufer sind viele und bleiben lesbar.
 
@@ -1143,20 +1145,20 @@ internal static OneOf<TOut, IReadOnlyList<TError>> Collect<T1, T2, TOut, TError>
 **Verworfen:** Tupel-Akkumulation (`r1.Zip(r2).Zip(r3)`) – die Tupel verschachteln sich zu `((a,b),c)`, und C# erlaubt keine Dekonstruktion in Lambda-Parameterlisten. Am Aufrufort unbrauchbar.
 **Verworfen:** `params`-Array – verliert die Typen zur Compile-Zeit und damit den Zweck.
 
-**Addendum (S144) – `CollectMany` und `CollectAll`:** Das Rezept (US-602) validiert eine Liste, deren Elemente je eigene Fehler tragen (jede leere Schritt-Anweisung wird gemeldet). Dafür kommen zwei Kombinatoren hinzu. `CollectMany` kombiniert zwei Eingänge, die selbst schon eine Fehler**liste** tragen (`OneOf<T, IReadOnlyList<TError>>`), und konkateniert diese; `CollectAll` sammelt eine Liste von `OneOf<T, TError>` zu allen Werten oder allen Fehlern (Traverse, Reihenfolge der Liste) – in einem Durchlauf (Builder für die Werte, Liste für die Fehler), linear in der Elementzahl: Die Schrittzahl ist unbegrenzt, eine Faltung über `CollectMany` kopierte je Element und wäre quadratisch. `CollectMany` trägt einen eigenen Namen statt eines weiteren `Collect`-Overloads: Bei gleicher Stelligkeit passte `TError = IReadOnlyList<…>` auch auf `Collect`, die Auswahl hinge an der Typinferenz. Der Grundsatz „ein Overload je Arity" bleibt für `Collect` bestehen.
+**Addendum (S144) – `CollectMany` und `CollectAll`:** Das Rezept (US-602) validiert eine Liste, deren Elemente je eigene Fehler tragen (jede leere Schritt-Anweisung wird gemeldet). Dafür kommen zwei Kombinatoren hinzu. `CollectMany` kombiniert zwei Eingänge, die selbst schon eine Fehler**liste** tragen (`Result<T, IReadOnlyList<TError>>`), und konkateniert diese; `CollectAll` sammelt eine Liste von `Result<T, TError>` zu allen Werten oder allen Fehlern (Traverse, Reihenfolge der Liste) – in einem Durchlauf (Builder für die Werte, Liste für die Fehler), linear in der Elementzahl: Die Schrittzahl ist unbegrenzt, eine Faltung über `CollectMany` kopierte je Element und wäre quadratisch. `CollectMany` trägt einen eigenen Namen statt eines weiteren `Collect`-Overloads: Bei gleicher Stelligkeit passte `TError = IReadOnlyList<…>` auch auf `Collect`, die Auswahl hinge an der Typinferenz. Der Grundsatz „ein Overload je Arity" bleibt für `Collect` bestehen.
 
 ### ADR-S120-1: Ein Validierungs-Fehlertyp je Domänentyp – feldagnostisch, Feldbezug an der Grenze
 
 **Status:** Accepted
 **Tags:** scope:cross-cutting, arch:domain-type, arch:error-handling, arch:validation
 
-**Entscheidung:** Jeder Domänentyp bekommt einen **eigenen** Fehlertyp, dessen Fälle die Fehlerfälle *seines Fachkonzepts* sind – nicht die des darunterliegenden Constraint-Typs und nicht die eines Feldes. `IngredientName.Create` liefert `OneOf<IngredientName, IngredientNameError>`, `Unit.Create` liefert `OneOf<Unit, UnitError>`. Der Fehlertyp trägt **keinen** Feldnamen; der Feldbezug entsteht an der API-Grenze, die statisch weiß, welches Feld sie gerade validiert:
+**Entscheidung:** Jeder Domänentyp bekommt einen **eigenen** Fehlertyp, dessen Fälle die Fehlerfälle *seines Fachkonzepts* sind – nicht die des darunterliegenden Constraint-Typs und nicht die eines Feldes. `IngredientName.Create` liefert `Result<IngredientName, IngredientNameError>`, `Unit.Create` liefert `Result<Unit, UnitError>`. Der Fehlertyp trägt **keinen** Feldnamen; der Feldbezug entsteht an der API-Grenze, die statisch weiß, welches Feld sie gerade validiert:
 
 ```csharp
 // Grenze – der akkumulierte Fehlertyp IST das Antwortformat (ADR-S090-1), keine Zwischenstufe.
 internal readonly record struct FieldError(string Key, string Message);
 
-OneOfExtensions.Collect(
+ResultExtensions.Collect(
     IngredientName.Create(dto.Name).MapError(DescribeName),
     Unit.Create(dto.BaseUnit).MapError(DescribeBaseUnit),
     (name, unit) => (Name: name, BaseUnit: unit));
@@ -1183,17 +1185,17 @@ Ein geteilter Domänentyp (`Unit`, §2 Regel 2) bekommt **je Verwendungsstelle**
 **Status:** Accepted
 **Tags:** scope:cross-cutting, arch:domain-type, arch:validation
 
-**Entscheidung:** Eine Liste, die mindestens ein Element haben muss, ist der Constraint-Typ `NonEmptyImmutableArray<T>` in `Server/Types` (neben `NonEmptyTrimmedString`). `Create(ImmutableArray<T>)` liefert `OneOf<NonEmptyImmutableArray<T>, ListViolation>`; `ListViolation { Empty }` ist feldagnostisch wie `StringViolation`, Feld und Meldungstext ordnet die API-Grenze zu (ADR-S120-1). `Map` erhält die Nicht-Leere ohne erneute Prüfung. Ein Domänentyp, der „mindestens eins" fordert, nimmt diesen Typ – erster Verwender: `Recipe` (Zutaten, Schritte; ADR-S135-2, ADR-S135-3).
+**Entscheidung:** Eine Liste, die mindestens ein Element haben muss, ist der Constraint-Typ `NonEmptyImmutableArray<T>` in `Server/Types` (neben `NonEmptyTrimmedString`). `Create(ImmutableArray<T>)` liefert `Result<NonEmptyImmutableArray<T>, ListViolation>`; `ListViolation { Empty }` ist feldagnostisch wie `StringViolation`, Feld und Meldungstext ordnet die API-Grenze zu (ADR-S120-1). `Map` erhält die Nicht-Leere ohne erneute Prüfung. Ein Domänentyp, der „mindestens eins" fordert, nimmt diesen Typ – erster Verwender: `Recipe` (Zutaten, Schritte; ADR-S135-2, ADR-S135-3).
 
-**Begründung:** Vorher prüfte nur der Endpoint die Leere, und `Recipe.Create` nahm leere Listen an – der Typ erlaubte ein Rezept ohne Schritt (coding-guideline-csharp.md, illegale Zustände nicht darstellbar). Ein `OneOf` in `Recipe.Create` hätte die Regel ebenfalls in die Domäne gebracht, käme aber erst nach der Titelprüfung zum Zug und schlösse kurz; als Constraint-Typ wird die Liste an der Grenze gebildet und ihr Fehler mit den übrigen Feldfehlern gesammelt (ADR-S119-2).
+**Begründung:** Vorher prüfte nur der Endpoint die Leere, und `Recipe.Create` nahm leere Listen an – der Typ erlaubte ein Rezept ohne Schritt (coding-guideline-csharp.md, illegale Zustände nicht darstellbar). Ein `Result` aus `Recipe.Create` hätte die Regel ebenfalls in die Domäne gebracht, käme aber erst nach der Titelprüfung zum Zug und schlösse kurz; als Constraint-Typ wird die Liste an der Grenze gebildet und ihr Fehler mit den übrigen Feldfehlern gesammelt (ADR-S119-2).
 
 **Verworfen:**
 - **Prüfung nur an der Grenze** (Stand vor dieser ADR) – einfacher, aber die Invariante steht nicht im Typ.
-- **`OneOf<Recipe, RecipeError>` aus `Recipe.Create`** – s. Begründung: kein Sammeln mit den Feldfehlern.
+- **`Result<Recipe, RecipeError>` aus `Recipe.Create`** – s. Begründung: kein Sammeln mit den Feldfehlern.
 
 ### ADR-S150-1: Sum-Types werden C#-15-Unions statt handgerollter Typen über `SumType.cs`
 
-**Status:** Accepted
+**Status:** Superseded by ADR-S161-1 (die Union trägt nur „Wert oder Fehler" und ersetzt OneOf; Sum-Types mit eigenen Fällen werden `closed record`)
 **Tags:** scope:cross-cutting, arch:sum-type
 
 **Entscheidung:** Die handgerollten Sum-Types (`Server/Types/SumType.cs`, Dispatch nach ADR-S040-1) werden durch Union-Typen aus C# 15 (.NET 11) abgelöst. Zwei Formen, nach den Fall-Typen gewählt:
@@ -1207,6 +1209,25 @@ ADR-S040-1 gilt, solange ein Typ noch über `SumType.cs` läuft; ist der letzte 
 **Verworfen:**
 - **Bei `SumType.cs` bleiben** – hält die Unreachable-Arme und ihre Suppressionen dauerhaft im Code, die der Compiler jetzt selbst überflüssig macht.
 - **Native `union` auch für Werttyp-Fälle** – boxt bei jeder Zuweisung; die Domänentypen sind ausdrücklich Structs, um Heap-Allokation zu vermeiden.
+
+### ADR-S161-1: „Wert oder Fehler" ist die native Union `Result<T, TError>`, Sum-Types mit eigenen Fällen sind `closed record`
+
+**Status:** Accepted
+**Tags:** scope:cross-cutting, arch:sum-type, arch:error-handling, tooling:dependencies
+
+**Entscheidung:**
+- **„Wert oder Fehler"** – das Ergebnis einer Operation, die fehlschlagen kann – ist `Result<T, TError>` in `Server/Types/Result.cs`, eine native C#-15-Union aus vorhandenen Typen: `union Result<T, TError>(T, TError)`. Sie ersetzt das Paket OneOf. Jeder Fall konvertiert implizit in die Union, auch ein Fall vom Interface-Typ (`IResult`) und beide Zweige eines Ternary mit Zieltyp. Zugriff nur über `Match`/`Switch` und die Kombinatoren in `ResultExtensions` ([ROP](../guidelines/csharp-rop.md#ROP-allgemein)). Beide Typparameter tragen `notnull`; ohne meldet der Compiler am `switch` CS8655, weil ein ungebundener Typparameter `null` sein kann.
+- **Sum-Types mit eigenen Fällen** (`Quantity`) bleiben Records mit privaten Subtypen nach ADR-S018-1; der Basistyp wird `closed`. `Match` kommt ohne `_`-Arm aus, ein vergessener Fall ist der Compile-Fehler CS8509 (ADR-S040-1).
+- **Bewusst akzeptiert:** Die Union speichert ihren Wert als `object?` und boxt Werttyp-Fälle – die Domänentypen sind `readonly record struct`, jedes erfolgreiche `Create` allokiert also einmal. Und `default(Result<…>)` ist leer; ein `switch` darauf wirft `SwitchExpressionException`. Über die Fall-Konvertierungen entsteht kein leerer Wert; den Ausweich-Zweig dafür trägt allein `Match`/`Switch`, aus der Coverage genommen (ADR-S040-1).
+
+**Begründung:** Ziel bleibt, die Domäne korrekt abzubilden und ungültige Zustände auszuschließen; darin sind Union und `closed record` gleich stark – beide lassen den Compiler die Vollständigkeit prüfen. Für „Wert oder Fehler" kostet die Union keine Abhängigkeit und keinen Code außer `Match`/`Switch`; OneOf zu behalten hieße, eine Bibliothek für etwas zu führen, das die Sprache jetzt selbst kann, und der Umbau würde mit dem Code nur größer. Für eigene Fälle bringt die Union gegenüber dem `closed record` nichts und trüge zusätzlich den leeren Standardwert und das Boxing. Die Allokation je Ergebnis ist nicht gemessen; ein Request allokiert für DB-Zugriff und JSON ohnehin ein Vielfaches.
+
+Die Prämisse von ADR-S150-1, mit Unions entfielen Unreachable-Arm *und* Coverage-Ausschluss, trug nur zur Hälfte: Der Compiler erzeugt für jeden `switch` über eine Union oder einen `closed`-Typ einen Ausweich-Zweig, den Coverlet zählt (geprüft: Coverage-Lauf ohne Attribut). Der Ausschluss bleibt deshalb an `Match`; entfallen sind die `_`-Arme.
+
+**Verworfen:**
+- **OneOf behalten** – s. Begründung.
+- **Eigener Result-Typ mit Union-Attribut und nicht-boxendem Zugriff** (`HasValue`/`TryGetValue`, die zweite Form aus ADR-S150-1) – vermeidet nur die Allokation, kostet dafür eigenen Zugriffscode und öffentliche Konstruktoren je Fall.
+- **Native `union` für Sum-Types mit eigenen Fällen** (erste Form aus ADR-S150-1) – leerer Standardwert und Boxing ohne Gewinn an Korrektheit gegenüber `closed record`.
 
 ---
 
@@ -1830,7 +1851,7 @@ Kein einzelner DB-Wert bildet den Collection-Zustand korrekt ab. `MAX(xmin)` ist
 
 `*` (RFC-7232-Wildcard), weake ETags und Multi-Value-Listen werden bewusst **nicht** unterstützt (YAGNI) – konsistent zum bereits bestehenden Nichtsupport in `ETagMiddleware` (nur Single-Tag-Ordinal-Vergleich). Ein solcher Wert fällt in die 400-Kategorie statt eine eigene Semantik zu bekommen.
 
-Technisch: `XminETag.TryParse(string, out uint)` statt einer werfenden `Parse`-Variante (die bei malformed Input eine unbehandelte `FormatException`/`OverflowException` → 500 durchschlagen ließe, Stack-Trace-Leak-Risiko). `TryParse` folgt dem Standard-.NET-Idiom (wie `uint.TryParse` selbst) statt OneOf/ROP: ein nicht-parsebarer If-Match ist ein technischer HTTP-Protokoll-Parsing-Fehler, kein Domänen-/Validierungsfehler (docs/guidelines/csharp-rop.md: ROP gilt für Domänenfehler).
+Technisch: `XminETag.TryParse(string, out uint)` statt einer werfenden `Parse`-Variante (die bei malformed Input eine unbehandelte `FormatException`/`OverflowException` → 500 durchschlagen ließe, Stack-Trace-Leak-Risiko). `TryParse` folgt dem Standard-.NET-Idiom (wie `uint.TryParse` selbst) statt Result/ROP: ein nicht-parsebarer If-Match ist ein technischer HTTP-Protokoll-Parsing-Fehler, kein Domänen-/Validierungsfehler (docs/guidelines/csharp-rop.md: ROP gilt für Domänenfehler).
 
 **Verworfen:** `*`/Weak/List-Support jetzt einführen – kein Konsument, YAGNI (konsistent zur bestehenden ETagMiddleware-Entscheidung).
 **Verworfen:** `Parse` als werfende Methode behalten und im Endpoint mit `try/catch` abfangen – `TryParse` ist das idiomatische .NET-Muster für einen erwarteten Fehlerfall ohne Exception-Overhead.

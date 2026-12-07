@@ -28,7 +28,7 @@ internal readonly record struct Ingredient
         _baseUnit = baseUnit;
     }
 
-    // Kein OneOf: es gibt keine Cross-Field-Invariante, und die Feldregeln haben die Domänentypen
+    // Kein Result: es gibt keine Cross-Field-Invariante, und die Feldregeln haben die Domänentypen
     // bereits durchgesetzt.
     public static Ingredient Create(IngredientId id, IngredientName name, Unit baseUnit) =>
         new(id, name, baseUnit);

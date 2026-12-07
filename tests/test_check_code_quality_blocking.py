@@ -60,8 +60,8 @@ def test_jeder_anschlagende_teilcheck_steht_unter_eigenem_namen_im_protokoll(mon
 def test_teilcheck_name_ist_praefix_plus_kurzer_modulname():
     """Protokollschlüssel sind Verhalten: Ein geänderter Name hinterließe die alten
     Auslösungen als „nicht mehr definiert" und begänne die Zählung neu."""
-    from prozesscode.hooks.checks import rop
-    assert hook.teilcheck_name(rop.check) == "blockierend:rop"
+    from prozesscode.hooks.checks import throw_check
+    assert hook.teilcheck_name(throw_check.check) == "blockierend:throw_check"
 
 
 def test_teilcheck_namen_sind_eindeutig_und_kollidieren_nicht_mit_den_hinweisen():

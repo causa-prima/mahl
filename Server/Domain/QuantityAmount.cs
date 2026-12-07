@@ -1,6 +1,5 @@
 using System.Globalization;
 using mahl.Server.Types;
-using OneOf;
 
 namespace mahl.Server.Domain;
 
@@ -40,7 +39,7 @@ internal readonly record struct QuantityAmount
     private QuantityAmount(decimal value) => _value = value;
 
     // ADR-S135-2: Zahlform → größer als 0 → Nachkommastellen → Maximum; die erste verletzte Regel gilt.
-    public static OneOf<QuantityAmount, QuantityError> Create(string word)
+    public static Result<QuantityAmount, QuantityError> Create(string word)
     {
         var parts = word.Split(DecimalSeparator);
         var integerPart = parts[0];

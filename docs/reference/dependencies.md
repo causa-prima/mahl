@@ -74,7 +74,6 @@ Erst nach expliziter Freigabe: Eintrag in Allowlist + Begründung in `docs/histo
 | `Npgsql.EntityFrameworkCore.PostgreSQL` | Infrastructure, Server, Server.Tests |
 | `Microsoft.EntityFrameworkCore.Design` | Server (Design-Time) |
 | `Microsoft.AspNetCore.OpenApi` | Server |
-| `OneOf` | Server |
 | `Microsoft.AspNetCore.Mvc.Testing` | Server.Tests |
 | `Microsoft.EntityFrameworkCore` | Infrastructure, Server, Server.Tests |
 | `Microsoft.EntityFrameworkCore.Relational` | Infrastructure, Server, Server.Tests |

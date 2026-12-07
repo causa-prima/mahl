@@ -1,5 +1,4 @@
 using mahl.Server.Types;
-using OneOf;
 
 namespace mahl.Server.Domain;
 
@@ -32,7 +31,7 @@ internal readonly record struct Unit
 
     private Unit(Bounded<NonEmptyNormalizedString, Max20> value) => _value = value;
 
-    public static OneOf<Unit, UnitError> Create(string? input) =>
+    public static Result<Unit, UnitError> Create(string? input) =>
         Bounded<NonEmptyNormalizedString, Max20>.Create(input)
             .MapError<Bounded<NonEmptyNormalizedString, Max20>, StringViolation, UnitError>(v => v switch
             {

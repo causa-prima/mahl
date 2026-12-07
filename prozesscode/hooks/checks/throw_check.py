@@ -26,7 +26,7 @@ def check(inp: HookInput) -> list[str]:
         f"⛔ Throw-Verletzung (C#, blockierend): {found} im Produktionscode erkannt.\n"
         "`throw` ist eine Ausnahme, keine Regel:\n"
         "  ✅ Erlaubt: `throw new InvalidOperationException` in Value-Object-Guards\n"
-        "  ❌ Domänen-/Validierungsfehler → `OneOf<T, Error<string>>` zurückgeben\n"
+        "  ❌ Domänen-/Validierungsfehler → `Result<T, <Konzept>Error>` zurückgeben\n"
         "Jedes `throw` muss mit einem Kommentar begründet werden.\n"
         "Siehe docs/guidelines/csharp-rop.md#ROP-fehlerbehandlung"
     ]

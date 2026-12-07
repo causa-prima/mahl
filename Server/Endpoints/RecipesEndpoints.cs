@@ -7,12 +7,11 @@ using mahl.Server.Middleware;
 using mahl.Server.Types;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
-using OneOf;
 using static mahl.Server.Endpoints.ValidationProblems;
-using static mahl.Server.OneOfExtensions;
+using static mahl.Server.ResultExtensions;
 
 // Die zerlegten Zeilen in Zeilenreihenfolge, je Zeile die zerlegte Zeile oder ihre Meldung.
-using ParsedIngredientLines = System.Collections.Immutable.ImmutableArray<OneOf.OneOf<
+using ParsedIngredientLines = System.Collections.Immutable.ImmutableArray<mahl.Server.Types.Result<
     mahl.Server.Endpoints.ParsedIngredientLine, mahl.Server.Endpoints.FieldError>>;
 
 // Die gefundenen aktiven Zutaten je Name aus den Zeilen – Schlüssel ist der Name genau so, wie die Zeile ihn
@@ -86,21 +85,21 @@ file static class RecipeMappings
     // ADR-S135-3: alle Feldprüfungen laufen gesammelt (ADR-S119-2) – Titel und Zutatenfeld, dann die
     // Schritte. Die Reihenfolge der Keys im Body ist unerheblich (er ist feld-keyed, ADR-S090-1); die Meldungen
     // eines Keys stehen in Zeilenreihenfolge (ADR-S135-2).
-    private static OneOf<RecipeValues, IReadOnlyList<FieldError>> ToValues(
+    private static Result<RecipeValues, IReadOnlyList<FieldError>> ToValues(
         this CreateRecipeDto dto, ParsedIngredientLines lines, IngredientsByName found) =>
         CollectMany(
             CollectMany(ToTitle(dto.Title), ToIngredientLines(lines, found), (title, resolved) => (title, resolved)),
             ToSteps(dto.Steps),
             (head, steps) => (head.title, head.resolved, steps));
 
-    private static OneOf<RecipeTitle, IReadOnlyList<FieldError>> ToTitle(string? input) =>
+    private static Result<RecipeTitle, IReadOnlyList<FieldError>> ToTitle(string? input) =>
         RecipeTitle.Create(input)
             .MapError<RecipeTitle, RecipeTitleError, IReadOnlyList<FieldError>>(error => [DescribeTitle(error)]);
 
     // ADR-S135-2: leere Zeilen und Zeilen aus Leerraum werden übergangen; „mindestens eine Zutat" gilt nur,
     // wenn keine nicht leere Zeile da ist – fehlerhafte Zeilen erreichen die Prüfung nicht, Bind schließt nach
     // CollectAll kurz. Null (explizit gesendet, ADR-S144-2) ist wie leer.
-    private static OneOf<NonEmptyImmutableArray<ResolvedIngredientLine>, IReadOnlyList<FieldError>> ToIngredientLines(
+    private static Result<NonEmptyImmutableArray<ResolvedIngredientLine>, IReadOnlyList<FieldError>> ToIngredientLines(
         ParsedIngredientLines lines, IngredientsByName found) =>
         CollectAll(ResolveLines(lines, found))
             .Bind<ImmutableArray<ResolvedIngredientLine>, NonEmptyImmutableArray<ResolvedIngredientLine>, IReadOnlyList<FieldError>>(
@@ -111,16 +110,16 @@ file static class RecipeMappings
     // ADR-S135-2 Punkt 5 / Addendum S148: Zutat doppelt ist die letzte Prüfung einer Zeile und gilt nur gegenüber
     // einer früheren fehlerfreien Zeile – deshalb in Zeilenreihenfolge gefaltet, im Speicher über die Zeilen dieses
     // einen Rezepts. Der Zustand der Faltung: die Zutaten der früheren fehlerfreien Zeilen und die bisherigen Ergebnisse.
-    private static ImmutableArray<OneOf<ResolvedIngredientLine, FieldError>> ResolveLines(
+    private static ImmutableArray<Result<ResolvedIngredientLine, FieldError>> ResolveLines(
         ParsedIngredientLines lines, IngredientsByName found) =>
         lines.Aggregate(
-            (Earlier: ImmutableHashSet<Guid>.Empty, Results: ImmutableArray<OneOf<ResolvedIngredientLine, FieldError>>.Empty),
+            (Earlier: ImmutableHashSet<Guid>.Empty, Results: ImmutableArray<Result<ResolvedIngredientLine, FieldError>>.Empty),
             (state, line) => Advance(state, line, found)).Results;
 
     // Ein Schritt der Faltung: die Zeile auflösen, ihr Ergebnis anhängen, eine fehlerfreie Zeile merkt ihre Zutat.
-    private static (ImmutableHashSet<Guid> Earlier, ImmutableArray<OneOf<ResolvedIngredientLine, FieldError>> Results) Advance(
-        (ImmutableHashSet<Guid> Earlier, ImmutableArray<OneOf<ResolvedIngredientLine, FieldError>> Results) state,
-        OneOf<ParsedIngredientLine, FieldError> line,
+    private static (ImmutableHashSet<Guid> Earlier, ImmutableArray<Result<ResolvedIngredientLine, FieldError>> Results) Advance(
+        (ImmutableHashSet<Guid> Earlier, ImmutableArray<Result<ResolvedIngredientLine, FieldError>> Results) state,
+        Result<ParsedIngredientLine, FieldError> line,
         IngredientsByName found)
     {
         var result = line.Bind(parsed => ResolveIngredient(parsed, found)
@@ -128,38 +127,38 @@ file static class RecipeMappings
         return (result.Match(resolved => state.Earlier.Add(resolved.Ingredient.Id), _ => state.Earlier), state.Results.Add(result));
     }
 
-    private static OneOf<ResolvedIngredientLine, FieldError> ResolveDuplicate(
+    private static Result<ResolvedIngredientLine, FieldError> ResolveDuplicate(
         ImmutableHashSet<Guid> earlierIngredients, ParsedIngredientLine parsed, NamedIngredient named) =>
         earlierIngredients.Contains(named.Ingredient.Id)
             ? LineError(parsed.Line, $"Zutat '{named.Name}' steht bereits in einer früheren Zeile.")
             : new ResolvedIngredientLine(named.Ingredient, parsed.Quantity);
 
     // ADR-S135-2 Punkt 2/3: mit Menge kann der Rest Einheit und Zutat sein, ohne Menge ist er die Zutat.
-    private static OneOf<NamedIngredient, FieldError> ResolveIngredient(ParsedIngredientLine line, IngredientsByName found) =>
+    private static Result<NamedIngredient, FieldError> ResolveIngredient(ParsedIngredientLine line, IngredientsByName found) =>
         line.Quantity.Match(
             _ => ResolveWithQuantity(line, found),
             () => ResolveName(line.Line, line.Remainder, found));
 
     // ADR-S135-2 Punkt 2, Prüfreihenfolge Addendum S148: Ist der ganze Rest eine aktive Zutat, fehlt die Einheit.
     // Sonst ist bei mehreren Wörtern das erste die Einheit, ein einzelnes Wort ist die (nicht gefundene) Zutat.
-    private static OneOf<NamedIngredient, FieldError> ResolveWithQuantity(ParsedIngredientLine line, IngredientsByName found) =>
+    private static Result<NamedIngredient, FieldError> ResolveWithQuantity(ParsedIngredientLine line, IngredientsByName found) =>
         found.TryGetValue(line.Remainder, out var withoutUnit)
             ? LineError(line.Line, $"Einheit fehlt (für '{line.Remainder}': '{withoutUnit.BaseUnit}').")
             : ResolveUnitAndName(line, found);
 
-    private static OneOf<NamedIngredient, FieldError> ResolveUnitAndName(ParsedIngredientLine line, IngredientsByName found) =>
+    private static Result<NamedIngredient, FieldError> ResolveUnitAndName(ParsedIngredientLine line, IngredientsByName found) =>
         SplitUnit(line.Remainder) is [var unit, var name]
             ? ResolveName(line.Line, name, found).Bind(named => CheckUnit(line.Line, unit, named))
             : NotFound(line.Line, line.Remainder);
 
-    private static OneOf<NamedIngredient, FieldError> ResolveName(string line, string name, IngredientsByName found) =>
+    private static Result<NamedIngredient, FieldError> ResolveName(string line, string name, IngredientsByName found) =>
         found.TryGetValue(name, out var ingredient)
             ? (name, ingredient)
             : NotFound(line, name);
 
     // ADR-S135-2, Addendum S148: Einheiten ohne Unterschied der Groß-/Kleinschreibung, im Speicher – an ihnen hängt
     // keine Eindeutigkeit.
-    private static OneOf<NamedIngredient, FieldError> CheckUnit(string line, string unit, NamedIngredient named) =>
+    private static Result<NamedIngredient, FieldError> CheckUnit(string line, string unit, NamedIngredient named) =>
         string.Equals(unit, named.Ingredient.BaseUnit, StringComparison.OrdinalIgnoreCase)
             ? named
             : LineError(line, $"Einheit '{unit}' passt nicht zu '{named.Name}' (möglich: '{named.Ingredient.BaseUnit}').");
@@ -217,7 +216,7 @@ file static class RecipeMappings
 
     // ADR-S144-1: die Meldung zu einer Anweisung keyt auf den Index in der gesendeten Liste, die zur
     // Liste als Ganzes auf `steps`.
-    private static OneOf<NonEmptyImmutableArray<StepInstruction>, IReadOnlyList<FieldError>> ToSteps(IReadOnlyList<StepDto>? steps) =>
+    private static Result<NonEmptyImmutableArray<StepInstruction>, IReadOnlyList<FieldError>> ToSteps(IReadOnlyList<StepDto>? steps) =>
         CollectAll((steps ?? []).Select((step, index) => StepInstruction.Create(step.Instruction)
                 .MapError<StepInstruction, StepInstructionError, FieldError>(error => DescribeStep(error, index))))
             .Bind<ImmutableArray<StepInstruction>, NonEmptyImmutableArray<StepInstruction>, IReadOnlyList<FieldError>>(
@@ -278,7 +277,7 @@ file static class RecipeMappings
 
     // ADR-S105-2 / ADR-S135-3: die Titel-Eindeutigkeit prüft allein der Unique-Index (LOWER(title)) beim
     // Insert – also erst, wenn alle übrigen Prüfungen bestanden sind. Zitiert wird der normalisierte Titel.
-    private static async Task<OneOf<RecipeDbType, FieldError>> InsertAsync(Recipe recipe, MahlDbContext db)
+    private static async Task<Result<RecipeDbType, FieldError>> InsertAsync(Recipe recipe, MahlDbContext db)
     {
         var recipeRow = recipe.ToDbType();
         db.Recipes.Add(recipeRow);
@@ -345,13 +344,13 @@ file static class RecipeMappings
 
     // ADR-S135-2: beginnt die Zeile mit einer Ziffer, ist das erste Wort die Menge; sonst ist die ganze Zeile
     // die Zutat, ohne Menge (ADR-S020-1). Eine ungültige Menge wird zur Meldung, die die Zeile zitiert.
-    private static OneOf<ParsedIngredientLine, FieldError> ParseLine(string line) =>
+    private static Result<ParsedIngredientLine, FieldError> ParseLine(string line) =>
         char.IsAsciiDigit(line[0])
             ? ParseLineWithQuantity(line, line.Split(WordSeparator, 2))
             : new ParsedIngredientLine(line, Quantity.Unspecified, line);
 
     // ADR-S135-2, Addendum S148: steht nach der Menge kein Wort mehr, fehlt die Zutat – geprüft erst nach der Menge.
-    private static OneOf<ParsedIngredientLine, FieldError> ParseLineWithQuantity(string line, string[] words) =>
+    private static Result<ParsedIngredientLine, FieldError> ParseLineWithQuantity(string line, string[] words) =>
         QuantityAmount.Create(words[0])
             .MapError<QuantityAmount, QuantityError, FieldError>(error => LineError(line, DescribeQuantity(error)))
             .Bind<QuantityAmount, ParsedIngredientLine, FieldError>(amount => words is [_, var rest]

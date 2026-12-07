@@ -12,7 +12,7 @@ public static class PlannedRecipeExtensions
     public static async Task PlanRecipeAsync(this MahlDbContext db, Guid recipeId, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(db);
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await db.Database.ExecuteSqlAsync(
             $"""INSERT INTO "PlannedRecipes" ("RecipeId") VALUES ({recipeId}) ON CONFLICT ("RecipeId") DO NOTHING""",
             ct).ConfigureAwait(false);
     }

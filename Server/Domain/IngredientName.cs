@@ -1,5 +1,4 @@
 using mahl.Server.Types;
-using OneOf;
 
 namespace mahl.Server.Domain;
 
@@ -33,7 +32,7 @@ internal readonly record struct IngredientName
 
     // Meldungen an die Grenze: der Typ liefert die Fehlerfälle SEINES Konzepts – der Constraint-Typ und sein
     // StringViolation bleiben Implementierungsdetail (Domänentyp = Schnittstelle, ADR-S120-1).
-    public static OneOf<IngredientName, IngredientNameError> Create(string? input) =>
+    public static Result<IngredientName, IngredientNameError> Create(string? input) =>
         Bounded<NonEmptyNormalizedString, Max30>.Create(input)
             .MapError<Bounded<NonEmptyNormalizedString, Max30>, StringViolation, IngredientNameError>(v => v switch
             {

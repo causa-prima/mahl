@@ -150,9 +150,9 @@
     "messung": "mutmut 3.9.0, Wertung 3"
   },
   "prozesscode.hooks.check-code-quality-blocking": {
-    "beurteilbar": 15,
-    "getoetet": 15,
-    "messung": "mutmut 3.8.1, Wertung 3"
+    "beurteilbar": 24,
+    "getoetet": 24,
+    "messung": "mutmut 3.9.0, Wertung 3"
   },
   "prozesscode.hooks.check-code-quality-nonblocking": {
     "beurteilbar": 31,
@@ -264,11 +264,6 @@
     "getoetet": 90,
     "messung": "mutmut 3.8.1, Wertung 3"
   },
-  "prozesscode.hooks.checks.rop": {
-    "beurteilbar": 18,
-    "getoetet": 7,
-    "messung": "mutmut 3.8.1, Wertung 3"
-  },
   "prozesscode.hooks.checks.ruff_lint": {
     "beurteilbar": 86,
     "getoetet": 32,
@@ -282,7 +277,7 @@
   "prozesscode.hooks.checks.throw_check": {
     "beurteilbar": 24,
     "getoetet": 7,
-    "messung": "mutmut 3.8.1, Wertung 3"
+    "messung": "mutmut 3.9.0, Wertung 3"
   },
   "prozesscode.hooks.checks.tooling_tests": {
     "beurteilbar": 90,

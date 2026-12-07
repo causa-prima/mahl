@@ -29,13 +29,13 @@ public sealed record NoSource : RecipeSource;
 
 **Variante A – verschachtelte `private` Subtypen (Standard):**
 
-Subtypen sind `private sealed record` innerhalb des Basistyps. Transitionen, die neue Subtypen erzeugen müssen, sind Methoden auf dem Basistyp. Lesende Operationen können als Extension Methods in derselben Datei leben.
+Der Basistyp ist ein `closed record` (Regeln unten), Subtypen sind `private sealed record` innerhalb des Basistyps. Transitionen, die neue Subtypen erzeugen müssen, sind Methoden auf dem Basistyp. Lesende Operationen können als Extension Methods in derselben Datei leben.
 
 ```csharp
 // Server/Domain/RecipeSource.cs
-internal abstract record RecipeSource
+internal closed record RecipeSource
 {
-    private RecipeSource() { }  // verhindert externe Subtypen (stärkste Kapselung)
+    private RecipeSource() { }  // nur verschachtelte Subtypen (stärkste Kapselung)
 
     private sealed record UrlCase(NonEmptyNormalizedString Url) : RecipeSource;
     private sealed record NoSourceCase : RecipeSource;
@@ -46,11 +46,11 @@ internal abstract record RecipeSource
     // Match<T> ist public für Wert-Träger-Sum-Types – der Mapping-Layer benötigt es.
     // Bei operationalen Sum-Types mit reichhaltigen Domänenoperationen: Match internal,
     // Consumer nutzen nur benannte Methoden.
+    [ExcludeFromCoverageGate("compiler-generated fallback of a switch over a closed hierarchy (ADR-S040-1)")]
     public T Match<T>(Func<NonEmptyNormalizedString, T> onUrl, Func<T> onNone) => this switch
     {
         UrlCase u    => onUrl(u.Url),
         NoSourceCase => onNone(),
-        _ => SumType.Unreachable<T>() // ADR-S040-1: private ctor verhindert externe Subtypen
     };
 
     // explicit: Konvertierung nach string? verliert die Fallunterscheidung – nicht reversibel.
@@ -62,27 +62,25 @@ internal abstract record RecipeSource
 
 **Variante B – `file`-scoped Subtypen + `private protected` Konstruktor:**
 
-Wenn alle Operationen inklusive Transitionen als Extension Methods geführt werden sollen ([Reine Funktionen & Extension Methods](coding-guideline-csharp.md#CGC-pure-functions)), können Subtypen als top-level `file`-Records in derselben Datei definiert werden. Der Basiskonstruktor muss dann `private protected` sein – `private` würde den Aufruf durch top-level-Records verhindern.
+Wenn alle Operationen inklusive Transitionen als Extension Methods geführt werden sollen ([Reine Funktionen & Extension Methods](coding-guideline-csharp.md#CGC-pure-functions)), können Subtypen als top-level `file`-Records in derselben Datei definiert werden. Der Basiskonstruktor muss dann `private protected` sein – `private` würde den Aufruf durch top-level-Records verhindern. Damit kann ein weiterer Subtyp anderswo im Assembly entstehen; `closed` bezieht ihn in die Vollständigkeitsprüfung ein, `Match` bricht dann mit CS8509 statt still auf den Ausweich-Zweig zu fallen.
 
 ```csharp
 // Server/Domain/ShoppingList.cs
 file sealed record EmptyCase : ShoppingList;
 file sealed record PopulatedCase(ImmutableList<ShoppingListItem> Items) : ShoppingList;
 
-internal abstract record ShoppingList
+internal closed record ShoppingList
 {
-    // private protected: externe Assemblies können nicht subtypen;
-    // innerhalb des Assembly gilt Konvention + Code-Review
     private protected ShoppingList() { }
 
     public static ShoppingList Empty { get; } = new EmptyCase();
 
+    [ExcludeFromCoverageGate("compiler-generated fallback of a switch over a closed hierarchy (ADR-S040-1)")]
     internal T Match<T>(Func<T> onEmpty, Func<ImmutableList<ShoppingListItem>, T> onPopulated) =>
         this switch
         {
             EmptyCase     => onEmpty(),
             PopulatedCase p => onPopulated(p.Items),
-            _ => SumType.Unreachable<T>()
         };
 }
 
@@ -103,9 +101,9 @@ public static class ShoppingListExtensions
 - Methoden auf dem Basistyp und Extension Methods nutzen **`Match<T>`** intern statt direktem `this switch` – so ist Exhaustiveness an einer Stelle zentriert. Ein neuer Subtyp bricht die `Match`-Signatur → alle Aufrufer bekommen Compile-Fehler.
 - `Match<T>` ist **public** für Wert-Träger-Sum-Types (reine Zustands-Container, Mapping-Layer benötigt Zugriff). `Match<T>` ist **internal** für operationale Sum-Types.
 - Konvertierungsoperatoren: **`implicit`** wenn verlustfrei und reversibel. **`explicit`** wenn Information verloren geht oder die Konvertierung nicht umkehrbar ist.
-- Der `_`-Arm in `Match<T>` ist immer `SumType.Unreachable<T>()` (ADR-S040-1) – kein eigenes `throw`, keine eigene Stryker-Suppression; beides sitzt einmal in `Server/Types/SumType.cs`.
+- Der Basistyp ist `closed` (C# 15): Ein `switch` über seine direkten Subtypen ist vollständig, ein fehlender Fall ist der Compile-Fehler CS8509. `Match<T>` hat deshalb **keinen** `_`-Arm und trägt `[ExcludeFromCoverageGate]` für den Ausweich-Zweig, den der Compiler trotzdem erzeugt (ADR-S040-1). Ein `switch` über ein **Enum** braucht den `_`-Arm weiterhin – dort ist er `SumType.Unreachable<T>()`, kein eigenes `throw`, keine eigene Stryker-Suppression; beides sitzt einmal in `Server/Types/SumType.cs`.
 - **S3060 je Sum-Type-Datei unterdrücken:** SonarAnalyzer S3060 meldet den `this switch` in `Match<T>`, weil er polymorphen Dispatch will – der ist bewusst verworfen (ADR-S040-1). Pro Sum-Type-Datei einen `[<pfad>]`-Block mit `dotnet_diagnostic.S3060.severity = none` in `.editorconfig` anlegen (Vorlage: Block für `Server/Domain/Quantity.cs`), **nicht** projektweit – außerhalb von Sum-Types sind S3060-Treffer legitim.
-- **Ausnahme:** `OneOf<T, <Konzept>Error>` als Rückgabewert einer Operation, die fehlschlagen kann (`Create`, Zustandsübergang) – ad-hoc Union ohne benannten Basistyp ([Regeln in den Domänentyp, Meldungen an die Grenze](coding-guideline-csharp.md#CGC-regel-meldungen-an-die-grenze)).
+- **Ausnahme:** `Result<T, <Konzept>Error>` (native C#-15-Union, ADR-S161-1) als Rückgabewert einer Operation, die fehlschlagen kann (`Create`, Zustandsübergang) – „Wert oder Fehler" aus vorhandenen Typen, ohne eigene Fälle ([Regeln in den Domänentyp, Meldungen an die Grenze](coding-guideline-csharp.md#CGC-regel-meldungen-an-die-grenze), Zugriff nach [ROP](csharp-rop.md#ROP-allgemein)). Ein Sum-Type mit **eigenen** Fällen ist immer ein `closed record` nach Variante A oder B, keine `union`.
 
 Wenn ein Typ mehr als einen konzeptuell unterschiedlichen Zustand repräsentieren kann, ist ein Sum Type die richtige Modellierung.
 
