@@ -57,29 +57,15 @@ _REPO_ROOT = os.environ.get(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'),
 )
 
-def _resolve_scratchpad() -> str | None:
-    """Pfad des Session-Scratchpads (Arbeitsverzeichnis außerhalb des Repos), oder None.
-
-    Muster: /tmp/claude-<uid>/<repo-pfad-mit-bindestrichen>/<session-id>/scratchpad
-    Exakt aufgelöst statt per Wildcard – Schreibziel ist nur das eigene Scratchpad,
-    nicht das fremder Sessions.
-    """
-    session_id = os.environ.get("CLAUDE_CODE_SESSION_ID")
-    if not session_id:
-        return None
-    slug = os.path.normpath(_REPO_ROOT).replace('/', '-')
-    return f"/tmp/claude-{os.getuid()}/{slug}/{session_id}/scratchpad"
-
-
-_SCRATCHPAD = _resolve_scratchpad()
-
+# Erlaubte Redirect-Ziele. Neben diesen das Scratchpad der Session: Claude Code nennt es in der Hook-Eingabe als
+# `scratchpad_dir` (Anknüpfung: docs/process/claude-code-anknuepfung.md#CCA-liste). Exakt dieses
+# eine Verzeichnis, kein Muster – Schreibziel ist nur das eigene Scratchpad, nicht das fremder
+# Sessions. Fehlt das Feld, ist keins erlaubt.
 SAFE_REDIRECT_PREFIXES: list[str] = [
     '/dev/null',
     '/dev/stderr',
     '/dev/stdout',
 ]
-if _SCRATCHPAD:
-    SAFE_REDIRECT_PREFIXES.append(_SCRATCHPAD + '/')
 _LOG_FILE = os.path.join(_REPO_ROOT, '.claude', 'tmp', 'denied-commands.log')
 # Separates Log für erlaubte Befehle (OBS-S085-3 D): dient dem Aufspüren von
 # Misuse-Patterns (z.B. Wrapper-Scripts mit nachgelagertem tail/grep), ohne das
@@ -455,21 +441,19 @@ WRONG_APPROACH_PATTERNS: list[tuple[re.Pattern[str], str]] = [
         'jscpd immer via Script aufrufen:\n'
         '  python3 -m prozesscode.jscpd-run [--verbose]',
     ),
-    # python3 mit absolutem Pfad. Zwei Ausnahmen, beide liegen zwangsläufig außerhalb des
-    # Repos – ein relativer Pfad existiert dafür nicht:
-    #   recall-session: steht in ALLOW_PATTERNS, läuft also durch.
-    #   Scratchpad: seit S130 NICHT mehr erlaubt (s. dort). Der Lookahead bleibt trotzdem,
-    #     damit der Aufruf als gewöhnliches Deny mit der Werkzeugfrage landet statt mit
-    #     „nutze einen relativen Pfad" – ein Rat, den man hier nicht befolgen kann.
+    # python3 mit absolutem Pfad. Ausnahme recall-session: liegt zwangsläufig außerhalb des
+    # Repos und steht in ALLOW_PATTERNS. Ein Script im Scratchpad landet ebenfalls hier – es
+    # braucht ohnehin die Einmal-Freigabe (s. ALLOW_PATTERNS), der Hinweis nennt deshalb beide Wege.
     (
-        re.compile(r'\bpython3\s+(?!\S*\.claude/skills/recall-session/scripts/recall\.py)'
-                   + (r'(?!' + re.escape(_SCRATCHPAD) + r'/)' if _SCRATCHPAD else '')
-                   + r'[/~]'),
+        re.compile(r'\bpython3\s+(?!\S*\.claude/skills/recall-session/scripts/recall\.py)[/~]'),
         'python3 mit absolutem Pfad ist nicht erlaubt.\n'
         'Projekt-Scripts immer mit relativem Pfad aufrufen:\n'
         '  python3 -m prozesscode.dotnet-test\n'
         '  python3 -m prozesscode.dotnet-stryker\n'
-        '  python3 -m prozesscode.hooks.<hook>',
+        '  python3 -m prozesscode.hooks.<hook>\n'
+        'Ein Wegwerf-Script im Scratchpad braucht die Einmal-Freigabe – vorher die Werkzeugfrage\n'
+        '(Edit/Read, grep/find, prozesscode-Werkzeuge):\n'
+        '  python3 <scratchpad>/<name>.py ' + ONE_TIME_MARKER,
     ),
     # git add -f: ignorierte Dateien könnten Secrets enthalten – User muss manuell handeln
     (
@@ -1034,13 +1018,14 @@ _UNSAFE_REDIRECT_DENY_REASON = (
 # Hilfsfunktionen
 # ---------------------------------------------------------------------------
 
-def has_unsafe_output_redirect(command: str) -> bool:
+def has_unsafe_output_redirect(command: str, scratchpad: str | None = None) -> bool:
     """Gibt True zurück wenn der Befehl einen unquotierten Output-Redirect (>, >>)
     auf ein nicht-erlaubtes Ziel enthält.
 
-    Erlaubt: SAFE_REDIRECT_PREFIXES (Session-Scratchpad, /dev/null)
+    Erlaubt: SAFE_REDIRECT_PREFIXES (/dev/null …) und das Session-Scratchpad `scratchpad`
     Erlaubt: >&N / N>&M (redirect zu File-Descriptor, keine Datei)
     """
+    erlaubt = [*SAFE_REDIRECT_PREFIXES, *([scratchpad + '/'] if scratchpad else [])]
     in_single_quote = False
     in_double_quote = False
     i = 0
@@ -1070,10 +1055,10 @@ def has_unsafe_output_redirect(command: str) -> bool:
                 if not target_match:
                     return True  # kein Redirect-Ziel → unsafe
                 target = target_match.group(1).replace('\\', '/')
-                if any(target.startswith(p) for p in SAFE_REDIRECT_PREFIXES):
+                if any(target.startswith(p) for p in erlaubt):
                     i += 1
                     continue
-                return True  # Ziel nicht in SAFE_REDIRECT_PREFIXES
+                return True  # Ziel nicht erlaubt
 
         i += 1
 
@@ -1429,8 +1414,8 @@ def split_compound_command(command: str) -> list[str]:
 # Kern-Logik
 # ---------------------------------------------------------------------------
 
-def check_simple_command(command: str, in_loop: bool = False,
-                         nur_lesend: bool = False) -> tuple[str, str, str]:
+def check_simple_command(command: str, in_loop: bool = False, nur_lesend: bool = False,
+                         scratchpad: str | None = None) -> tuple[str, str, str]:
     """Prüft ein einzelnes Segment: INDIRECT → ALLOW → DESTRUCTIVE → deny.
 
     WRONG_APPROACH wird nicht geprüft – das übernimmt check_command auf dem
@@ -1440,6 +1425,8 @@ def check_simple_command(command: str, in_loop: bool = False,
     Dateiverwaltungs-Befehle gesperrt – `rm` ist einzeln erlaubt, wiederholt ergibt
     es ein `rm -rf`, und die Wiederholungszahl ist zur Prüfzeit unsichtbar.
     nur_lesend: Aufruf eines Auditors – zusätzlich muss ein AUDITOR_PATTERNS-Muster passen.
+    scratchpad: Scratchpad der Session (`scratchpad_dir` der Hook-Eingabe) – erlaubtes
+    Redirect-Ziel; None, wenn Claude Code keins nennt.
 
     Gibt (decision, reason, log_type) zurück. decision: 'allow' | 'deny'.
     """
@@ -1452,7 +1439,7 @@ def check_simple_command(command: str, in_loop: bool = False,
                 return ("deny", _NUR_LESEND_DENY_REASON, "NUR_LESEND")
             if in_loop and category == 'Dateiverwaltung':
                 return ("deny", _LOOP_WRITE_DENY_REASON, "LOOP_WRITE")
-            if has_unsafe_output_redirect(command):
+            if has_unsafe_output_redirect(command, scratchpad):
                 return ("deny", _UNSAFE_REDIRECT_DENY_REASON, "UNSAFE_REDIRECT")
             return ("allow", _ALLOW_REASON, "ALLOW")
 
@@ -1464,22 +1451,24 @@ def check_simple_command(command: str, in_loop: bool = False,
     return ("deny", hint, "UNKNOWN")
 
 
-def check_command(command: str, nur_lesend: bool = False) -> tuple[str, str, str]:
+def check_command(command: str, nur_lesend: bool = False,
+                  scratchpad: str | None = None) -> tuple[str, str, str]:
     """Prüft einen Befehl und gibt (decision, reason, log_type) zurück.
 
     nur_lesend: Aufruf eines Auditors (AUDITOREN). Jede Rückfrage wird dann zum Deny mit
     log_type `NUR_LESEND_<bisheriger Typ>` – an dieser einen Stelle, damit kein künftiger
     ask-Pfad sie umgeht.
+    scratchpad: s. check_simple_command.
 
     decision: 'allow' | 'deny' | 'ask' (für Auditoren nie 'ask')
     """
-    decision, reason, log_type = _entscheide(command, nur_lesend)
+    decision, reason, log_type = _entscheide(command, nur_lesend, scratchpad)
     if nur_lesend and decision == "ask":
         return ("deny", _NUR_LESEND_DENY_REASON, f"NUR_LESEND_{log_type}")
     return (decision, reason, log_type)
 
 
-def _entscheide(command: str, nur_lesend: bool) -> tuple[str, str, str]:
+def _entscheide(command: str, nur_lesend: bool, scratchpad: str | None) -> tuple[str, str, str]:
     """Die eigentliche Prüfung hinter check_command.
 
     Reihenfolge (die Namen stehen so auch an den Stellen im Körper – bewusst keine Nummern:
@@ -1503,7 +1492,7 @@ def _entscheide(command: str, nur_lesend: bool) -> tuple[str, str, str]:
     #      User am Freigabe-Prompt als Reason mitgegeben (statt eines kontextlosen „erlauben?").
     if ONE_TIME_MARKER in command:
         bare = command.replace(ONE_TIME_MARKER, "").strip()
-        decision, reason, _ = _entscheide(bare, nur_lesend)  # bare hat keinen Marker → terminiert
+        decision, reason, _ = _entscheide(bare, nur_lesend, scratchpad)  # bare ohne Marker → terminiert
         if decision == "allow":
             return ("allow", _ONE_TIME_UNNEEDED_HINT, "ONE_TIME_UNNEEDED")
         return ("ask", reason, "ONE_TIME")
@@ -1573,7 +1562,7 @@ def _entscheide(command: str, nur_lesend: bool) -> tuple[str, str, str]:
         for cmd, is_mass in kommandos:
             checked_any = True
             decision, reason, log_type = check_simple_command(
-                cmd, in_loop=loop_depth > 0 or is_mass, nur_lesend=nur_lesend)
+                cmd, in_loop=loop_depth > 0 or is_mass, nur_lesend=nur_lesend, scratchpad=scratchpad)
             if decision == "deny":
                 if is_compound:
                     log_type = f"COMPOUND_{log_type}"
@@ -1685,7 +1674,7 @@ _ZUSAMMENSETZEN = (
 )
 _SCRATCHPAD_TEXT = (
     "Scratchpad (Wegwerf-Scripte, Zwischenergebnisse, Redirect-Ziel):\n"
-    "  {pfad}/\n"
+    "  das Verzeichnis aus der Umgebungsangabe (Scratchpad directory), wörtlich ausgeschrieben.\n"
     "  Liegt außerhalb des Repos, verschwindet mit der Session – kein Aufräumen nötig.\n"
     "  Ablegen ist frei (Redirect, Write-Tool); .claude/tmp/ ist KEIN Schreibziel mehr.\n"
     "  AUSFÜHREN braucht eine Freigabe: python3 <scratchpad>/<name>.py {marker}\n"
@@ -1759,8 +1748,7 @@ def allow_list_text() -> str:
     schreib()
     schreib(_ZUSAMMENSETZEN)
     schreib()
-    if _SCRATCHPAD:
-        schreib(_SCRATCHPAD_TEXT.format(pfad=_SCRATCHPAD, marker=ONE_TIME_MARKER))
+    schreib(_SCRATCHPAD_TEXT.format(marker=ONE_TIME_MARKER))
     schreib(_KOPF_SCHREIBEN)
     schreib(_SCHREIBEN_TEXT)
     schreib(_KOPF_DESTRUKTIV)
@@ -1903,7 +1891,7 @@ def main() -> None:
     # gestarteten allerdings den Namen – s. Grenze bei AUDITOREN.
     agent = inp.get("agent_type")
     nur_lesend = agent in AUDITOREN
-    decision, reason, log_type = check_command(command, nur_lesend)
+    decision, reason, log_type = check_command(command, nur_lesend, inp.get("scratchpad_dir"))
 
     # allow: in separates allowed-commands.log (Misuse-Pattern-Analyse, OBS-S085-3 D) –
     # denied-commands.log bleibt ausschließlich für Denies/Asks.

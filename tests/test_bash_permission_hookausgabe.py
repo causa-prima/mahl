@@ -18,7 +18,6 @@ from importlib import import_module
 
 import pytest
 
-os.environ.setdefault("CLAUDE_CODE_SESSION_ID", "test-session-0000")
 hook = import_module("prozesscode.hooks.check-bash-permission")
 
 
@@ -463,15 +462,30 @@ def test_allow_ausgabe_beide_hinweise_getrennt():
 
 
 # --- Scratchpad ----------------------------------------------------------------
-def test_scratchpad_folgt_session_und_repo_pfad(monkeypatch):
-    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "abc")
-    monkeypatch.setattr(hook, "_REPO_ROOT", "/home/u/repos/x/")
-    assert hook._resolve_scratchpad() == f"/tmp/claude-{os.getuid()}/-home-u-repos-x/abc/scratchpad"
+# Wert in der Form, in der Claude Code 2.1.337 ihn in der Hook-Eingabe übergab.
+_SCRATCHPAD = "/tmp/claude-1000/s/716112625768/scratchpad"
 
 
-def test_ohne_session_kein_scratchpad(monkeypatch):
-    monkeypatch.delenv("CLAUDE_CODE_SESSION_ID")
-    assert hook._resolve_scratchpad() is None
+@pytest.mark.parametrize(("befehl", "eingabe", "entscheidung"), [
+    (f"git diff > {_SCRATCHPAD}/r.diff", {"scratchpad_dir": _SCRATCHPAD}, "allow"),
+    (f"git diff > {_SCRATCHPAD}/r.diff", {}, "deny"),
+    ("git diff > /tmp/claude-1000/s/388625624365/scratchpad/r.diff",
+     {"scratchpad_dir": _SCRATCHPAD}, "deny"),
+    (f"git diff > {_SCRATCHPAD}-andere/r.diff", {"scratchpad_dir": _SCRATCHPAD}, "deny"),
+], ids=["eigenes", "ohne-angabe", "fremde-session", "gleicher-anfang"])
+def test_redirect_ziel_ist_genau_das_scratchpad_aus_der_hook_eingabe(
+        monkeypatch, capsys, logs, befehl, eingabe, entscheidung):
+    code, out = _hook(monkeypatch, capsys, _bash(befehl, **eingabe))
+    assert code == 0
+    assert json.loads(out)["hookSpecificOutput"]["permissionDecision"] == entscheidung
+
+
+def test_unnoetiger_marker_kennt_das_scratchpad_aus_der_hook_eingabe(monkeypatch, capsys, logs):
+    """Ohne das Scratchpad hielte die Prüfung des nackten Befehls ihn für unerlaubt und fragte."""
+    befehl = f"git diff > {_SCRATCHPAD}/r.diff # --allow-once"
+    code, out = _hook(monkeypatch, capsys, _bash(befehl, scratchpad_dir=_SCRATCHPAD))
+    assert code == 0
+    assert json.loads(out)["hookSpecificOutput"]["permissionDecision"] == "allow"
 
 
 # --- Allow-Liste als Text --------------------------------------------------------
@@ -493,7 +507,6 @@ def kleine_liste(monkeypatch):
         (re.compile("x"), "h", "zap"), (re.compile("x"), "h", "Boom"),
         (re.compile("x"), "h", "[ x ]"), (re.compile("x"), "h", None),
     ])
-    monkeypatch.setattr(hook, "_SCRATCHPAD", None)
 
 
 def _abschnitt(text: str, kopf: str) -> list[str]:
@@ -531,9 +544,9 @@ def test_abschnitte_der_allow_liste_stehen_durch_leerzeilen_getrennt(kleine_list
         assert f"\n\n{kopf}\n" in text, kopf
 
 
-def test_scratchpad_steht_nur_in_der_liste_wenn_es_eines_gibt(kleine_liste, monkeypatch):
-    assert "Scratchpad" not in hook.allow_list_text()
-    monkeypatch.setattr(hook, "_SCRATCHPAD", "/tmp/sp")
+def test_liste_verweist_fuer_das_scratchpad_auf_die_umgebungsangabe(kleine_liste):
+    """Den Pfad kennt der Agent aus seiner Umgebungsangabe, der Hook erst aus der Eingabe."""
     text = hook.allow_list_text()
-    assert "\n  /tmp/sp/\n" in text
+    assert "\n  das Verzeichnis aus der Umgebungsangabe (Scratchpad directory)" in text
     assert f"python3 <scratchpad>/<name>.py {hook.ONE_TIME_MARKER}" in text
+    assert "/tmp/claude-" not in text

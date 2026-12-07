@@ -140,8 +140,8 @@
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.hooks.check-bash-permission": {
-    "beurteilbar": 1231,
-    "getoetet": 1209,
+    "beurteilbar": 1234,
+    "getoetet": 1212,
     "messung": "mutmut 3.9.0, Wertung 3"
   },
   "prozesscode.hooks.check-belege": {

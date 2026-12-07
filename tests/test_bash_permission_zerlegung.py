@@ -9,12 +9,10 @@ Backslash am Ende, Quote direkt hinter einem Operator, zwei Konstrukte hinterein
 Erwartet wird jeweils das ganze Ergebnis, nicht ein Teil davon: Ein um eine Stelle
 verschobener Bereich ist genau der Fehler, den diese Datei finden soll.
 """
-import os
 from importlib import import_module
 
 import pytest
 
-os.environ.setdefault("CLAUDE_CODE_SESSION_ID", "test-session-0000")
 hook = import_module("prozesscode.hooks.check-bash-permission")
 
 _WRAPPER = "python3 -m prozesscode.vitest-run"

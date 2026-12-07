@@ -2,20 +2,19 @@
 """Tests für check-bash-permission.py – verifiziert deny/allow/ask (WSL-native Toolchain)."""
 import sys
 import os
+from functools import partial
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from importlib import import_module
 
-# Scratchpad-Auflösung deterministisch machen: Der Hook baut den Pfad aus
-# CLAUDE_CODE_SESSION_ID. Ohne gesetzte Variable (CI, nackte Shell) gäbe es kein
-# Scratchpad und die zugehörigen Regeln blieben ungetestet – also setzen wir eine
-# feste Test-Session, BEVOR das Modul seine Konfiguration auswertet.
-os.environ.setdefault("CLAUDE_CODE_SESSION_ID", "test-session-0000")
-
 hook = import_module("prozesscode.hooks.check-bash-permission")
-check_command = hook.check_command
+
+# Die Fälle prüfen wie in einer Session, für die Claude Code dieses Scratchpad nennt
+# (`scratchpad_dir` der Hook-Eingabe, Form wie unter 2.1.337).
+SCRATCH = "/tmp/claude-1000/s/716112625768/scratchpad"
+check_command = partial(hook.check_command, scratchpad=SCRATCH)
 split_compound_command = hook.split_compound_command
-has_unsafe_output_redirect = hook.has_unsafe_output_redirect
+has_unsafe_output_redirect = partial(hook.has_unsafe_output_redirect, scratchpad=SCRATCH)
 normalize_repo_paths = hook.normalize_repo_paths
 build_allow_output = hook._build_allow_output
 
@@ -25,11 +24,6 @@ mask_data_strings = hook.mask_data_strings
 
 # Repo-Root wie der Hook ihn auf dieser Maschine auflöst (für Pfad-Normalisierungs-Tests).
 REPO_ROOT = hook._NORMALIZE_ROOT
-
-# Scratchpad-Pfad wie der Hook ihn auflöst. Ohne CLAUDE_CODE_SESSION_ID (z.B. in CI)
-# gibt es keins – dann greifen wir auf einen Dummy zurück und die betroffenen Fälle
-# erwarten konsequenterweise ein Deny.
-SCRATCH = hook._SCRATCHPAD
 
 
 class Colors:
@@ -1287,6 +1281,8 @@ def test_segment_expansion() -> int:
         (f"python3 {SCRATCH}/auswertung.py # --allow-once", "ask",
          "Scratchpad-Script mit Einmal-Marker → Freigabe"),
         (f"git diff > {SCRATCH}/run.diff", "allow", "Redirect ins Scratchpad – Ablegen bleibt frei"),
+        ("git diff > /tmp/claude-1000/s/000000000000/scratchpad/x", "deny",
+         "GEGENPROBE: Scratchpad einer fremden Session"),
         ("python3 /home/kieritz/beliebig/script.py", "deny",
          "GEGENPROBE: python3 außerhalb Scratchpad/Repo"),
         ("git diff > /etc/passwd", "deny", "GEGENPROBE: Redirect außerhalb"),
