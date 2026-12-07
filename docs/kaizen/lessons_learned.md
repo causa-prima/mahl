@@ -104,3 +104,77 @@ Kombinationen, Anker und CM-Bezug.
   Warum: Die Allow-Regeln kannten nur die Schreibweise, die ein Agent von Hand tippt – dieselbe Form wie LL-S159-3, die CM-S160-1 ausdrücklich nicht abdeckt.
   Behandelt: behoben in diesem Session-Commit (Hochkommas in beiden Listen zugelassen, Tests je Form, RED vorher belegt, Sperrklinke gehalten); Rückfall an CM-S160-1 vermerkt
   CM-Bezug: CM-S160-1
+
+## Session 161 – 2026-12-07
+
+- **LL-S161-1 – KRITISCH-Vorkommen nach Zeilen gezählt**
+  Quelle: Orchestrator
+  Stufe: DURCHGERUTSCHT seit S161 (an den User)
+  Gefunden durch: SELBST
+  Tätigkeit: AUSSAGE
+  Fehlgriff: ANDERE GRÖSSE
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: regelquellen e18439e7 --anker KPI-kommunikation --bis 1994: geladen per Hook SessionStart:compact (e18439e7.jsonl:1098))
+  Was: Die Vorlage an den User nannte zwei KRITISCH-Vorkommen in countermeasures.md, es waren sieben; der darauf gebaute Plan (Umbenennen) wurde beim Umsetzen zurückgenommen und dem User gemeldet.
+  Warum: grep zählte Zeilen statt Vorkommen; lange Absätze tragen mehrere. Die Zähleinheit wurde vor dem Berichten nicht hinterfragt.
+  Behandelt: Folgen behoben in 94c214d; Rückfall an CM-S127-1 vermerkt, über die Form entscheidet die Retro
+  CM-Bezug: CM-S127-1
+
+- **LL-S161-2 – Grenzen von regelquellen auf dessen --help verwiesen, ohne die Hilfe aufzurufen**
+  Quelle: Orchestrator
+  Stufe: GEFANGEN
+  Gefunden durch: SELBST
+  Tätigkeit: DOKU
+  Fehlgriff: UNGEPRÜFT
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: regelquellen e18439e7 --anker KPI-kommunikation --bis 1649: geladen per Hook SessionStart:compact (e18439e7.jsonl:1098))
+  Was: process.md verwies für die Grenzen von regelquellen auf dessen --help; die Hilfe zeigte nur die erste Docstring-Zeile, die Grenzen fehlten. In der Gesamtprüfung vor dem Commit gefunden.
+  Warum: Der Verweis wurde als Redaktionsarbeit geschrieben, ohne den Befehl auszuführen – genau die Tarnung, die das Prinzip benennt.
+  Behandelt: behoben in 60e6986 (epilog gesetzt, per Test gesichert); Rückfall an CM-S064-1 vermerkt
+  CM-Bezug: CM-S064-1
+
+- **LL-S161-3 – Coverage-Probe änderte closed und Attribut zugleich**
+  Quelle: Orchestrator
+  Stufe: DURCHGERUTSCHT seit S161 (an den User)
+  Gefunden durch: SELBST
+  Tätigkeit: AUSSAGE
+  Fehlgriff: PRÜFUNG UNTAUGLICH
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: regelquellen e18439e7 --anker KPI-kommunikation --bis 5649: geladen per Hook SessionStart:compact (e18439e7.jsonl:4888))
+  Was: Dem User wurde berichtet, mit closed falle die Branch-Coverage von Quantity auf 99,10 %. Die Probe hatte zugleich das Coverage-Attribut entfernt; der Rückgang kam daher. Der User fragte daraufhin, ob Coverlet einen Bug habe; die Nachmessung mit je einer Änderung zeigte beide Varianten gleich.
+  Warum: Die Probe änderte zwei Größen auf einmal, sodass Erfolg und Misserfolg der fraglichen Änderung nicht unterscheidbar waren.
+  Behandelt: Folgen behoben: in der Folgeantwort korrigiert, ADR-S161-1 beruht auf der Nachmessung; Rückfall an CM-S116-1 vermerkt
+  CM-Bezug: CM-S116-1
+
+- **LL-S161-4 – Leerer Standardwert nur der Union angelastet**
+  Quelle: Orchestrator
+  Stufe: DURCHGERUTSCHT seit S161 (an den User)
+  Gefunden durch: SELBST
+  Tätigkeit: AUSSAGE
+  Fehlgriff: UNVOLLSTÄNDIG
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: regelquellen e18439e7 --anker KPI-kommunikation --bis 5777: geladen per Hook SessionStart:compact (e18439e7.jsonl:4888))
+  Was: Die Bewertungstabelle an den User führte den leeren Standardwert als Korrektheitsnachteil der Union und OneOf als wie heute; darauf stand die Empfehlung OneOf bleibt. default(OneOf) erscheint aber still als Fall A mit default(A) – derselbe Nachteil, schwerer zu bemerken.
+  Warum: Das Argument wurde nur an der neuen Option geprüft, nicht an der bestehenden. Beim Prüfen des Einwands des Users fiel es auf.
+  Behandelt: Folgen behoben: Empfehlung in der Folgeantwort zurückgenommen, ADR-S161-1 begründet ohne das Argument; Rückfall an CM-S095-2 vermerkt
+  CM-Bezug: CM-S095-2
+
+- **LL-S161-5 – Form der eigenen Probe als Pflicht der selbstgebauten Union ausgegeben**
+  Quelle: Orchestrator
+  Stufe: DURCHGERUTSCHT seit S161 (an den User)
+  Gefunden durch: USER
+  Tätigkeit: AUSSAGE
+  Fehlgriff: UNGEPRÜFT
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: regelquellen e18439e7 --anker KPI-kommunikation --bis 5893: geladen per Hook SessionStart:compact (e18439e7.jsonl:4888))
+  Was: Dem User wurde gesagt, die selbstgebaute Union brauche öffentliche Konstruktoren und ein bool HasValue, beides blocke der Hook. HasValue ist optional (Union-Doku: Teil des nicht-boxenden Musters). Der User fragte nach, wozu HasValue nötig sei.
+  Warum: Was die eigene Probe enthielt, wurde ohne Abgleich mit der Doku als Anforderung des Musters wiedergegeben.
+  Behandelt: Folgen behoben: in der Folgeantwort korrigiert; die Variante wurde nicht gebaut (ADR-S161-1); Rückfall an CM-S064-1 vermerkt
+  CM-Bezug: CM-S064-1
+
+- **LL-S161-6 – OneOf-Reste nach dem Namen gesucht, nicht nach den Formen**
+  Quelle: Orchestrator
+  Stufe: DURCHGERUTSCHT seit S161 (an den User)
+  Gefunden durch: SELBST
+  Tätigkeit: DOKU
+  Fehlgriff: UNVOLLSTÄNDIG
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-doku-referenzen (geprüft: regelquellen e18439e7 --anker KPI-doku-referenzen --bis 7578: geladen per Hook SessionStart:compact (e18439e7.jsonl:6439))
+  Was: Dem User wurde gemeldet, OneOf sei überall ersetzt; tdd-process.md nannte noch .IsT0/.IsT1 als Verbot im Endpoint. Erst die Suche zum ROP-Guard vor dem Commit fand es; eine Nachsuche über oneof, .IsT, .AsT und TryPick ergab sonst nichts.
+  Warum: Der Bestand wurde nach dem Namen OneOf gefiltert, nicht nach den Formen, in denen er vorkommt. Wiederholt zu LL-S158-5, dessen Verzicht auf eine Maßnahme sich auf die Seltenheit solcher Umbauten stützte.
+  Behandelt: behoben in 041228d; Rückfall an CM-S095-2 vermerkt; neue offene Maßnahme CM-S161-1, Form entscheidet die Retro (User-Entscheid)
+  CM-Bezug: CM-S161-1
