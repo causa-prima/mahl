@@ -20,7 +20,6 @@ BESTAND = """# Observations
 - Quelle: User
 - Status: NEU
 - Impact: MITTEL    Häufigkeit: dauerhaft
-- Kategorie: PROZESS    Kontext: Doku
 - Beobachtung: irgendwas
 - Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
 
@@ -30,7 +29,6 @@ BESTAND = """# Observations
 - Quelle: Orchestrator
 - Status: NEU
 - Impact: GERING    Häufigkeit: gelegentlich
-- Kategorie: TOOLING    Kontext: Hook/Script
 - Beobachtung: noch was
 - Entscheidung/Maßnahme: offen
 - Bezug: OBS-S110-1
@@ -41,8 +39,6 @@ FELDER = dict(
     quelle="User",
     impact="MITTEL",
     haeufigkeit="dauerhaft",
-    kategorie="PROZESS",
-    kontext="Doku",
     beobachtung="Etwas fiel auf.",
     bezug=None,
     zusammen="keiner",
@@ -270,24 +266,21 @@ def test_feldzeile_im_wert_verdoppelt_kein_feld():
     raise AssertionError("Feldzeile im Wert wurde nicht abgewiesen")
 
 
-def test_rejects_unknown_kontext():
-    """Tags außerhalb der Tabelle in process.md – sie fallen still aus dem Clustering
-    (OBS-S116-4). Die erlaubte Liste kommt aus `kontext_tags`, nicht aus einer Kopie hier."""
+def test_entry_consists_of_exactly_these_fields():
+    """Kategorie und Kontext-Tag gehören nicht dazu – kein Werkzeug und kein Skill wertet sie aus."""
+    zeilen = oe.format_entry("OBS-S114-1", **FELDER).splitlines()[1:]
+    assert [z.split(":")[0] for z in zeilen] == [
+        "- Quelle", "- Status", "- Impact", "- Beobachtung", "- Zusammen-erledigen",
+        "- Aufschubgrund", "- Entscheidung/Maßnahme"]
+
+
+def test_rejects_unknown_frequency():
     try:
-        oe.format_entry("OBS-S114-1", **{**FELDER, "kontext": "Kaizen"})
+        oe.format_entry("OBS-S114-1", **{**FELDER, "haeufigkeit": "immer"})
     except ValueError as fehler:
-        assert "Kontext" in str(fehler)
+        assert "Häufigkeit" in str(fehler)
     else:
-        raise AssertionError("unbekannter Kontext-Tag wurde akzeptiert")
-
-
-def test_rejects_unknown_frequency_and_category():
-    for feld, wert in (("haeufigkeit", "immer"), ("kategorie", "SONSTIGES")):
-        try:
-            oe.format_entry("OBS-S114-1", **{**FELDER, feld: wert})
-        except ValueError:
-            continue
-        raise AssertionError(f"ungültiger Wert für {feld} wurde akzeptiert")
+        raise AssertionError("ungültige Häufigkeit wurde akzeptiert")
 
 
 def test_rejects_empty_title_or_observation():
@@ -348,7 +341,6 @@ VORPRAEGUNG_BESTAND = """## OBS-S115-9 – Etwas ist nicht ideal
 - Quelle: User
 - Status: NEU
 - Impact: MITTEL    Häufigkeit: häufig
-- Kategorie: TOOLING    Kontext: Hook/Script
 - Beobachtung: Das Ding klemmt in Fall X.
 - Vorprägung: Der User halt Ansatz Z für den richtigen Weg.
 - Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
@@ -356,23 +348,23 @@ VORPRAEGUNG_BESTAND = """## OBS-S115-9 – Etwas ist nicht ideal
 
 
 def test_format_entry_writes_the_field_when_given():
-    eintrag = oe.format_entry("OBS-S115-1", "T", "User", "MITTEL", "häufig", "TOOLING",
-                              "Hook/Script", "Beobachtet.", None, "keiner", vorpraegung="Ansatz Z.",
+    eintrag = oe.format_entry("OBS-S115-1", "T", "User", "MITTEL", "häufig",
+                              "Beobachtet.", None, "keiner", vorpraegung="Ansatz Z.",
                               aufschubgrund=FELDER["aufschubgrund"])
     assert "- Vorprägung: Ansatz Z." in eintrag
 
 
 def test_format_entry_omits_the_field_when_absent():
-    eintrag = oe.format_entry("OBS-S115-1", "T", "User", "MITTEL", "häufig", "TOOLING",
-                              "Hook/Script", "Beobachtet.", None, "keiner",
+    eintrag = oe.format_entry("OBS-S115-1", "T", "User", "MITTEL", "häufig",
+                              "Beobachtet.", None, "keiner",
                               aufschubgrund=FELDER["aufschubgrund"])
     assert "Vorprägung" not in eintrag
 
 
 def test_field_sits_between_observation_and_decision():
     """Reihenfolge ist Teil des Formats – und macht beim Lesen der Datei die Trennung sichtbar."""
-    eintrag = oe.format_entry("OBS-S115-1", "T", "User", "MITTEL", "häufig", "TOOLING",
-                              "Hook/Script", "Beobachtet.", None, "keiner", vorpraegung="Ansatz Z.",
+    eintrag = oe.format_entry("OBS-S115-1", "T", "User", "MITTEL", "häufig",
+                              "Beobachtet.", None, "keiner", vorpraegung="Ansatz Z.",
                               aufschubgrund=FELDER["aufschubgrund"])
     zeilen = [z.split(":")[0] for z in eintrag.splitlines() if z.startswith("- ")]
     assert zeilen.index("- Beobachtung") < zeilen.index("- Vorprägung") < zeilen.index("- Entscheidung/Maßnahme")

@@ -390,8 +390,7 @@ existieren müssen); Prozess-Code nach Skill `write-code`, Abschnitt Prozess-Cod
    Bei echter Überschneidung mit dem User absprechen.
 3. `docs/kaizen/countermeasures.md` – Verweise auf die Änderungen davor; jede neue oder auf AKTIV
    gesetzte Maßnahme bekommt ihr `**Wirksamkeit prüfen:**`.
-4. [Kontext-Tags](../../../docs/kaizen/process.md#KPR-kontext-tags), falls neue vereinbart.
-5. Neue OFFEN-Einträge sichtbar machen – nach der Weiche in
+4. Neue OFFEN-Einträge sichtbar machen – nach der Weiche in
    [„Umsetzung offener Maßnahmen"](../../../docs/kaizen/process.md#KPR-offene-massnahmen): definiert →
    Punkt unter „Nächste Prioritäten" in `docs/AGENT_MEMORY.md` mit Verweis; Antwort steht noch aus
    und braucht Recherche → CM bleibt OFFEN, Ausgestaltung als OBS mit `Bezug:` in den Drain.

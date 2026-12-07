@@ -43,14 +43,6 @@ def test_exempts_volatile_trackers():
     assert not hook.is_protected("docs/AGENT_MEMORY.md")
 
 
-def test_konzept_und_entwurf_der_kaizen_neuordnung_bleiben_geschuetzt():
-    """Die Handliste der ersten Retro liegt im (ausgenommenen) Archiv und braucht keine eigene
-    Ausnahme mehr; ihr alter Pfad ist wieder geschützt. Konzept und Entwurf waren nie ausgenommen."""
-    assert hook.is_protected("docs/kaizen/handliste_erste_retro.md")
-    assert hook.is_protected("docs/kaizen/entwurf_retro_ablauf.md")
-    assert hook.is_protected("docs/kaizen/konzept_kaizen_neu.md")
-
-
 def test_exempts_archive_and_kaizen_skill():
     assert not hook.is_protected("docs/kaizen/archive/observations_archive.md")
     assert not hook.is_protected(".claude/skills/kaizen/references/lessons_learned_template.md")

@@ -55,7 +55,7 @@ user-invocable: true
      ```
      python3 -m prozesscode.obs list-offen        # erst die offenen Titel ansehen – für --zusammen-erledigen
      python3 -m prozesscode.obs add --titel "…" --quelle <User|Orchestrator> --impact MITTEL \
-         --haeufigkeit dauerhaft --kategorie PROZESS --kontext Doku --beobachtung "…" \
+         --haeufigkeit dauerhaft --beobachtung "…" \
          --zusammen-erledigen keiner --aufschubgrund "<Wert> – <konkreter Grund>"
      ```
      `--aufschubgrund` ist Pflicht: warum erfasst statt sofort behoben (erlaubte Werte: `obs add --help`).

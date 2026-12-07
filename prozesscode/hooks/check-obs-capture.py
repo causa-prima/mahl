@@ -43,7 +43,7 @@ _OBS_OK = "obs-ok"
 
 # Feld-Zeile = uneingerückt, benannt, mit Doppelpunkt. Eingerückte Bullets sind Prosa.
 _FIELD_RE = re.compile(r"^- ([^:\n]{1,40}?):", re.M)
-ALLOWED_FIELDS = ("Quelle", "Status", "Impact", "Kategorie", "Beobachtung", "Vorprägung",
+ALLOWED_FIELDS = ("Quelle", "Status", "Impact", "Beobachtung", "Vorprägung",
                   "Zusammen-erledigen", AUFSCHUB_FELD, "Entscheidung/Maßnahme", "Bezug")
 # `Vorprägung` und `Bezug` sind laut Header optional. `Verwandt` ist Pflicht (S122): Der Drain
 # bildet daraus Einheiten, und ein fehlendes Feld wäre von "geprüft, es gibt keine" nicht zu

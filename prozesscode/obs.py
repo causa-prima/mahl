@@ -8,7 +8,8 @@ werden nicht nachträglich geprüft, sondern sind nicht verletzbar.
 Beispiele:
   python3 -m prozesscode.obs get OBS-S112-7
   python3 -m prozesscode.obs add --titel "…" --quelle User --impact MITTEL \\
-      --haeufigkeit dauerhaft --kategorie PROZESS --kontext Doku --beobachtung "…"
+      --haeufigkeit dauerhaft --beobachtung "…" --zusammen-erledigen keiner \\
+      --aufschubgrund "Umfang – …"
   python3 -m prozesscode.obs set OBS-S114-1 --status "UMGESETZT (S114)" \\
       --entscheidung "Umgesetzt via …; verworfen wurde …"
 
@@ -24,7 +25,6 @@ from .obs_parse import parse_entries, score  # noqa: E402
 from .obs_entry import (  # noqa: E402
     HAEUFIGKEIT_WERTE,
     IMPACT_WERTE,
-    KATEGORIE_WERTE,
     add,
     append_beobachtung,
     get,
@@ -63,8 +63,6 @@ def cmd_add(args) -> int:
         quelle=args.quelle,
         impact=args.impact,
         haeufigkeit=args.haeufigkeit,
-        kategorie=args.kategorie,
-        kontext=args.kontext,
         beobachtung=args.beobachtung,
         bezug=args.bezug,
         zusammen=args.zusammen_erledigen,
@@ -150,10 +148,6 @@ def main() -> None:
                        help="User | Orchestrator | Subagent (auch kombiniert, z.B. 'User + Orchestrator')")
     p_add.add_argument("--impact", required=True, choices=IMPACT_WERTE)
     p_add.add_argument("--haeufigkeit", required=True, choices=HAEUFIGKEIT_WERTE)
-    p_add.add_argument("--kategorie", required=True, choices=KATEGORIE_WERTE)
-    p_add.add_argument("--kontext", required=True,
-                       help="Kontext-Tag aus der Tabelle in docs/kaizen/process.md "
-                            "(z.B. Doku, TDD, Hook/Script); ein unbekannter wird abgewiesen")
     p_add.add_argument("--beobachtung", required=True,
                        help="Was ist nicht ideal? Ausführlich – Lösungen gehören NICHT hierher, "
                             "die entstehen im Drain.")

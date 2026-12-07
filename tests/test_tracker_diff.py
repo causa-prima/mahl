@@ -100,7 +100,7 @@ def test_jede_geschriebene_datei_erscheint_einzeln(kopien):
 def test_ein_neuer_eintrag_kommt_als_neue_zeilen(kopien):
     befund = td_diff.befund(
         "python3 -m prozesscode.obs add --titel T --quelle User --impact MITTEL "
-        "--haeufigkeit gelegentlich --kategorie TOOLING --kontext Doku --beobachtung B "
+        "--haeufigkeit gelegentlich --beobachtung B "
         "--zusammen-erledigen keiner --aufschubgrund 'User – später'", kopien)
     bloecke = befund["dateien"][0]["bloecke"]
     assert {b["art"] for b in bloecke} == {"neu"}
@@ -112,7 +112,7 @@ def test_ein_neuer_eintrag_ist_als_ganzer_eintrag_markiert(kopien):
     """Der Mod zeigt dann einen Hinweis „neuer Eintrag" statt jede Zeile grün zu hinterlegen (S143)."""
     befund = td_diff.befund(
         "python3 -m prozesscode.obs add --titel T --quelle User --impact MITTEL "
-        "--haeufigkeit gelegentlich --kategorie TOOLING --kontext Doku --beobachtung B "
+        "--haeufigkeit gelegentlich --beobachtung B "
         "--zusammen-erledigen keiner --aufschubgrund 'User – später'", kopien)
     [block] = [b for b in befund["dateien"][0]["bloecke"]
                if any(_text(z).startswith("OBS-") for z in b["zeilen"])]
@@ -150,8 +150,7 @@ def test_ein_scheiternder_befehl_nennt_den_grund_statt_eines_diffs(kopien):
 
 def _obs_add(beobachtung: str) -> str:
     return ("python3 -m prozesscode.obs add --titel T --quelle User --impact MITTEL "
-            "--haeufigkeit gelegentlich --kategorie TOOLING --kontext Doku "
-            f"--beobachtung '{beobachtung}' --zusammen-erledigen keiner "
+            f"--haeufigkeit gelegentlich --beobachtung '{beobachtung}' --zusammen-erledigen keiner "
             "--aufschubgrund 'User – später'")
 
 

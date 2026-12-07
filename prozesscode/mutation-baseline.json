@@ -187,7 +187,7 @@
   "prozesscode.hooks.check-obs-capture": {
     "beurteilbar": 95,
     "getoetet": 95,
-    "messung": "mutmut 3.8.1, Wertung 3"
+    "messung": "mutmut 3.9.0, Wertung 3"
   },
   "prozesscode.hooks.check-oq-capture": {
     "beurteilbar": 80,
@@ -319,11 +319,6 @@
     "getoetet": 103,
     "messung": "mutmut 3.8.1, Wertung 3"
   },
-  "prozesscode.kontext_tags": {
-    "beurteilbar": 26,
-    "getoetet": 21,
-    "messung": "mutmut 3.8.1, Wertung 3"
-  },
   "prozesscode.lessons": {
     "beurteilbar": 485,
     "getoetet": 300,
@@ -345,9 +340,9 @@
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.obs": {
-    "beurteilbar": 583,
-    "getoetet": 138,
-    "messung": "mutmut 3.8.1, Wertung 3"
+    "beurteilbar": 555,
+    "getoetet": 126,
+    "messung": "mutmut 3.9.0, Wertung 3"
   },
   "prozesscode.obs-archive": {
     "beurteilbar": 157,
@@ -360,9 +355,9 @@
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.obs_entry": {
-    "beurteilbar": 508,
-    "getoetet": 428,
-    "messung": "mutmut 3.8.1, Wertung 3"
+    "beurteilbar": 490,
+    "getoetet": 418,
+    "messung": "mutmut 3.9.0, Wertung 3"
   },
   "prozesscode.obs_parse": {
     "beurteilbar": 281,

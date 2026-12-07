@@ -31,7 +31,6 @@ def _obs(
         "- Quelle: Orchestrator\n"
         "- Status: NEU\n"
         "- Impact: MITTEL    Häufigkeit: gelegentlich\n"
-        "- Kategorie: PROZESS    Kontext: Skill-Nutzung\n"
         f"- Beobachtung: {beobachtung}\n"
         f"{verwandt_zeile}"
         f"{entscheidung}"
@@ -173,6 +172,13 @@ def test_violation_names_the_entry_and_the_offending_value():
 def test_invented_field_in_a_new_entry_is_blocked():
     post = _obs("OBS-S100-1", extra="- Kandidaten: A) Hook bauen B) Guideline schärfen\n")
     assert [v[0] for v in hook.find_violations("", post)] == ["OBS-S100-1"]
+
+
+def test_category_line_in_a_new_entry_is_blocked():
+    """Kategorie und Kontext-Tag gehören nicht zum Format. Im Archiv stehen sie noch – das ist
+    unschädlich, weil der Hook nur neu erfasste Einträge prüft."""
+    post = _obs("OBS-S100-1", extra="- Kategorie: PROZESS    Kontext: Doku\n")
+    assert hook.find_violations("", post) == [("OBS-S100-1", "unbekanntes Feld `- Kategorie:`")]
 
 
 def test_drain_may_add_fields_to_an_existing_entry():

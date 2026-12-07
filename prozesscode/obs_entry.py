@@ -19,14 +19,13 @@ kanonisch festgelegt – dieselbe Kopplung wie `obs_parse.py` und `check-obs-cap
 import re
 from pathlib import Path
 
-from . import eintrag_felder, kontext_tags
+from . import eintrag_felder
 from .eintrag_felder import AUFSCHUB_FELD
 from .obs_parse import OBS_FILE
 from .repo_kontext import current_session, repo_root
 
 IMPACT_WERTE = ("KRITISCH", "HOCH", "MITTEL", "GERING")
 HAEUFIGKEIT_WERTE = ("gelegentlich", "häufig", "dauerhaft")
-KATEGORIE_WERTE = ("PROZESS", "AGENT", "QUALITÄT", "TOOLING")
 
 # Genau der Wert, den check-obs-capture.py bei der Erfassung zulässt.
 KANON_OFFEN = "offen - beim Drain Kandidaten erstellen und bewerten"
@@ -111,9 +110,9 @@ def _pruefe(name: str, wert: str, erlaubt: tuple[str, ...]) -> None:
         raise ValueError(f"{name}: '{wert}' ist nicht zulässig. Erlaubt: {', '.join(erlaubt)}")
 
 
-# Felder, die je Eintrag auf einer EIGENEN Zeile stehen. `Häufigkeit` und `Kontext` fehlen
-# absichtlich – sie teilen sich eine Zeile mit `Impact` bzw. `Kategorie`.
-FELDER_EIGENE_ZEILE = ("Quelle", "Status", "Impact", "Kategorie", "Beobachtung",
+# Felder, die je Eintrag auf einer EIGENEN Zeile stehen. `Häufigkeit` fehlt absichtlich – es
+# teilt sich eine Zeile mit `Impact`.
+FELDER_EIGENE_ZEILE = ("Quelle", "Status", "Impact", "Beobachtung",
                        "Vorprägung", "Zusammen-erledigen", AUFSCHUB_FELD,
                        "Entscheidung/Maßnahme", "Bezug")
 
@@ -195,7 +194,7 @@ def _pruefe_zusammen(wert: str) -> str:
 
 
 def format_entry(oid: str, titel: str, quelle: str, impact: str, haeufigkeit: str,
-                 kategorie: str, kontext: str, beobachtung: str, bezug: str | None,
+                 beobachtung: str, bezug: str | None,
                  zusammen: str = "", vorpraegung: str | None = None, *,
                  aufschubgrund: str) -> str:
     """Baut einen formatgetreuen Eintrag. `Entscheidung/Maßnahme` ist bewusst nicht setzbar.
@@ -206,9 +205,6 @@ def format_entry(oid: str, titel: str, quelle: str, impact: str, haeufigkeit: st
     """
     _pruefe("Impact", impact, IMPACT_WERTE)
     _pruefe("Häufigkeit", haeufigkeit, HAEUFIGKEIT_WERTE)
-    _pruefe("Kategorie", kategorie, KATEGORIE_WERTE)
-    # Kontext-Tags stehen in process.md, nicht hier – siehe kontext_tags.py (OBS-S116-4).
-    _pruefe("Kontext", kontext, kontext_tags.erlaubte())
     zusammen_wert = _pruefe_zusammen(zusammen)
     quelle = eintrag_felder.pruefe_quelle(quelle, kombinierbar=True)
     aufschub = eintrag_felder.pruefe_aufschubgrund(aufschubgrund)
@@ -220,7 +216,6 @@ def format_entry(oid: str, titel: str, quelle: str, impact: str, haeufigkeit: st
         f"- Quelle: {quelle}",
         "- Status: NEU",
         f"- Impact: {impact}    Häufigkeit: {haeufigkeit}",
-        f"- Kategorie: {kategorie}    Kontext: {kontext.strip()}",
         f"- Beobachtung: {beobachtung.strip()}",
     ]
     # Zwischen Beobachtung und Entscheidung: Beim Lesen der Datei ist damit sichtbar, wo die
