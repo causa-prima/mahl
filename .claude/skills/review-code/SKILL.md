@@ -77,9 +77,10 @@ Alle zutreffenden Agenten parallel spawnen – sie reviewen denselben Diff und h
 
 Agent-Prompts enthalten (je Agent):
 - Geänderte Dateien / git diff
-- Anforderung: jedes Finding nennt Schweregrad (❌/⚠️), den **Anker** der verletzten Regel
-  (`Regel: CGT-result`; `Regel: keine`, wenn es ein Urteil ohne geschriebene Regel ist) und
-  eine Begründung (nicht nur die Guideline zitieren). Der Anker, nicht Datei + Abschnittstitel:
+- Anforderung: jedes Finding nennt Schweregrad (❌/⚠️), die **Klasse** samt `Folge:` (bei einer
+  Abwägung auch `Kehrseite:`) nach [Finding-Klassen](#RVC-finding-klassen), den **Anker** der
+  verletzten Regel (`Regel: CGT-result`; `Regel: keine`, wenn es ein Urteil ohne geschriebene
+  Regel ist) und eine Begründung (nicht nur die Guideline zitieren). Der Anker, nicht Datei + Abschnittstitel:
   Nur an ihm lässt sich aus den Logs zählen, welche Abschnitte der Guidelines Findings tragen
   und ob der Implementer den Abschnitt vorher abgerufen hatte – die Grundlage dafür, die
   Pflichtlektüre auf das Nötige zu kürzen, ohne dass Fehler durch Nichtgelesenes entstehen.
@@ -161,6 +162,29 @@ Auditor-Report ersetzt sie nie.
 Versehen, nicht Absicht. Ein Finding zu einer Umgehungsform zählt nur, wenn ein Agent sie
 plausibel beim normalen Arbeiten schreibt; keine offene Umgehungssuche beauftragen.
 
+<a id="RVC-finding-klassen"></a>
+### Finding-Klassen
+
+Jedes ⚠️/❌ trägt eine Klasse und die Folge, die einträte, bliebe die Stelle so. Die Klasse
+bestimmt, was mit dem Finding geschieht – nicht der Schweregrad:
+
+| Klasse | Wann | Weg |
+|---|---|---|
+| `Defekt` | Verhalten ist falsch, oder ein Test würde im Fehlerfall nicht rot bzw. prüft etwas anderes, als er behauptet | umsetzen |
+| `Regel` | verletzt eine geschriebene Regel – gemessen an ihrer Absicht, nicht am Wortlaut. Duplikate, Historie-Kommentare und Magic Values sind Regeln, kein Geschmack | umsetzen |
+| `Abwägung` | beide Formen haben Gründe, der Fix hat eine Kehrseite (Meldung wortgenau pinnen oder lockern, `toHaveCount(0)` oder `toBeHidden()`) | der Orchestrator entscheidet einmal und schreibt die Begründung als Warum-Kommentar an die Stelle |
+| `Geschmack` | keine Regel und keine konkrete Folge – meist Lesbarkeit | kann umgesetzt werden, muss nicht; was bleibt, sammelt das [Design-Review](../implementing-scenario/SKILL.md#IMP-design-review) am Ende der Story-Stufe |
+
+Pflichtfelder neben `Regel:`: `Klasse:`, `Folge:` (bei Geschmack „keine"), bei `Abwägung` zusätzlich
+`Kehrseite:` – was für die jetzige Form spricht.
+
+Grund: Eine Nachklassifikation von sieben Review-Loops (223 Funde ab Runde 2) fand
+zehn Defekte; der Großteil war Geschmack oder Abwägung (Urteil aus den Berichten, ohne Blick in den
+Code – einige als Geschmack gezählte Funde waren eigentlich Regelverstöße). Deren Fixes erzeugten neuen Code, an dem
+die nächste Runde ansetzte (42 % der Folgefunde), und Abwägungen pendelten zwischen den Runden: Ein
+Auditor ohne Vorwissen sieht nicht, dass die Gegenrichtung schon erwogen wurde. Steht die Begründung
+als Kommentar an der Stelle, sieht er es – ohne dass ihm frühere Runden mitgegeben werden.
+
 <a id="RVC-findings-zusammenfuehren"></a>
 ### Findings zusammenführen
 
@@ -180,6 +204,13 @@ nicht an seinem schwächsten Teilargument. Dasselbe gilt für die Einstufung ein
 Hinweis sei ein Fehlalarm: übernehmen erst nach eigener Prüfung. Grund: Zwei Findings sollten
 schon mit dem Wortlaut verworfen werden, deren Kern gültig war – eins davon längst als Schuld erfasst.
 
+**Ein Testlücken-Finding wird nur nach einer Gegenprobe verworfen.** Behauptet ein Finding, ein Test
+würde im Fehlerfall nicht rot (Sortierung ungepinnt, Assertion vakuös, nur eine Richtung geprüft), wird
+der Fehler eingebaut und der Test laufen gelassen – ein Argument reicht zum Verwerfen nicht. Grund: Zwei
+der zehn Defekte, die erst spätere Runden fanden ([Finding-Klassen](#RVC-finding-klassen)), hatte Runde 1 schon gemeldet;
+sie waren verworfen bzw. vertagt worden, obwohl sich die Behauptung durch Einbauen des Fehlers
+hätte prüfen lassen.
+
 **Kehrt ein Finding einen Fix einer früheren Runde um** (dieselbe Stelle, Gegenrichtung: etwa ein
 Typ, den die Vorrunde flach gemacht hat, soll wieder abgeleitet werden), legt der Orchestrator beide
 Begründungen nebeneinander und entscheidet einmal. Umgesetzt wird es nur mit einem Argument, das die
@@ -198,8 +229,10 @@ die Runden kennt – ohne diese Prüfung pendelt der Loop, und jede Runde kostet
    „kommt aus einem Review-Finding" ist kein Ausnahmegrund. Fehlt es, gehört es vor dem Fix ins
    Feature-File; ist das zu groß für jetzt, wird der Fix zurückgestellt (wie Schritt 1). Begründung
    und Ablage-Regel: [Review-Loop](../implementing-scenario/SKILL.md#IMP-review-loop), Szenario-Frage.
-3. **Sonst sofort umsetzen** – gilt für ❌ und ⚠️ gleichermaßen; Aufschieben kostet mehr Verwaltung
-   als der Fix. **Wer** umsetzt, hängt vom Aufruf ab:
+3. **Sonst nach der Klasse** ([Finding-Klassen](#RVC-finding-klassen)): `Defekt` und `Regel` sofort
+   umsetzen – ❌ und ⚠️ gleichermaßen; Aufschieben kostet mehr Verwaltung als der Fix. Eine `Abwägung`
+   einmal entscheiden und die Begründung an die Stelle schreiben; `Geschmack` nach Ermessen.
+   **Wer** umsetzt, hängt vom Aufruf ab:
    - **Im Review-Loop von `implementing-scenario`:**
      - **Trivial** (Namen, Kommentare, Formatierung, Extraktion ohne Verhaltensänderung) → der
        Orchestrator selbst. Hat er dabei Code angefasst, führt er `qa-check` erneut aus – als Beleg,
@@ -224,10 +257,11 @@ Schuld-Punkte, darunter eine dauerhaft deaktivierbare Schaltfläche ohne Retry-W
 
 ```
 ❌ Must Fix:
-- [Quelle: Selbstcheck|Agent] [Datei:Zeile] [Regel: <ANKER>|keine] <Beschreibung>
+- [Quelle: Selbstcheck|Agent] [Datei:Zeile] [Klasse: …] [Regel: <ANKER>|keine] <Beschreibung> – Folge: …
 
 ⚠️ Improvements:
-- [Quelle: Selbstcheck|Agent] [Datei:Zeile] [Regel: <ANKER>|keine] <Beschreibung>
+- [Quelle: Selbstcheck|Agent] [Datei:Zeile] [Klasse: …] [Regel: <ANKER>|keine] <Beschreibung> – Folge: …
+  (bei Abwägung zusätzlich: Kehrseite: …)
 
 Suppression-Bewertung:
 - [Datei:Zeile] → valide | ❌ Begründung unzureichend: <Warum>

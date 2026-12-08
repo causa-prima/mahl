@@ -164,6 +164,17 @@ def test_vor_dem_compact_geladenes_zaehlt_nicht_erhaltene_nachrichten_schon(tmp_
                                       (3, "Hook PostToolUse:Edit", ["CGP-gegenprobe"])]
 
 
+def test_ueber_den_ganzen_log_zaehlt_auch_vor_dem_compact_geladenes(tmp_path):
+    # Given – die Regel-Inventur fragt, ob eine Regel in der Session überhaupt geladen wurde
+    pfad = _log(tmp_path, _skill("kaizen", '<a id="KZN-takt"></a>'), *_compact(),
+                _skill("committing", '<a id="CMT-gesamtpruefung"></a>'))
+    # When
+    auswertung = rq.auswerten(pfad, None, seit_compact=False)
+    # Then – beide Skills; die Zusammenfassung lädt keinen Anker
+    assert [rq.geladene_anker(q.text) for q in auswertung.quellen if rq.geladene_anker(q.text)] == [
+        ["KZN-takt"], ["CMT-gesamtpruefung"]]
+
+
 def test_zusammenfassung_nach_der_grenze_setzt_nicht_noch_einmal_zurueck(tmp_path):
     # Given – zwischen Grenze und Zusammenfassung spielt Claude Code schon Anhänge ein
     grenze, zusammenfassung = _compact()

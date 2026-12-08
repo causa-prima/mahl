@@ -809,6 +809,13 @@ def matches_story(text: str, story: str) -> bool:
     return story_tag in feature_tags(text)
 
 
+def _phase_suffix(group: dict) -> str:
+    """Die Phase eines offenen Laufs – daran erkennt das Design-Review das Ende einer Story-Stufe.
+
+    Ohne Phase nichts: Das meldet `--check` als Fehler, hier wäre es nur ein zweiter Ort dafür."""
+    return f" · Phase:{group['phase']}" if group["phase"] else ""
+
+
 def _cmd_list(only_open: bool, story: str | None = None) -> int:
     """Listet offene bzw. erledigte Läufe je Feature-Datei – ohne die Datei öffnen zu müssen.
 
@@ -835,7 +842,7 @@ def _cmd_list(only_open: bool, story: str | None = None) -> int:
         header = f"=== {path.name}" + (f" ({ftags})" if ftags else "") + " ==="
         print(header)
         for g in groups:
-            note = waiting_note(g, all_groups, implemented) if only_open else ""
+            note = _phase_suffix(g) + waiting_note(g, all_groups, implemented) if only_open else ""
             print(f"  {format_run(g)}{note}")
     if not any_output:
         print(f"(keine {label}n Läufe)")

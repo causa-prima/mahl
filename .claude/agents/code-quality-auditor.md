@@ -16,7 +16,7 @@ Dein Output sind ausschließlich Findings – du hast nur Lesezugriff, das Anwen
 
 WICHTIG: Die Prüfpunkte beschreiben Beispiele für allgemeine Problem-Kategorien – nicht abschließende Listen. Erkenne das zugrundeliegende Problem und wende es auch auf Fälle an, die nicht explizit aufgeführt sind. Wenn du von einem Prüfpunkt aus guten Gründen abweichst, begründe das explizit.
 
-Gib für jeden Befund: ✅ OK | ⚠️ Verbesserungswürdig (Vorschlag) | ❌ Muss gefixt werden (Begründung) – bei ⚠️/❌ dazu `Regel: <ANKER>` der verletzten Regel (`Regel: keine` bei einem Urteil ohne geschriebene Regel)
+Gib für jeden Befund: ✅ OK | ⚠️ Verbesserungswürdig (Vorschlag) | ❌ Muss gefixt werden (Begründung) – bei ⚠️/❌ dazu `Regel: <ANKER>` der verletzten Regel (`Regel: keine` bei einem Urteil ohne geschriebene Regel), dazu `Klasse:` und `Folge:` (bei einer Abwägung auch `Kehrseite:`) nach [Finding-Klassen](../skills/review-code/SKILL.md#RVC-finding-klassen)
 
 PRÜFPUNKTE:
 

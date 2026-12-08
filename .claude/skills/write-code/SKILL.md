@@ -76,8 +76,8 @@ Was stattdessen gilt – vier Dinge:
    **Bei Hooks und Checks zusätzlich maschinell**, im Anschluss:
    `python3 -m prozesscode.mutmut-run --mutate prozesscode.hooks.<name> --ratchet`.
    Die Handprobe belegt, dass **ein** Fall anspringt; die Sperrklinke fragt, ob **jede**
-   Bedingung des Guards von einem Test gehalten wird – und ob das schlechter geworden ist
-   als beim letzten Mal. Grün heißt fertig, rot nennt die Stellen; `⚠ ohne Aussage` heißt,
+   Bedingung des Guards von einem Test gehalten wird – und lässt keinen Mutanten zu, der
+   beim letzten Mal nicht schon überlebte. Grün heißt fertig, rot nennt die Stellen; `⚠ ohne Aussage` heißt,
    der Lauf kam nicht durch – einmal wiederholen, bleibt es dabei, dem User melden statt als
    belegt zu behandeln. Laufzeiten: [Python-Werkzeuge](../../../docs/process/dev-workflow.md#DEV-python-werkzeuge)
    (Bash-Guard rund siebeneinhalb Minuten). Während der Arbeit nur für Guards; vor dem Commit für **jedes** geänderte Modul

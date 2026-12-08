@@ -1,0 +1,19 @@
+
+> mahl-client@0.0.0 test
+> vitest run src/pages/zz-konsole.test.tsx --silent=false
+
+
+ RUN  v5.1.2 /home/kieritz/repos/mahl/Client
+
+stdout | src/pages/zz-konsole.test.tsx > zz > zz_log
+zz Messwert 42
+
+stderr | src/pages/zz-konsole.test.tsx > zz > zz_warn_mehrzeilig
+zz Warnung
+zweite Zeile
+
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  16:21:13
+   Duration  304ms (environment 58%, setup 33%, transform 4%, tests 2%, worker 2%, import 1%)

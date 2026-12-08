@@ -806,7 +806,7 @@ ALLOW_PATTERNS: list[tuple[re.Pattern[str], str | None, str]] = [
 # `pytest` führt Testcode aus; was der schreibt, liegt in tmp_path, nicht im Arbeitsbaum.
 # ---------------------------------------------------------------------------
 AUDITOREN = frozenset({
-    "code-quality-auditor", "functional-correctness-auditor", "security-auditor",
+    "code-quality-auditor", "design-auditor", "functional-correctness-auditor", "security-auditor",
     "test-quality-auditor", "ux-ui-auditor", "workflow-auditor",
 })
 # Das Paket-Muster der Allow-Liste erlaubt jedes Modul, auch solche, die ohne Rückfrage

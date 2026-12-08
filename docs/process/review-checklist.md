@@ -84,7 +84,7 @@ Alle Punkte sind **Probleme, die gefunden und gefixt werden müssen**. Ein Haken
 - [ ] `T?` (nullable) als **Property-Typ** eines Domain-Typs verwendet, obwohl null einen semantischen Sonderzustand bedeutet?
   → Ein eigener Sum-Type: `closed record` mit eigenem Fall für „unbekannt" ([Sum Types](../guidelines/csharp-sumtypes.md#SUM-sum-types)). `T?` als Domain-Property ist verboten – auch nicht als "pragmatischer Shortcut".
   → Nullable als **Parameter** einer Factory-Methode ist OK (Systemgrenze zu DTO/Primitives).
-  → Nullable ist außerdem erlaubt in: DbTypes (`Server/Data/DatabaseTypes/`), DTOs, ASP.NET Options/Settings.
+  → Nullable ist außerdem erlaubt in: DbTypes (`Infrastructure/DatabaseTypes/`), DTOs, ASP.NET Options/Settings.
 
 - [ ] Neue `record`-Properties haben `set` statt `init`?
 

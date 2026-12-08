@@ -1,9 +1,9 @@
 """Tests für die Sperrklinke von mutmut-run.py – `--ratchet`.
 
 Die Sperrklinke beantwortet die Frage, die ein einzelner Lauf nicht beantworten kann:
-*Ist die Testgüte dieses Moduls schlechter als beim letzten Mal?* Ohne einen festgehaltenen
-Vorher-Wert ist eine Mutationszahl nur eine Momentaufnahme – man sieht, dass 34 Mutanten
-überleben, aber nicht, ob es gestern 12 waren.
+*Überlebt in diesem Modul ein Mutant, der beim letzten Mal nicht überlebte?* Ohne einen
+festgehaltenen Vorher-Stand ist ein Lauf nur eine Momentaufnahme – man sieht, dass 34 Mutanten
+überleben, aber nicht, ob es gestern 12 waren oder ob dieselben.
 
 Bewusst KEIN Gate (kein Hook, kein Commit-Zwang) – Grund in `docs/process/dev-workflow.md#DEV-python-werkzeuge`.
 Die Klinke greift nur, wenn jemand sie zieht.
@@ -66,93 +66,133 @@ def test_das_modul_ist_der_name_ohne_den_mutantenteil():
 
 
 # --- Die Klinke --------------------------------------------------------------
-def test_erstaufnahme_ist_kein_befund():
-    """Beim ersten Lauf gibt es kein Vorher – das ist kein Rückschritt, sondern der Start."""
-    zeilen, schlechter, neu = mr.ratchet({"prozesscode.a": (3, 4)}, {})
+def befunde(*schluessel: str, modul: str = "prozesscode.a") -> dict:
+    """Offene Befunde eines Moduls, wie `befunde_je_modul` sie liefert: je Schlüssel ein
+    Mutant, benannt nach dem Schlüssel – so steht im Test, welcher gemeldet wird."""
+    return {modul: sorted((s, f"{modul}.x_f__mutmut_{s}") for s in schluessel)}
+
+
+def stand(getoetet: int, beurteilbar: int, *ueberlebend: str) -> dict:
+    return {"getoetet": getoetet, "beurteilbar": beurteilbar,
+            "ueberlebend": sorted(ueberlebend)}
+
+
+def test_erstaufnahme_ohne_ueberlebende_ist_kein_befund():
+    """Neues Modul, alles getötet: Das ist der Start, und die leere Liste wird festgehalten."""
+    zeilen, schlechter, neu = mr.ratchet({"prozesscode.a": (3, 3)}, {}, {})
     assert not schlechter
-    assert neu == {"prozesscode.a": {"getoetet": 3, "beurteilbar": 4}}
-    assert any("neu aufgenommen" in z for z in zeilen)
+    assert neu == {"prozesscode.a": stand(3, 3)}
+    assert zeilen == ["  prozesscode.a: 100.0 % – neu aufgenommen"]
+
+
+def test_im_neuen_modul_ueberlebt_keiner():
+    """Neuer Code wird vollständig getötet – ein Modul ohne Baseline IST neuer Code (alle
+    bestehenden stehen darin)."""
+    zeilen, schlechter, neu = mr.ratchet({"prozesscode.a": (3, 4)}, {}, befunde("s1"))
+    assert schlechter and neu is None
+    assert zeilen == ["  prozesscode.a: 75.0 % – neues Modul, 1 Mutant(en) nicht getötet  "
+                      "NEU ÜBERLEBT",
+                      "    prozesscode.a.x_f__mutmut_s1"]
 
 
 def test_gleichstand_geht_durch():
-    """Sonst müsste jede Änderung den Score ERHÖHEN – das wäre keine Sperrklinke mehr,
-    sondern eine Steigerungspflicht."""
-    basis = {"prozesscode.a": {"getoetet": 3, "beurteilbar": 4}}
-    _zeilen, schlechter, neu = mr.ratchet({"prozesscode.a": (3, 4)}, basis)
+    """Sonst müsste jede Änderung einen Überlebenden töten – das wäre keine Sperrklinke
+    mehr, sondern eine Steigerungspflicht für jedes Modul mit Altlast."""
+    basis = {"prozesscode.a": stand(3, 4, "s1")}
+    zeilen, schlechter, neu = mr.ratchet({"prozesscode.a": (3, 4)}, basis, befunde("s1"))
     assert not schlechter
     assert neu is None  # nichts fortzuschreiben
+    assert zeilen == ["  prozesscode.a: 75.0 % – unverändert"]
 
 
-def test_verschlechterung_schlaegt_an():
-    basis = {"prozesscode.a": {"getoetet": 3, "beurteilbar": 4}}
-    zeilen, schlechter, neu = mr.ratchet({"prozesscode.a": (2, 4)}, basis)
+def test_ein_neuer_ueberlebender_reisst_die_klinke():
+    basis = {"prozesscode.a": stand(3, 4, "s1")}
+    zeilen, schlechter, neu = mr.ratchet({"prozesscode.a": (3, 5)}, basis, befunde("s1", "s2"))
     assert schlechter
     assert neu is None  # eine gerissene Klinke schreibt NIE fort
-    assert any("75" in z and "50" in z for z in zeilen)
+    assert zeilen == ["  prozesscode.a: 75.0 % → 60.0 %  NEU ÜBERLEBT: 1",
+                      "    prozesscode.a.x_f__mutmut_s2"]
 
 
-def test_verbesserung_zieht_die_baseline_nach():
-    """Ohne Fortschreiben friert die Klinke beim ersten Glücksfall ein und deckt jede
-    spätere Verschlechterung bis auf das alte Niveau."""
-    basis = {"prozesscode.a": {"getoetet": 2, "beurteilbar": 4}}
-    zeilen, schlechter, neu = mr.ratchet({"prozesscode.a": (3, 4)}, basis)
+def test_ein_tausch_von_ueberlebenden_reisst_die_klinke():
+    """Der Fall, für den die Liste da ist: s1 wird jetzt getötet, s2 überlebt neu. Zahl und
+    Score bleiben gleich – an ihnen sähe die Klinke nichts."""
+    basis = {"prozesscode.a": stand(3, 4, "s1")}
+    _zeilen, schlechter, _neu = mr.ratchet({"prozesscode.a": (3, 4)}, basis, befunde("s2"))
+    assert schlechter
+
+
+def test_dieselbe_mutation_einmal_mehr_reisst_die_klinke():
+    """Zwei gleiche Mutationen in einem Modul haben denselben Schlüssel – gezählt wird
+    trotzdem jede."""
+    basis = {"prozesscode.a": stand(3, 4, "s1")}
+    gleich = {"prozesscode.a": [("s1", "prozesscode.a.x_f__mutmut_1"),
+                                ("s1", "prozesscode.a.x_g__mutmut_1")]}
+    zeilen, schlechter, _neu = mr.ratchet({"prozesscode.a": (3, 5)}, basis, gleich)
+    assert schlechter
+    assert zeilen[0] == "  prozesscode.a: 75.0 % → 60.0 %  NEU ÜBERLEBT: 1"
+
+
+def test_weniger_ueberlebende_ziehen_die_baseline_nach():
+    """Ohne Fortschreiben deckte ein getöteter Überlebender, der später wieder überlebt,
+    seinen Rückfall selbst."""
+    basis = {"prozesscode.a": stand(2, 4, "s1", "s2")}
+    zeilen, schlechter, neu = mr.ratchet({"prozesscode.a": (3, 4)}, basis, befunde("s1"))
     assert not schlechter
-    assert neu == {"prozesscode.a": {"getoetet": 3, "beurteilbar": 4}}
-    assert any("→" in z for z in zeilen)
-
-
-def test_wachsender_code_mit_ungetesteten_stellen_ist_eine_verschlechterung():
-    """Gleich viele getötete, aber mehr beurteilbare Mutanten: Der Anteil sinkt, und genau
-    das soll die Klinke fangen – neuer Code ohne Tests."""
-    basis = {"prozesscode.a": {"getoetet": 3, "beurteilbar": 4}}
-    _zeilen, schlechter, _neu = mr.ratchet({"prozesscode.a": (3, 6)}, basis)
-    assert schlechter
-
-
-def test_vergleich_rechnet_in_bruechen_nicht_in_prozenten():
-    """Gerundet verschwinden kleine Rückschritte: 10000/30000 und 10001/30004 sind auf zwei
-    Nachkommastellen beide 33.33 %, als Bruch ist der zweite kleiner – und drei offene
-    Befunde mehr."""
-    basis = {"prozesscode.a": {"getoetet": 10000, "beurteilbar": 30000}}
-    _zeilen, schlechter, _neu = mr.ratchet({"prozesscode.a": (10001, 30004)}, basis)
-    assert schlechter
+    assert neu == {"prozesscode.a": stand(3, 4, "s1")}
+    assert zeilen == ["  prozesscode.a: 50.0 % → 75.0 %  (Baseline nachgezogen)"]
 
 
 @pytest.mark.parametrize("gemessen", [
     (1171, 1193),  # vier getötete Mutanten mit ihrem Code gelöscht (Bash-Guard)
     (1174, 1196),  # ein getöteter Mutant kippt je nach Testreihenfolge in den Timeout
 ])
-def test_sinkender_bruch_ohne_neue_offene_befunde_ist_kein_rueckschritt(gemessen):
-    """Rückschritt heißt: Der Bruch sinkt UND es gibt mehr offene Befunde (überlebt oder
-    ohne deckenden Test). Sinkt nur der Bruch, sind getötete Mutanten weggefallen – mit
-    gelöschtem Code oder in den Timeout, der außerhalb des Bruchs steht. Ein Rückschritt
-    dafür bestrafte das Löschen gut getesteten Codes."""
-    basis = {"prozesscode.a": {"getoetet": 1175, "beurteilbar": 1197}}
-    zeilen, schlechter, neu = mr.ratchet({"prozesscode.a": gemessen}, basis)
+def test_weggefallene_getoetete_mutanten_sind_kein_rueckschritt(gemessen):
+    """Der Anteil sinkt, die Überlebenden sind dieselben: Wer gut getesteten Code löscht,
+    darf dafür nicht rot sehen. Fortgeschrieben wird trotzdem – der Score in der Datei soll
+    den Stand zeigen."""
+    alte = [f"s{i}" for i in range(22)]
+    basis = {"prozesscode.a": stand(1175, 1197, *alte)}
+    zeilen, schlechter, neu = mr.ratchet({"prozesscode.a": gemessen}, basis, befunde(*alte))
     assert not schlechter
-    # Fortgeschrieben – sonst deckte der alte Stand später neue offene Befunde bis zur
-    # Höhe der weggefallenen.
-    assert neu == {"prozesscode.a": {"getoetet": gemessen[0], "beurteilbar": gemessen[1]}}
-    assert zeilen == [
-        "  prozesscode.a: 98.2 % → 98.2 %  (offene Befunde nicht gestiegen: 22 → 22, "
-        "Baseline nachgezogen)"]
+    assert neu == {"prozesscode.a": stand(*gemessen, *alte)}
+    assert zeilen == ["  prozesscode.a: 98.2 % → 98.2 %  (Baseline nachgezogen)"]
 
 
-def test_nach_geloeschtem_code_zaehlen_neue_offene_befunde_ab_dem_neuen_stand():
-    """Gelöschter Code mit 5 Überlebenden (und vielen getöteten – der Bruch sinkt), danach
-    neuer mit 5: Gegen die alte Baseline (22 offen) wäre das kein Anstieg; gegen die
-    nachgezogene (17) schon."""
-    basis = {"prozesscode.a": {"getoetet": 1175, "beurteilbar": 1197}}
-    _z, geloescht_schlechter, nachgezogen = mr.ratchet({"prozesscode.a": (900, 917)}, basis)
-    assert not geloescht_schlechter
-    _z, schlechter, _neu = mr.ratchet({"prozesscode.a": (900, 922)}, nachgezogen)
-    assert schlechter
+# Einträge aus der Zeit, als die Klinke nur zählte, tragen keine Liste. Bis zum ersten Lauf
+# auf ihrem Modul gilt die Zahl.
+def test_alter_eintrag_ohne_liste_reisst_bei_mehr_ueberlebenden():
+    basis = {"prozesscode.a": {"getoetet": 3, "beurteilbar": 4}}
+    zeilen, schlechter, neu = mr.ratchet({"prozesscode.a": (5, 7)}, basis, befunde("s1", "s2"))
+    assert schlechter and neu is None
+    assert zeilen == ["  prozesscode.a: 1 → 2 offene Befunde  NEU ÜBERLEBT (die Baseline kennt "
+                      "nur die Zahl, nicht welche – alle: --ergebnisse)"]
+
+
+def test_alter_eintrag_ohne_liste_haelt_die_ueberlebenden_erstmals_einzeln_fest():
+    basis = {"prozesscode.a": {"getoetet": 3, "beurteilbar": 5}}
+    zeilen, schlechter, neu = mr.ratchet({"prozesscode.a": (3, 5)}, basis, befunde("s1", "s2"))
+    assert not schlechter
+    assert neu == {"prozesscode.a": stand(3, 5, "s1", "s2")}
+    assert zeilen == ["  prozesscode.a: 60.0 % → 60.0 %  (Überlebende erstmals einzeln "
+                      "festgehalten)"]
+
+
+def test_unlesbare_mutationen_werden_nicht_verglichen():
+    """Ohne Schlüssel lässt sich nicht sagen, welcher Mutant neu ist – „keiner" wäre
+    erfunden, „alle" ebenso."""
+    basis = {"prozesscode.a": stand(3, 4, "s1")}
+    zeilen, schlechter, neu = mr.ratchet({"prozesscode.a": (2, 4)}, basis,
+                                         {"prozesscode.a": None})
+    assert not schlechter and neu is None
+    assert zeilen == ["  prozesscode.a: 50.0 % – Mutationen im Mutantenbaum nicht lesbar, "
+                      "kein Vergleich mit der Baseline (Abhilfe: --frisch)"]
 
 
 def test_ein_modul_ohne_score_wird_uebergangen():
     """0/0 lässt sich mit nichts vergleichen – weder als Rückschritt noch als Fortschritt."""
-    basis = {"prozesscode.a": {"getoetet": 3, "beurteilbar": 4}}
-    zeilen, schlechter, neu = mr.ratchet({"prozesscode.a": (0, 0)}, basis)
+    basis = {"prozesscode.a": stand(3, 4, "s1")}
+    zeilen, schlechter, neu = mr.ratchet({"prozesscode.a": (0, 0)}, basis, {})
     assert not schlechter and neu is None
     assert any("kein bewerteter Mutant" in z for z in zeilen)
 
@@ -160,14 +200,17 @@ def test_ein_modul_ohne_score_wird_uebergangen():
 def test_module_ausserhalb_des_laufs_bleiben_unberuehrt():
     """GEGENPROBE: Ein Ausschnitt darf die Baseline fremder Module nicht anfassen –
     sonst löschte ein `--mutate` auf ein Modul die Historie aller anderen."""
-    basis = {"prozesscode.a": {"getoetet": 1, "beurteilbar": 4},
-             "prozesscode.b": {"getoetet": 2, "beurteilbar": 4}}
-    _zeilen, _schlechter, neu = mr.ratchet({"prozesscode.a": (4, 4)}, basis)
-    assert neu["prozesscode.b"] == {"getoetet": 2, "beurteilbar": 4}
+    basis = {"prozesscode.a": stand(1, 4, "s1", "s2", "s3"),
+             "prozesscode.b": stand(2, 4, "t1", "t2")}
+    _zeilen, _schlechter, neu = mr.ratchet({"prozesscode.a": (4, 4)}, basis, {})
+    assert neu["prozesscode.b"] == stand(2, 4, "t1", "t2")
 
 
 # --- Wer bestimmt das Verdikt? -----------------------------------------------
 _BEFUND = "✗ mutmut: 85 Mutanten bewertet, 31 überlebt, 11 ohne deckenden Test"
+_GERISSEN = ("✗ Sperrklinke gerissen – ein Mutant überlebt, der nicht in der Baseline steht "
+             "(oben mit NEU ÜBERLEBT). Töten, oder ist er äquivalent: Code so umformen, dass "
+             "er nicht entsteht, sonst Pragma mit Grund")
 
 
 def test_bei_gehaltener_klinke_entscheidet_die_klinke_nicht_der_befund():
@@ -222,9 +265,9 @@ def test_geschriebene_baseline_ist_wieder_lesbar(tmp_path, monkeypatch):
 # erfundener Rückschritt ist teurer als gar keine Aussage: Er lässt Tests schreiben, die
 # keine Lücke schließen, und macht die Klinke unglaubwürdig für den echten Fall.
 def test_unvollstaendiger_lauf_meldet_keine_verschlechterung():
-    basis = {"prozesscode.a": {"getoetet": 6, "beurteilbar": 10}}
+    basis = {"prozesscode.a": stand(6, 10, "s1")}
     zeilen, schlechter, _neu = mr.ratchet({"prozesscode.a": (5, 10)}, basis,
-                                          offen={"prozesscode.a": 20})
+                                          befunde("s1", "s2"), offen={"prozesscode.a": 20})
     assert schlechter is False
     assert "unvollständig" in " ".join(zeilen).lower()
 
@@ -232,20 +275,20 @@ def test_unvollstaendiger_lauf_meldet_keine_verschlechterung():
 def test_unvollstaendiger_lauf_schreibt_auch_eine_verbesserung_nicht_fort():
     """Ein Teillauf darf die Messlatte nicht verschieben – in keine Richtung.
 
-    Sonst würde ein zufällig günstiger Ausschnitt zur neuen Baseline und deckte jede
-    spätere echte Verschlechterung bis auf dieses Niveau.
+    Sonst würde ein zufällig günstiger Ausschnitt zur neuen Baseline: Die Überlebenden im
+    nicht gelaufenen Teil fehlten in der Liste und kämen beim nächsten vollen Lauf als neu.
     """
-    basis = {"prozesscode.a": {"getoetet": 5, "beurteilbar": 10}}
+    basis = {"prozesscode.a": stand(5, 10, "s1", "s2")}
     _zeilen, _schlechter, neu = mr.ratchet({"prozesscode.a": (9, 10)}, basis,
-                                           offen={"prozesscode.a": 20})
+                                           befunde("s1"), offen={"prozesscode.a": 20})
     assert neu is None
 
 
 def test_vollstaendiger_lauf_meldet_die_verschlechterung_weiterhin():
     """GEGENPROBE: Ohne offene Mutanten bleibt die Klinke scharf."""
-    basis = {"prozesscode.a": {"getoetet": 6, "beurteilbar": 10}}
+    basis = {"prozesscode.a": stand(6, 10, "s1")}
     _zeilen, schlechter, _neu = mr.ratchet({"prozesscode.a": (5, 10)}, basis,
-                                           offen={"prozesscode.a": 0})
+                                           befunde("s1", "s2"), offen={"prozesscode.a": 0})
     assert schlechter is True
 
 
@@ -297,24 +340,29 @@ def test_der_aufrufpfad_meldet_den_teillauf(tmp_path, monkeypatch, capsys):
 # mutmut 3.8 erzeugte für merke-rueckgaben 94 statt 39 Mutanten: Über einen Versionswechsel
 # hinweg vergleicht die Klinke zwei Instrumente, nicht zwei Teststände.
 def test_andere_messung_setzt_die_baseline_neu_statt_zu_vergleichen():
-    basis = {"prozesscode.a": {"getoetet": 3, "beurteilbar": 4, "messung": "alt"}}
-    zeilen, schlechter, neu = mr.ratchet({"prozesscode.a": (2, 4)}, basis, messung="neu")
+    """Ein neues mutmut bringt neue Mutatoren mit – deren Überlebende in altem Code sind
+    keine neuen."""
+    basis = {"prozesscode.a": {**stand(3, 4, "s1"), "messung": "alt"}}
+    zeilen, schlechter, neu = mr.ratchet({"prozesscode.a": (2, 4)}, basis, befunde("s1", "s2"),
+                                         messung="neu")
     assert not schlechter
-    assert neu == {"prozesscode.a": {"getoetet": 2, "beurteilbar": 4, "messung": "neu"}}
+    assert neu == {"prozesscode.a": {**stand(2, 4, "s1", "s2"), "messung": "neu"}}
     assert any("neu gesetzt" in z and "alt" in z and "neu" in z for z in zeilen)
 
 
 def test_baseline_ohne_messung_gilt_als_andere_messung():
     """Die Einträge von vor der Kennung sind alle mit einem älteren mutmut gemessen."""
     basis = {"prozesscode.a": {"getoetet": 3, "beurteilbar": 4}}
-    _zeilen, schlechter, neu = mr.ratchet({"prozesscode.a": (2, 4)}, basis, messung="neu")
+    _zeilen, schlechter, neu = mr.ratchet({"prozesscode.a": (2, 4)}, basis, befunde("s1", "s2"),
+                                          messung="neu")
     assert not schlechter and neu["prozesscode.a"]["messung"] == "neu"
 
 
 def test_gleiche_messung_vergleicht_wie_bisher():
     """GEGENPROBE: Bei gleichem Instrument bleibt die Klinke scharf."""
-    basis = {"prozesscode.a": {"getoetet": 3, "beurteilbar": 4, "messung": "m"}}
-    _zeilen, schlechter, neu = mr.ratchet({"prozesscode.a": (2, 4)}, basis, messung="m")
+    basis = {"prozesscode.a": {**stand(3, 4, "s1"), "messung": "m"}}
+    _zeilen, schlechter, neu = mr.ratchet({"prozesscode.a": (2, 4)}, basis, befunde("s1", "s2"),
+                                          messung="m")
     assert schlechter and neu is None
 
 
@@ -356,17 +404,26 @@ def test_messung_ohne_mutmut_im_venv(tmp_path, monkeypatch):
 def test_jeder_zweig_der_klinke_meldet_sich_und_laesst_die_folgenden_module_zu():
     """Ein Lauf über mehrere Module, je eines pro Zweig, in Sortierreihenfolge – kein Zweig
     darf die Auswertung der übrigen abbrechen, und jede Zeile steht exakt so da."""
-    basis = {"prozesscode.b": {"getoetet": 1, "beurteilbar": 1, "messung": "m"},
-             "prozesscode.d": {"getoetet": 1, "beurteilbar": 1, "messung": "alt"},
+    m = {"messung": "m"}
+    basis = {"prozesscode.b": {**stand(1, 1), **m},
+             "prozesscode.d": {**stand(1, 1), "messung": "alt"},
              "prozesscode.d2": {"getoetet": 1, "beurteilbar": 1},
-             "prozesscode.e": {"getoetet": 1, "beurteilbar": 4, "messung": "m"},
-             "prozesscode.f": {"getoetet": 1, "beurteilbar": 2, "messung": "m"},
-             "prozesscode.z": {"getoetet": 9, "beurteilbar": 9, "messung": "m"}}
-    gemessen = {"prozesscode.a": (0, 0), "prozesscode.b": (1, 2), "prozesscode.c": (2, 3),
+             "prozesscode.e": {**stand(1, 4, "e1", "e2", "e3"), **m},
+             "prozesscode.f": {**stand(1, 2, "f1"), **m},
+             "prozesscode.g": {"getoetet": 1, "beurteilbar": 2, **m},
+             "prozesscode.z": {**stand(9, 9), **m}}
+    gemessen = {"prozesscode.a": (0, 0), "prozesscode.b": (1, 2), "prozesscode.c": (2, 2),
                 "prozesscode.d": (1, 4), "prozesscode.d2": (1, 4), "prozesscode.e": (3, 4),
-                "prozesscode.f": (2, 4)}
-    zeilen, schlechter, neu = mr.ratchet(gemessen, basis, offen={"prozesscode.b": 3},
-                                         messung="m")
+                "prozesscode.f": (2, 4), "prozesscode.g": (1, 2), "prozesscode.b2": (1, 2)}
+    gefunden = {**befunde("b1", modul="prozesscode.b"),
+                **befunde("d1", "d2", "d3", modul="prozesscode.d"),
+                **befunde("d1", "d2", "d3", modul="prozesscode.d2"),
+                **befunde("e1", modul="prozesscode.e"),
+                **befunde("f1", modul="prozesscode.f"),
+                **befunde("g1", modul="prozesscode.g"),
+                "prozesscode.b2": None}
+    zeilen, schlechter, neu = mr.ratchet(gemessen, basis, gefunden,
+                                         offen={"prozesscode.b": 3}, messung="m")
     assert zeilen == [
         "  prozesscode.a: kein bewerteter Mutant – nichts zu vergleichen",
         "  prozesscode.b: 50.0 % über 2 von 5 Mutanten – Lauf unvollständig, kein Vergleich "
@@ -374,25 +431,45 @@ def test_jeder_zweig_der_klinke_meldet_sich_und_laesst_die_folgenden_module_zu()
         "    Erneut laufen lassen; bleibt die Zahl stehen, kommt mutmut auf diesem Modul nicht "
         "durch – dann ist die Klinke hier ohne Aussage, und das Modul braucht eine eigene "
         "Untersuchung.",
-        "  prozesscode.c: 66.7 % – neu aufgenommen",
+        "  prozesscode.b2: 50.0 % – Mutationen im Mutantenbaum nicht lesbar, kein Vergleich "
+        "mit der Baseline (Abhilfe: --frisch)",
+        "  prozesscode.c: 100.0 % – neu aufgenommen",
         "  prozesscode.d: 25.0 % – Baseline neu gesetzt (Messung alt → m), kein Vergleich",
         "  prozesscode.d2: 25.0 % – Baseline neu gesetzt (Messung ohne Kennung → m), "
         "kein Vergleich",
         "  prozesscode.e: 25.0 % → 75.0 %  (Baseline nachgezogen)",
-        "  prozesscode.f: 50.0 % – unverändert",
+        "  prozesscode.f: 50.0 % → 50.0 %  (Baseline nachgezogen)",
+        "  prozesscode.g: 50.0 % → 50.0 %  (Überlebende erstmals einzeln festgehalten)",
     ]
     assert schlechter is False
     assert neu == {**basis,
-                   "prozesscode.c": {"getoetet": 2, "beurteilbar": 3, "messung": "m"},
-                   "prozesscode.d": {"getoetet": 1, "beurteilbar": 4, "messung": "m"},
-                   "prozesscode.d2": {"getoetet": 1, "beurteilbar": 4, "messung": "m"},
-                   "prozesscode.e": {"getoetet": 3, "beurteilbar": 4, "messung": "m"}}
+                   "prozesscode.c": {**stand(2, 2), **m},
+                   "prozesscode.d": {**stand(1, 4, "d1", "d2", "d3"), **m},
+                   "prozesscode.d2": {**stand(1, 4, "d1", "d2", "d3"), **m},
+                   "prozesscode.e": {**stand(3, 4, "e1"), **m},
+                   "prozesscode.f": {**stand(2, 4, "f1"), **m},
+                   "prozesscode.g": {**stand(1, 2, "g1"), **m}}
 
 
-def test_die_verschlechterung_nennt_vorher_und_nachher():
-    basis = {"prozesscode.a": {"getoetet": 3, "beurteilbar": 4}}
-    zeilen, _schlechter, _neu = mr.ratchet({"prozesscode.a": (2, 4)}, basis)
-    assert zeilen == ["  prozesscode.a: 75.0 % → 50.0 %  VERSCHLECHTERT"]
+def test_jeder_gerissene_zweig_meldet_sich_und_laesst_die_folgenden_module_zu():
+    basis = {"prozesscode.b": stand(1, 2, "b1"),
+             "prozesscode.c": {"getoetet": 1, "beurteilbar": 2}}
+    gemessen = {"prozesscode.a": (1, 2), "prozesscode.b": (1, 3), "prozesscode.c": (1, 3),
+                "prozesscode.d": (1, 1)}
+    gefunden = {**befunde("a1", modul="prozesscode.a"),
+                **befunde("b1", "b2", modul="prozesscode.b"),
+                **befunde("c1", "c2", modul="prozesscode.c")}
+    zeilen, schlechter, neu = mr.ratchet(gemessen, basis, gefunden)
+    assert zeilen == [
+        "  prozesscode.a: 50.0 % – neues Modul, 1 Mutant(en) nicht getötet  NEU ÜBERLEBT",
+        "    prozesscode.a.x_f__mutmut_a1",
+        "  prozesscode.b: 50.0 % → 33.3 %  NEU ÜBERLEBT: 1",
+        "    prozesscode.b.x_f__mutmut_b2",
+        "  prozesscode.c: 1 → 2 offene Befunde  NEU ÜBERLEBT (die Baseline kennt nur die Zahl, "
+        "nicht welche – alle: --ergebnisse)",
+        "  prozesscode.d: 100.0 % – neu aufgenommen",
+    ]
+    assert schlechter is True and neu is None
 
 
 def test_ohne_beurteilbare_kein_prozentwert():
@@ -401,10 +478,9 @@ def test_ohne_beurteilbare_kein_prozentwert():
 
 @pytest.mark.parametrize("schlechter, nachgezogen, ohne_aussage, erwartet", [
     (True, False, ["prozesscode.b"],
-     ("✗ Sperrklinke gerissen – die Testgüte ist unter den festgehaltenen Stand gefallen\n"
-      f"  {_BEFUND[2:]}", 1)),
+     (f"{_GERISSEN}\n  {_BEFUND[2:]}", 1)),
     (False, False, ["prozesscode.a", "prozesscode.b"],
-     ("⚠ Sperrklinke ohne Aussage – Lauf unvollständig für prozesscode.a, prozesscode.b "
+     ("⚠ Sperrklinke ohne Aussage für prozesscode.a, prozesscode.b – kein Vergleich "
       f"(Einzelheiten oben)\n  {_BEFUND[2:]}", 1)),
     (False, True, [], (f"✓ Sperrklinke gehalten (Baseline nachgezogen)\n  {_BEFUND[2:]}", 0)),
     (False, False, None, (f"✓ Sperrklinke gehalten\n  {_BEFUND[2:]}", 0)),
@@ -452,37 +528,60 @@ def _klinke_ueber_main(tmp_path, monkeypatch, basis, ergebnisse, *zusatz, roh=""
     return mr.main(["--ratchet", *zusatz])
 
 
+_M = "prozesscode.a.x_f__mutmut_"
+
+
+def _mutantenbaum(tmp_path, monkeypatch) -> dict[int, str]:
+    """Modulkopie in der Form, die mutmut unter `mutants/` schreibt, mit vier Mutanten;
+    Rückgabe: Nummer → Schlüssel."""
+    funktionen = ["def x_f__mutmut_orig(a):\n    return a + 0\n",
+                  *(f"def x_f__mutmut_{i}(a):\n    return a + {i}\n" for i in range(1, 5))]
+    pfad = tmp_path / "mutants" / "prozesscode" / "a.py"
+    pfad.parent.mkdir(parents=True)
+    pfad.write_text("\n\n".join(funktionen), encoding="utf-8")
+    monkeypatch.setattr(mr, "ROOT", tmp_path)
+    schluessel = mr.mutations_schluessel("prozesscode.a", [f"{_M}{i}" for i in range(1, 5)])
+    return {i: schluessel[f"{_M}{i}"] for i in range(1, 5)}
+
+
+def _ergebnisse(*ueberlebend: int) -> list[tuple[str, str]]:
+    return [(f"{_M}{i}", "survived" if i in ueberlebend else "killed") for i in range(1, 5)]
+
+
 @pytest.mark.aufrufpfad("mutmut-run")
-def test_nachgezogene_klinke_ueber_main(tmp_path, monkeypatch, capsys):
-    ergebnisse = eintraege(killed=3, survived=1)
+def test_alte_baseline_haelt_ueber_main_die_ueberlebenden_fest(tmp_path, monkeypatch, capsys):
+    """Der ganze Weg: Ergebnis → Schlüssel aus der Modulkopie → Klinke → Datei."""
+    schluessel = _mutantenbaum(tmp_path, monkeypatch)
     code = _klinke_ueber_main(tmp_path, monkeypatch,
                               {"prozesscode.a": {"getoetet": 1, "beurteilbar": 2, "messung": "m"}},
-                              ergebnisse)
+                              _ergebnisse(1))
     assert code == 0
     ausgabe = capsys.readouterr().out
     vor_hinweis, _, nach_hinweis = ausgabe.partition(_HINWEIS_ANFANG)
-    assert vor_hinweis == f"  survived    {ergebnisse[-1][0]}\n"
+    assert vor_hinweis == f"  survived    {_M}1\n"
     assert nach_hinweis.endswith(
         "liest mutmut es nicht).\n"
         "\n"
-        "  prozesscode.a: 50.0 % → 75.0 %  (Baseline nachgezogen)\n"
+        "  prozesscode.a: 50.0 % → 75.0 %  (Überlebende erstmals einzeln festgehalten)\n"
         "\n"
         "✓ Sperrklinke gehalten (Baseline nachgezogen)\n"
         "  mutmut: 4 Mutanten bewertet, 1 überlebt\n"
         "   (vollständiger Output: --verbose)\n")
-    assert mr.lies_baseline() == {"prozesscode.a": {"getoetet": 3, "beurteilbar": 4,
+    assert mr.lies_baseline() == {"prozesscode.a": {**stand(3, 4, schluessel[1]),
                                                     "messung": "m"}}
 
 
 @pytest.mark.aufrufpfad("mutmut-run")
 def test_gerissene_klinke_ueber_main(tmp_path, monkeypatch, capsys):
-    basis = {"prozesscode.a": {"getoetet": 3, "beurteilbar": 4, "messung": "m"}}
-    code = _klinke_ueber_main(tmp_path, monkeypatch, basis, eintraege(killed=2, survived=2))
+    schluessel = _mutantenbaum(tmp_path, monkeypatch)
+    basis = {"prozesscode.a": {**stand(3, 4, schluessel[1]), "messung": "m"}}
+    code = _klinke_ueber_main(tmp_path, monkeypatch, basis, _ergebnisse(1, 2))
     assert code == 1
     assert capsys.readouterr().out.endswith(
-        "  prozesscode.a: 75.0 % → 50.0 %  VERSCHLECHTERT\n"
+        "  prozesscode.a: 75.0 % → 50.0 %  NEU ÜBERLEBT: 1\n"
+        f"    {_M}2\n"
         "\n"
-        "✗ Sperrklinke gerissen – die Testgüte ist unter den festgehaltenen Stand gefallen\n"
+        f"{_GERISSEN}\n"
         "  mutmut: 4 Mutanten bewertet, 2 überlebt\n"
         "   (vollständiger Output: --verbose)\n")
     assert mr.lies_baseline() == basis
@@ -492,15 +591,28 @@ def test_gerissene_klinke_ueber_main(tmp_path, monkeypatch, capsys):
 def test_gerissene_klinke_mit_verbose_nennt_das_modul(tmp_path, monkeypatch, capsys):
     """Die Tabelle je Modul entsteht erst nach dem Lauf und steht nicht in dessen Rohausgabe.
     Ohne sie meldet ein Volllauf mit --verbose „gerissen", ohne zu sagen, wo."""
-    basis = {"prozesscode.a": {"getoetet": 3, "beurteilbar": 4, "messung": "m"}}
-    code = _klinke_ueber_main(tmp_path, monkeypatch, basis, eintraege(killed=2, survived=2),
+    schluessel = _mutantenbaum(tmp_path, monkeypatch)
+    basis = {"prozesscode.a": {**stand(3, 4, schluessel[1]), "messung": "m"}}
+    code = _klinke_ueber_main(tmp_path, monkeypatch, basis, _ergebnisse(1, 2),
                               "--verbose", roh="Running mutation testing\n\n")
     assert code == 1
     assert capsys.readouterr().out == (
         "Running mutation testing\n"
-        "  prozesscode.a: 75.0 % → 50.0 %  VERSCHLECHTERT\n"
-        "✗ Sperrklinke gerissen – die Testgüte ist unter den festgehaltenen Stand gefallen\n"
+        "  prozesscode.a: 75.0 % → 50.0 %  NEU ÜBERLEBT: 1\n"
+        f"    {_M}2\n"
+        f"{_GERISSEN}\n"
         "  mutmut: 4 Mutanten bewertet, 2 überlebt\n")
+
+
+@pytest.mark.aufrufpfad("mutmut-run")
+def test_unlesbare_modulkopie_ist_ueber_main_ohne_aussage(tmp_path, monkeypatch, capsys):
+    """Fehlt die Modulkopie, darf kein ✓ entstehen – „keiner neu" wäre nicht gemessen."""
+    monkeypatch.setattr(mr, "ROOT", tmp_path)
+    basis = {"prozesscode.a": {**stand(3, 4, "s1"), "messung": "m"}}
+    code = _klinke_ueber_main(tmp_path, monkeypatch, basis, _ergebnisse(1))
+    assert code == 1
+    assert "⚠ Sperrklinke ohne Aussage für prozesscode.a" in capsys.readouterr().out
+    assert mr.lies_baseline() == basis
 
 
 def test_offene_mutanten_werden_je_modul_gezaehlt():
@@ -508,3 +620,12 @@ def test_offene_mutanten_werden_je_modul_gezaehlt():
     eintr = [("prozesscode.a.x_f__mutmut_1", mr.NICHT_BEWERTET),
              ("prozesscode.b.x_g__mutmut_1", "killed")]
     assert mr.offene_je_modul(eintr) == {"prozesscode.a": 1, "prozesscode.b": 0}
+
+
+def test_die_hilfe_nennt_klinke_und_frischen_baum(capsys):
+    """Die Hilfetexte stehen als Konstanten (dort mutiert mutmut nicht) – hier, dass sie ankommen."""
+    with pytest.raises(SystemExit):
+        mr.main(["--help"])
+    hilfe = " ".join(capsys.readouterr().out.split())
+    assert f"--ratchet {mr._HILFE_RATCHET}" in hilfe
+    assert f"--frisch {mr._HILFE_FRISCH}" in hilfe

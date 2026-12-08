@@ -1,0 +1,18 @@
+// Quelle der Fixture vitest_gruen_konsole.txt – kein Test dieses Repos. Zum Neuerzeugen als
+// Client/src/pages/zz-konsole.test.tsx anlegen (Ablauf: docs/process/dev-workflow.md,
+// Abschnitt DEV-abhaengigkeiten-durchsicht) und danach wieder löschen.
+import { describe, expect, it } from 'vitest'
+
+describe('zz', () => {
+  it('zz_log', () => {
+    console.log('zz Messwert 42')
+    expect(1).toBe(1)
+  })
+  it('zz_warn_mehrzeilig', () => {
+    console.warn('zz Warnung\nzweite Zeile')
+    expect(1).toBe(1)
+  })
+  it('zz_still', () => {
+    expect(1).toBe(1)
+  })
+})

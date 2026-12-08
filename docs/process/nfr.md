@@ -56,8 +56,9 @@ Welche Agenten bei welchem Scope laufen, regelt allein die Scope-Matrix im Skill
 
 - [ ] Alle Agenten laut Scope-Matrix beauftragt (Begründung, wenn einer ausgelassen wird)
 - [ ] Nach jeder Code-Änderung: betroffene Agenten erneut ausgeführt (mit Begründung für ausgelassene)
-- [ ] Wiederholung bis kein Agent mehr ❌-Findings hat
-- [ ] Review-Findings (❌ und ⚠️) umgesetzt; solche einer späteren Phase vom User entschieden (`implementing-scenario` → Abschluss)
+- [ ] Wiederholung, bis eine Runde keinen Defekt und keinen Regelverstoß mehr bringt ([Finding-Klassen](../../.claude/skills/review-code/SKILL.md#RVC-finding-klassen))
+- [ ] Defekte und Regelverstöße umgesetzt, Abwägungen entschieden und an der Stelle begründet; Findings einer späteren Phase vom User entschieden (`implementing-scenario` → Abschluss)
+- [ ] Am Ende einer Story-Stufe: [Design-Review](../../.claude/skills/implementing-scenario/SKILL.md#IMP-design-review) durchgeführt, Vorschläge vom User entschieden
 
 <a id="NFR-gate-learnings"></a>
 ### Gate: Learnings & Dokumentation (PFLICHT)
@@ -72,7 +73,7 @@ Welche Agenten bei welchem Scope laufen, regelt allein die Scope-Matrix im Skill
 
 Am Ende jeder Phase (SKELETON, MVP, V1, ...) zusätzlich:
 
-- [ ] **Großes Code-Review:** Alle Review-Agenten auf das gesamte neue Code-Delta der Phase laufen lassen (nicht nur geänderte Dateien)
+- [ ] **Großes Code-Review:** Alle Review-Agenten auf das gesamte neue Code-Delta der Phase laufen lassen (nicht nur geänderte Dateien), dazu den `design-auditor` über die ganze Phase – wie beim [Design-Review](../../.claude/skills/implementing-scenario/SKILL.md#IMP-design-review) einer Story-Stufe, nur über alle Stories
 - [ ] **Dokumentations-Konsistenz:** Alle Kern-Dokumente auf Veralterung prüfen (Specs, Glossar, Architecture)
 
 <a id="NFR-non-functional"></a>

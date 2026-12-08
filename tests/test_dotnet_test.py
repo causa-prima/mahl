@@ -449,6 +449,83 @@ def test_unbekannter_absturz_faellt_auf_die_relevanten_zeilen_zurueck(monkeypatc
     assert capsys.readouterr().out == log + "\n" + log + "\n"
 
 
+# --- Aufrufpfad: SQL-Log ----------------------------------------------------------------------
+_TEST_HOST = Path(__file__).parent.parent / "Server.Tests" / "Helpers" / "TestWebApplicationFactory.cs"
+
+
+def _sql_log_lauf(monkeypatch, datei: Path, schreibt: str) -> list[tuple[str | None, str]]:
+    """Ersetzt `dotnet test` durch einen Test-Host, der `schreibt` in die Datei aus der Umgebung
+    hängt – und merkt sich, was er beim Start vorfand: Umgebung und Dateiinhalt."""
+    # setenv vorab, damit monkeypatch den Ausgangszustand nach dem Test wiederherstellt – der
+    # Wrapper setzt die Variable selbst in os.environ.
+    monkeypatch.setenv(dt.SQL_LOG_ENV, "vorher")
+    vorgefunden: list[tuple[str | None, str]] = []
+
+    def run_dotnet(_argumente):
+        vorgefunden.append((os.environ.get(dt.SQL_LOG_ENV), datei.read_text(encoding="utf-8")))
+        with datei.open("a", encoding="utf-8") as log:
+            log.write(schreibt)
+        return MTP_FAILED, 1
+
+    monkeypatch.setattr(dt, "run_dotnet", run_dotnet)
+    return vorgefunden
+
+
+@pytest.mark.aufrufpfad("dotnet-test")
+def test_sql_log_gibt_dem_test_host_die_geleerte_datei_absolut_und_nennt_sie(
+        tmp_path, monkeypatch, capsys):
+    """Relativ angegeben: Der Test-Host läuft in einem anderen Verzeichnis als der Aufrufer. Die
+    Datei aus einem früheren Lauf ist beim Start leer – sonst mischten sich zwei Läufe."""
+    datei = tmp_path / "sql.log"
+    datei.write_text("Executed DbCommand – früherer Lauf\n", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    vorgefunden = _sql_log_lauf(monkeypatch, datei, "Executed DbCommand – dieser Lauf\n")
+
+    code = cli_aufruf(monkeypatch, dt, "--filter", "X", "--sql-log", "sql.log")
+
+    assert code == 1
+    assert vorgefunden == [(str(datei), "")]
+    ausgabe = capsys.readouterr()
+    assert ausgabe.out == dt.failure_report(MTP_FAILED) + "\n"
+    assert ausgabe.err == f"[sql-log] SQL der EF-Befehle: {datei}\n"
+
+
+def test_sql_log_warnt_wenn_der_test_host_nichts_geschrieben_hat(tmp_path, monkeypatch, capsys):
+    """Ein Lauf ohne Datenbank-Test – oder ein Test-Host, der die Variable nicht mehr liest."""
+    datei = tmp_path / "sql.log"
+    datei.write_text("", encoding="utf-8")
+    _sql_log_lauf(monkeypatch, datei, "")
+
+    cli_aufruf(monkeypatch, dt, "--filter", "X", "--sql-log", str(datei))
+
+    assert capsys.readouterr().err == (
+        f"[sql-log] ⚠ {datei} ist leer – kein EF-Befehl protokolliert. Lief ein Test mit Datenbank?\n")
+
+
+def test_ohne_sql_log_bekommt_der_test_host_keine_datei(tmp_path, monkeypatch, capsys):
+    datei = tmp_path / "sql.log"
+    datei.write_text("", encoding="utf-8")
+    vorgefunden = _sql_log_lauf(monkeypatch, datei, "")
+    monkeypatch.delenv(dt.SQL_LOG_ENV)
+
+    cli_aufruf(monkeypatch, dt, "--filter", "X")
+
+    assert vorgefunden == [(None, "")]
+    assert capsys.readouterr().err == ""
+
+
+def test_die_hilfe_nennt_sql_log_mit_dateiargument(monkeypatch, capsys):
+    assert cli_aufruf(monkeypatch, dt, "--help") == 0
+
+    hilfe = " ".join(capsys.readouterr().out.split())  # argparse bricht die Zeilen um
+    assert f"--sql-log DATEI {dt._SQL_LOG_HILFE}" in hilfe
+
+
+def test_der_test_host_liest_dieselbe_umgebungsvariable():
+    """Zwei Sprachen, ein Name: Weicht er im C#-Test-Host ab, protokolliert der nichts mehr."""
+    assert f'"{dt.SQL_LOG_ENV}"' in _TEST_HOST.read_text(encoding="utf-8")
+
+
 # --- Aufrufpfad: voller Lauf mit Coverage-Gate ----------------------------------------------
 _COBERTURA = Path(__file__).parent / "fixtures" / "dotnet_test_cobertura.xml"
 _SEP = "─" * 60

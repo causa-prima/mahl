@@ -6,6 +6,8 @@ Verwendung:
   python3 -m prozesscode.dotnet-test
   python3 -m prozesscode.dotnet-test --filter TestMethodName   # Substring der FQN (Klasse/Methode)
   python3 -m prozesscode.dotnet-test --verbose
+  python3 -m prozesscode.dotnet-test --filter X --sql-log <Scratchpad>/sql.log
+                                                               # SQL der EF-Befehle in die Datei
 
 Branch-Coverage wird automatisch gemessen, wenn kein --filter gesetzt ist.
 Threshold: 100% Branch + Line. Unterschreitung → Exit-Code 1.
@@ -40,6 +42,15 @@ _LAUF_LOCK = REPO_ROOT / ".claude" / "tmp" / "dotnet_test_run"
 # Ein voller Lauf dauert ~16 s (S152). 60 s Warten plus Lauf bleiben unter den 120 s, nach denen
 # der Harness einen Aufruf ohne explizites timeout in den Hintergrund schiebt (OBS-S144-4).
 _WARTEZEIT = 60
+
+# Der Test-Host (Server.Tests/Helpers/TestWebApplicationFactory.cs) hängt jeden EF-Befehl samt SQL an
+# die Datei aus dieser Variable. Konsolenausgaben des Test-Hosts erreichen die Ausgabe von
+# `dotnet test` nicht, auch nicht mit --verbose; als Präfix vor dem Aufruf blockt der Bash-Guard sie.
+SQL_LOG_ENV = "MAHL_TEST_SQL_LOG"
+_SQL_LOG_HILFE = ("SQL der EF-Befehle aller Tests in diese Datei (am besten im Scratchpad); "
+                  "sie wird vor dem Lauf geleert")
+_SQL_LOG_PFAD = "[sql-log] SQL der EF-Befehle: {datei}"
+_SQL_LOG_LEER = "[sql-log] ⚠ {datei} ist leer – kein EF-Befehl protokolliert. Lief ein Test mit Datenbank?"
 
 
 _SUMMARY_PASSED = re.compile(r"Test run summary: Passed!.*?total: (\d+).*?duration: ([^\n]+)", re.DOTALL)
@@ -298,6 +309,7 @@ def main() -> None:
     parser.add_argument("--filter", dest="filter_name",
                         help="Substring des voll-qualifizierten Testnamens (Namespace.Klasse.Methode)")
     parser.add_argument("--verbose", action="store_true", help="Vollständigen Output anzeigen")
+    parser.add_argument("--sql-log", type=Path, metavar="DATEI", help=_SQL_LOG_HILFE)
     args = parser.parse_args()
     with RunLock(_LAUF_LOCK, "Backend-Testlauf", wartezeit=_WARTEZEIT):
         _laufen(args)
@@ -322,6 +334,11 @@ def _laufen(args: argparse.Namespace) -> None:
     # MTP-Modus von `dotnet test` (global.json): Test-App-Argumente direkt, ohne VSTest-`--`.
     dotnet_args = ["test", "--project", _TEST_PROJECT, *app_args]
     drop_dangling_runtime_dir()
+    # Absolut: Der Test-Host läuft in einem anderen Verzeichnis als der Aufrufer.
+    sql_log = args.sql_log.resolve() if args.sql_log else None
+    if sql_log:
+        sql_log.write_bytes(b"")
+        os.environ[SQL_LOG_ENV] = str(sql_log)
     output, exit_code = run_dotnet(dotnet_args)
 
     zero_tests = zero_tests_report(output, args.filter_name) if args.filter_name else None
@@ -338,6 +355,10 @@ def _laufen(args: argparse.Namespace) -> None:
         else:
             # Kein Match → vollständigen Output zeigen (z.B. unerwarteter Fehler)
             print(output)
+    if sql_log:
+        meldung = _SQL_LOG_PFAD if sql_log.stat().st_size else _SQL_LOG_LEER
+        sys.stdout.flush()  # nach dem Verdikt, nicht davor: stdout ist in einer Pipe gepuffert
+        print(meldung.format(datei=sql_log), file=sys.stderr)
 
     if collect_coverage:
         # Fail-closed: keine cobertura = kein bestandenes Gate (nie wieder still durchwinken).

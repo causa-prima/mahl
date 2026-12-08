@@ -240,3 +240,135 @@ Kombinationen, Anker und CM-Bezug.
   Warum: Ein Vergleich aus dem späteren Bericht des Subagenten wurde beim Formulieren als Ursache der früheren Annahme ausgegeben, ohne die Planung nachzulesen.
   Behandelt: Vor dem Abschluss-Commit korrigiert; Rückfall an CM-S064-1 vermerkt
   CM-Bezug: CM-S064-1
+
+## Session 163 – 2026-12-08
+
+- **LL-S163-1 – Quelle einer Drain-Begründung falsch zugeordnet: ‚RED ist kein Defekt‘ laut KPR-reichweite**
+  Quelle: Orchestrator
+  Stufe: GEFANGEN
+  Gefunden durch: ANDERER AGENT
+  Tätigkeit: AUSSAGE
+  Fehlgriff: UNGEPRÜFT
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: Session-Log a86cb8c3-6d4b-4699-a52d-a2555bd08b9b: Der Gegenleser fing die Quellenangabe vor der Vorlage (Bericht gegen 08:00); doc get KPR-reichweite enthält das Wort RED nicht (geprüft S163). Prinzipien gelten als im Kontext.)
+  Was: Eine Vorentscheidung im OBS-Drain begründete sich mit ‚ein roter Test in der RED-Phase ist kein Defekt‘ und nannte process.md, Abschnitt KPR-reichweite, als Quelle. Der Abschnitt sagt das nicht. Folge: keine, die Vorlage ging korrigiert an den User.
+  Warum: Die Quelle wurde aus der Erinnerung zugeordnet, nicht nachgeschlagen.
+  Behandelt: Vor der Vorlage korrigiert; Rückfall an CM-S064-1 vermerkt; begründet keine weitere Maßnahme (User-Entscheid): Der Gegenleser vor der Vorlage ist genau dafür da und hat gegriffen.
+  CM-Bezug: CM-S064-1
+
+- **LL-S163-2 – Sonar-Annahme von OBS-S148-4 als widerlegt gemeldet, nur die Build-Einbindung geprüft**
+  Quelle: Orchestrator
+  Stufe: DURCHGERUTSCHT seit S163 (an den User)
+  Gefunden durch: SELBST
+  Tätigkeit: AUSSAGE
+  Fehlgriff: UNVOLLSTÄNDIG
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: Session-Log a86cb8c3-6d4b-4699-a52d-a2555bd08b9b: Antworten gegen 10:10 und 11:13 nannten die Annahme widerlegt, die Korrektur folgte gegen 11:28. Prinzipien gelten als im Kontext.)
+  Was: Im Drain-Block zu Produkt-Einträgen hieß es zweimal, OBS-S148-4 (Sonar-Regeln, auf die sich Code-Kommentare berufen, im Build nicht prüfbar) beruhe auf einer widerlegten Annahme. Sonar läuft im Build, die zitierten Regeln aber nicht. Folge: Die Vorentscheidung hätte den Eintrag auf falscher Grundlage verworfen; korrigiert, bevor der User entschied, der Eintrag zog als TD-S163-1 um.
+  Warum: Geprüft war, dass Sonar überhaupt im Build läuft; ob die konkret zitierten Regeln aktiv sind, wurde nicht geprüft, aber mitbehauptet.
+  Behandelt: Aussage vor der Entscheidung korrigiert; Rückfall an CM-S095-2 vermerkt; neue offene Maßnahme CM-S163-1, Form entscheidet die nächste Retro (User-Entscheid)
+  CM-Bezug: CM-S163-1
+
+- **LL-S163-3 – Sichtbarkeit von Konsolenausgaben grüner Tests mit --verbose aus dem Wrapper-Code behauptet**
+  Quelle: Orchestrator
+  Stufe: DURCHGERUTSCHT seit S163 (an den User)
+  Gefunden durch: SELBST
+  Tätigkeit: AUSSAGE
+  Fehlgriff: UNGEPRÜFT
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: Session-Log a86cb8c3-6d4b-4699-a52d-a2555bd08b9b: Die Kandidaten-Vorlage zu OBS-S144-2 stützte sich auf die Annahme; gegen 15:21 zeigte ein echter vitest-Lauf das Gegenteil, die Korrektur ging gegen 15:23 an den User. Prinzipien gelten als im Kontext.)
+  Was: Die Vorlage zu OBS-S144-2 setzte voraus, dass vitest Konsolenausgaben grüner Tests mit --verbose zeigt. vitest 5 erkennt einen Agenten als Aufrufer und unterdrückt sie dann ganz. Folge: Die Lösung wurde anders umgesetzt als vorgelegt (vitest-run übergibt --silent=false), der User bekam die Korrektur mit.
+  Warum: Das Verhalten wurde aus dem Code des eigenen Wrappers abgeleitet, der --verbose durchreicht – nicht aus einem Lauf von vitest.
+  Behandelt: Korrektur an den User, Umsetzung angepasst; Rückfall an CM-S064-1 vermerkt; neue offene Maßnahme CM-S163-1, Form entscheidet die nächste Retro (User-Entscheid)
+  CM-Bezug: CM-S163-1
+
+- **LL-S163-4 – ToQueryString als Kandidat vorgeschlagen, obwohl die Abfrage privat ist**
+  Quelle: Orchestrator
+  Stufe: DURCHGERUTSCHT seit S163 (an den User)
+  Gefunden durch: SELBST
+  Tätigkeit: AUSSAGE
+  Fehlgriff: UNGEPRÜFT
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: Session-Log a86cb8c3-6d4b-4699-a52d-a2555bd08b9b: Kandidat K3 mit ToQueryString in der Drain-Vorlage (Block mit der LOWER-Abfrage, ADR-S135-2), vom User gewählt; bei der Umsetzung gegen 16:37 als Abweichung gemeldet. Prinzipien gelten als im Kontext.)
+  Was: Für den Test, dass die Datenbank lower() auf beiden Seiten ausführt, schlug die Vorlage vor, das SQL per ToQueryString() aus der Abfrage zu holen. Die Abfrage ist private, und CGC-internal-pflicht schließt InternalsVisibleTo aus. Folge: Der User wählte einen nicht umsetzbaren Kandidaten; umgesetzt wurde stattdessen ein Mitschnitt des tatsächlich gelaufenen SQL (dotnet-test --sql-log), mit Meldung der Abweichung.
+  Warum: Die Machbarkeit des Kandidaten wurde angenommen, ohne die Sichtbarkeit der Abfrage im Code nachzusehen.
+  Behandelt: Abweichung bei der Umsetzung gemeldet und anders gelöst; Rückfall an CM-S064-1 vermerkt; neue offene Maßnahme CM-S163-1, Form entscheidet die nächste Retro (User-Entscheid)
+  CM-Bezug: CM-S163-1
+
+- **LL-S163-5 – OBS-S153-2 als Produktfrage eingestuft, ohne die Projektstruktur zu prüfen**
+  Quelle: Orchestrator
+  Stufe: DURCHGERUTSCHT seit S163 (an den User)
+  Gefunden durch: USER
+  Tätigkeit: AUSSAGE
+  Fehlgriff: UNGEPRÜFT
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: Session-Log a86cb8c3-6d4b-4699-a52d-a2555bd08b9b: Vorlage mit Umzug in die offenen Fragen; der User verlangte gegen 17:37, sofort zu entscheiden und das Problem genauer zu erklären; erst die Erklärung prüfte die Abhängigkeitsrichtung. Prinzipien gelten als im Kontext.)
+  Was: Die Vorlage wollte OBS-S153-2 (Primitive-Check in Infrastructure) als offene Produktfrage umziehen lassen. Infrastructure erreicht die Domänentypen wegen der Abhängigkeitsrichtung gar nicht, die Frage war also sofort entscheidbar. Folge: Erst die Rückfrage des Users führte zur Entscheidung; umgesetzt wurde der Ausschluss von Infrastructure aus dem Primitive-Check.
+  Warum: Die Einstufung als offene Frage stützte sich auf den Eindruck, es gehe um eine Produktentscheidung; die Struktur, die die Frage beantwortet, wurde nicht angesehen.
+  Behandelt: Mit dem User sofort entschieden und umgesetzt; Rückfall an CM-S064-1 vermerkt; neue offene Maßnahme CM-S163-1, Form entscheidet die nächste Retro (User-Entscheid)
+  CM-Bezug: CM-S163-1
+
+- **LL-S163-6 – Wirkung des Musters Migrations|DatabaseTypes außerhalb von Infrastructure vermutet, ohne zu suchen**
+  Quelle: Orchestrator
+  Stufe: DURCHGERUTSCHT seit S163 (an den User)
+  Gefunden durch: USER
+  Tätigkeit: AUSSAGE
+  Fehlgriff: UNGEPRÜFT
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: Session-Log a86cb8c3-6d4b-4699-a52d-a2555bd08b9b: Begründung im Umsetzungsplan gegen 18:12, Einspruch des Users gegen 18:32. Prinzipien gelten als im Kontext.)
+  Was: Beim Ausschluss von Infrastructure aus dem Primitive-Check sollten die alten Einträge Migrations|DatabaseTypes bleiben, ‚weil sie auch außerhalb von Infrastructure greifen könnten‘. Solche Ordner gibt es außerhalb nicht; ein find hätte es gezeigt. Folge: Ein unnötiger Ausnahmepfad wäre stehen geblieben; der User ließ ihn entfernen, samt der veralteten Pfade in der Review-Checkliste.
+  Warum: Die Möglichkeit wurde als Grund genannt, ohne am Bestand nachzusehen, ob sie besteht.
+  Behandelt: Einträge und veraltete Verweise entfernt; Rückfall an CM-S064-1 vermerkt; neue offene Maßnahme CM-S163-1, Form entscheidet die nächste Retro (User-Entscheid)
+  CM-Bezug: CM-S163-1
+
+- **LL-S163-7 – Review-Vorlage stützte ‚ab Runde 2 nur den Fix-Diff‘ auf einen Fall, der dagegen sprach**
+  Quelle: Orchestrator
+  Stufe: GEFANGEN
+  Gefunden durch: ANDERER AGENT
+  Tätigkeit: AUSSAGE
+  Fehlgriff: UNGEPRÜFT
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: Session-Log a86cb8c3-6d4b-4699-a52d-a2555bd08b9b: Beide Gegenleser zur Vorlage des Review-Neuentwurfs zerlegten die Empfehlung; Bericht im Abschnitt zu K2 der überarbeiteten Vorlage. Prinzipien gelten als im Kontext.)
+  Was: Der Entwurf empfahl, ab Runde 2 nur noch den Fix-Diff zu prüfen, und nannte S150 als Beleg. In S150 machte ein Fix aus Runde 1 eine Assertion wirkungslos; Runde 2 übersah das, erst Runde 3 fand es – unter dem Vorschlag hätte Runde 3 diesen Fix gar nicht mehr gesehen. Folge: keine, die Empfehlung ging nicht an den User.
+  Warum: Der Fall wurde als Beleg für das Problem genommen (Runde 2 übersieht etwas), ohne zu prüfen, ob er die vorgeschlagene Lösung stützt.
+  Behandelt: Empfehlung vor der Vorlage verworfen; Rückfall an CM-S064-1 vermerkt; begründet keine weitere Maßnahme (User-Entscheid): Der Gegenleser vor der Vorlage hat gegriffen.
+  CM-Bezug: CM-S064-1
+
+- **LL-S163-8 – Aussagen eines Subagenten aus der Nachklassifikation ungeprüft in eine Vorlage übernommen**
+  Quelle: Orchestrator
+  Stufe: GEFANGEN
+  Gefunden durch: ANDERER AGENT
+  Tätigkeit: PRÜFURTEIL
+  Fehlgriff: UNGEPRÜFT
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-review-prozess (geprüft: Session-Log a86cb8c3-6d4b-4699-a52d-a2555bd08b9b: Der Gegenleser zur Vorlage des Review-Neuentwurfs widersprach den drei Aussagen; die Klassifikationstabelle im Scratchpad zeigt Defekte ab Runde 2 auch außerhalb der Tests. Prinzipien gelten als im Kontext.)
+  Was: In die Vorlage zum Review-Neuentwurf gingen aus der Auswertung eines Subagenten ungeprüft: ‚Defekte ab Runde 2 alle in Tests‘, ‚sechs Loops am Limit‘ und ein Geschmacksanteil ‚über die Hälfte‘, obwohl die Klasse Geschmack dort noch Regelverstöße enthielt. Folge: keine, vor der Vorlage an den User korrigiert; die Zahlen kamen danach aus eigener Nachzählung.
+  Warum: Die Auswertung wurde als Ergebnis übernommen statt an der Tabelle nachgeprüft, auf der sie beruhte.
+  Behandelt: Vor der Vorlage korrigiert; Rückfall an CM-S047-3 vermerkt; begründet keine weitere Maßnahme (User-Entscheid): Der Gegenleser vor der Vorlage hat gegriffen.
+  CM-Bezug: CM-S047-3
+
+- **LL-S163-9 – Hilfetext von mutmut-run --frisch ohne Test geändert**
+  Quelle: Orchestrator
+  Stufe: GEFANGEN
+  Gefunden durch: AUTOMATIK
+  Tätigkeit: PROZESSCODE
+  Fehlgriff: REGEL VERFEHLT
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – WRC-prozess-code (geprüft: regelquellen a86cb8c3 --bis 3469 --anker WRC-prozess-code: geladen – a86cb8c3-6d4b-4699-a52d-a2555bd08b9b.jsonl:2033 Anhang invoked_skills (ordinal-ok))
+  Was: Die Hilfe zu mutmut-run --frisch wurde umformuliert, ohne dass ein Test sie hielt. Die Sperrklinke meldete zwei Überlebende (help=None, Argument ohne help). Folge: keine; der Hilfe-Test prüft jetzt beide Texte über Modulkonstanten, die Klinke hielt danach.
+  Warum: Ein Hilfetext galt als Text, nicht als Verhalten, und lief deshalb am Red-Green-Schritt vorbei, obwohl write-code geladen war.
+  Behandelt: Test ergänzt, Klinke gehalten; begründet keine weitere Maßnahme (User-Entscheid): Die Klinke ist genau dafür da und hat gegriffen.
+
+- **LL-S163-10 – Erprobung von opus dem Code-Quality-Auditor zugeschrieben**
+  Quelle: Orchestrator
+  Stufe: GEFANGEN
+  Gefunden durch: SELBST
+  Tätigkeit: DOKU
+  Fehlgriff: UNGEPRÜFT
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: Session-Log a86cb8c3-6d4b-4699-a52d-a2555bd08b9b: recall-Suche nach opus fand die Option E6 (Test-Quality-Auditor und Design-Review auf opus) gegen 21:11; der Zusatz in OBS-S155-3 entstand gegen 22:06. Prinzipien gelten als im Kontext.)
+  Was: Die Ergänzung an OBS-S155-3 schloss mit ‚Die Erprobung des CQ-Auditors auf opus läuft getrennt‘. Vorgeschlagen war eine Erprobung für Test-Quality-Auditor und Design-Review. Folge: keine, vor dem Commit im Eintrag korrigiert.
+  Warum: Die Zusammenfassung sagte nur ‚die opus-Erprobung läuft getrennt‘; der Auditor wurde aus dem Zusammenhang des Satzes davor (CQ-Geschmacksanteil) ergänzt.
+  Behandelt: Satz im Eintrag korrigiert; Rückfall an CM-S064-1 vermerkt; begründet keine weitere Maßnahme: kein zuverlässiger Fix möglich – GEFANGEN und erstmals in dieser Form, eine Abhilfe ginge nur als weitere Anweisung; die Form der Maßnahmen gegen ungeprüfte Aussagen entscheidet die nächste Retro (CM-S163-1)
+  CM-Bezug: CM-S064-1
+
+- **LL-S163-11 – Geschmacksanteil des CQ-Auditors mit falscher Grundzahl in die Compact-Zusammenfassung übernommen**
+  Quelle: Orchestrator
+  Stufe: GEFANGEN
+  Gefunden durch: SELBST
+  Tätigkeit: AUSSAGE
+  Fehlgriff: SONSTIGES
+  Ursache: SONSTIGES (geprüft: Session-Log a86cb8c3-6d4b-4699-a52d-a2555bd08b9b: Die Compact-Zusammenfassung nannte ‚73 % (74 von 104)‘; die Klassifikationstabelle im Scratchpad ergibt 102 Funde ohne und 105 mit Dubletten, ihre Auswertung nennt ‚102 Funde, G 74 (73 %)‘. Woher die 104 stammt, ist ungeklärt.)
+  Was: Die Zusammenfassung vor dem Compact gab den Geschmacksanteil des Code-Quality-Auditors als 74 von 104 an – eine Zahl, die zu keiner Zählung der Tabelle passt und mit 73 % nicht aufgeht. Folge: keine; beim Nachzählen vor dem Eintrag in OBS-S155-3 aufgefallen, eingetragen ist 74 von 102.
+  Warum: Fehlgriff SONSTIGES: Die Herkunft der 104 ließ sich am Log nicht klären; eine Verwechslung mit einer anderen Menge ist möglich, aber nicht belegt.
+  Behandelt: Zahl vor dem Eintrag korrigiert; begründet keine: Ursache ungeklärt, und das Nachzählen an der Quelle vor dem Eintrag hat gegriffen

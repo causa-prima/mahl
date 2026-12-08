@@ -67,8 +67,16 @@ def geladene_anker(text: str) -> list[str]:
     return list(dict.fromkeys(_GELADEN_RE.findall(text)))
 
 
-def _genannt(anker: str, text: str) -> bool:
+def genannt(anker: str, text: str) -> bool:
+    """Nennt der Text den Anker ganz – `KPR-drain` nicht in `KPR-drain-alt`."""
     return re.search(rf"(?<![\w-]){re.escape(anker)}(?![\w-])", text) is not None
+
+
+def skill_name(record: dict, text: str) -> str | None:
+    """Name des Skills, den diese Nachricht lädt – None, wenn sie keinen lädt."""
+    if record.get("isMeta") and text.startswith(_SKILL_KOPF):
+        return Path(text[len(_SKILL_KOPF):].splitlines()[0].strip()).name
+    return None
 
 
 def _records(pfad: Path, bis: int | None):
@@ -101,8 +109,8 @@ def _werkzeug_art(name: str, eingabe: dict) -> str:
 def _text_art(record: dict, text: str, auftrag_offen: bool) -> str:
     if record.get("isCompactSummary"):
         return "Compact-Zusammenfassung"
-    if record.get("isMeta") and text.startswith(_SKILL_KOPF):
-        return f"Skill {Path(text[len(_SKILL_KOPF):].splitlines()[0].strip()).name}"
+    if (skill := skill_name(record, text)) is not None:
+        return f"Skill {skill}"
     return "Auftrag" if record.get("isSidechain") and auftrag_offen else "Nachricht"
 
 
@@ -133,8 +141,12 @@ def _erhalten(grenze: dict) -> set[str]:
     return set(((grenze.get("compactMetadata") or {}).get("preservedMessages") or {}).get("allUuids") or [])
 
 
-def auswerten(pfad: Path, bis: int | None) -> Auswertung:
-    """Was seit dem letzten Compact (bis zur Zeile `bis`) in den Kontext des Agenten kam."""
+def auswerten(pfad: Path, bis: int | None, seit_compact: bool = True) -> Auswertung:
+    """Was seit dem letzten Compact (bis zur Zeile `bis`) in den Kontext des Agenten kam.
+
+    `seit_compact=False`: alles, was die Session über in den Kontext kam – die Frage der
+    Regel-Inventur („wurde die Regel überhaupt geladen?") statt der eines Defekts.
+    """
     records = list(_records(pfad, bis))
     # Logs mit Compact-Grenze tragen danach auch die Zusammenfassung; nur ältere Logs ohne Grenze
     # markieren den Compact allein mit ihr.
@@ -144,7 +156,7 @@ def auswerten(pfad: Path, bis: int | None) -> Auswertung:
     werkzeuge: dict[str, tuple[str, dict]] = {}
     for nr, record in records:
         art = record.get("type")
-        if _ist_grenze(record) if mit_grenze else record.get("isCompactSummary"):
+        if seit_compact and (_ist_grenze(record) if mit_grenze else record.get("isCompactSummary")):
             erhalten = _erhalten(record)
             seit, compact = [(uuid, q) for uuid, q in seit if uuid in erhalten], nr
         if art == "assistant":
@@ -170,9 +182,9 @@ def befund(anker: str, auswertung: Auswertung, datei: str) -> str:
         letzte = laden[-1]
         weitere = WEITERE.format(n=len(laden) - 1) if len(laden) > 1 else ""
         return GELADEN.format(anker=anker, stelle=f"{datei}:{letzte.zeile} {letzte.art}", weitere=weitere)
-    nennung = next((q for q in auswertung.quellen if _genannt(anker, q.text)), None)
-    genannt = GENANNT.format(stelle=f"{datei}:{nennung.zeile} {nennung.art}") if nennung else ""
-    return NICHT_GELADEN.format(anker=anker, seit=_seit(auswertung), genannt=genannt)
+    nennung = next((q for q in auswertung.quellen if genannt(anker, q.text)), None)
+    nennung_text = GENANNT.format(stelle=f"{datei}:{nennung.zeile} {nennung.art}") if nennung else ""
+    return NICHT_GELADEN.format(anker=anker, seit=_seit(auswertung), genannt=nennung_text)
 
 
 def _seit(auswertung: Auswertung) -> str:

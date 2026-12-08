@@ -109,8 +109,10 @@ Schreiben von Guards der wichtigste Einzelschritt ist.
 <a id="CGP-mutanten-sichten"></a>
 ### Überlebende Mutanten sichten – was geschlossen wird und was offen bleibt
 
-Die Sperrklinke verhindert nur Rückschritte. Geschlossen wird eine Lücke erst, wenn jemand die
-Überlebenden ansieht (`mutmut-run --show <name>`). Je Mutant eine von drei Antworten:
+Die Sperrklinke lässt keinen Mutanten neu überleben – in neuem Code ist deshalb jeder zu
+beantworten; die Altlast eines Moduls schließt sie nicht, sie verhindert nur, dass sie wächst.
+Geschlossen wird eine Lücke erst, wenn jemand die Überlebenden ansieht
+(`mutmut-run --show <name>`). Je Mutant eine von drei Antworten:
 
 - **Mit Folge** – er ändert ein Verdikt, einen Exit-Code, die Wahl eines Unterbefehls oder
   Pfads, einen Schreibvorgang oder einen Fehlerpfad: ein Test über den echten Aufrufpfad
@@ -118,11 +120,14 @@ Die Sperrklinke verhindert nur Rückschritte. Geschlossen wird eine Lücke erst,
   [echten Format](#CGP-echtes-artefakt).
 - **Meldung oder Format** – ein Test, der die Ausgabe exakt vergleicht, tötet die Text-Mutanten
   einer Stelle meist auf einmal; oder der Text steht als Modulkonstante
-  ([Meldungen](#CGP-meldungen)). argparse-Hilfetexte bleiben offen.
+  ([Meldungen](#CGP-meldungen)). argparse-Hilfetexte ebenso als Konstante, dazu ein Test, der
+  sie in der `--help`-Ausgabe findet – sonst überlebt `help=None`.
 - **Äquivalent** – kein Test kann ihn unterscheiden (`sys.exit(0)` → `sys.exit(None)`, ein
   Vorgabewert, der nie greift, `rsplit(".", 1)[-1]` → `[+1]`): den Code verhaltensgleich so
-  vereinfachen, dass er nicht entsteht (`return` statt `sys.exit(0)`, `rpartition`), sonst
-  begründet offen lassen.
+  vereinfachen, dass er nicht entsteht (`return` statt `sys.exit(0)`, `rpartition`,
+  `read_bytes` statt `read_text(encoding=…)` für JSON), sonst als eigene Anweisung mit
+  `# pragma: no mutate – <Grund>`; mehrfach im Modul gebraucht: eine kleine Hilfsfunktion
+  mit dem Pragma, statt es an jede Stelle zu setzen.
 
 Gesichtet ist ein Modul, wenn kein Mutant mit Folge mehr überlebt – das Ziel ist nicht 100 %.
 
@@ -243,7 +248,7 @@ niemand sie später als Versehen nachrüstet:
 |---|---|
 | **User Stories / Gherkin-Szenarien** | Es gibt keinen externen Nutzer. Das Sollverhalten steht in `docs/process/` und den Skills; Szenarien wären eine zweite Ablage, die driftet. |
 | **100 % Branch-Coverage als Gate** | Coverage misst berührte Zeilen. Klasse STUMM hat 100 % Coverage und wirkt trotzdem nicht – die Zahl beantwortet die Frage nicht, die hier zählt. Als *Metrik* ist sie zulässig, um Testlücken zu finden; als *Gate* nicht. |
-| **100 % Mutation Score als Gate** | Ein Volllauf mutiert 11.606 Stellen gegen eine 1.100er-Suite: Stunden, also kein Hook. Die *Sichtung* dagegen ist wertvoll – und trifft, anders als hier bis S128 vermutet, genau Klasse STUMM: Ein überlebender Mutant in einem Guard heißt, dessen Prüfung lässt sich ändern, ohne dass ein Test es merkt. In S129 direkt gemessen, sobald der Code als Paket erreichbar war: In `check-td-capture` überlebten 10 von 105 bewerteten Mutanten, 11 weitere Stellen berührt **kein** Test – darunter die `main()` **jedes** Hooks, also die Funktion, die stdin liest und den Exit-Code setzt. Meldungstexte erzeugen keine Mutanten, wenn sie als Modulkonstante stehen ([Meldungen](#CGP-meldungen)). Werkzeug: `python3 -m prozesscode.mutmut-run --mutate <modul> [--ratchet]`. Gate ist allein die **Sperrklinke** – kein Rückschritt je geändertem Modul, vor jedem Commit ([`committing`](../../.claude/skills/committing/SKILL.md#CMT-gesamtpruefung)). |
+| **100 % Mutation Score als Gate** | Ein Volllauf mutiert 11.606 Stellen gegen eine 1.100er-Suite: Stunden, also kein Hook. Die *Sichtung* dagegen ist wertvoll – und trifft, anders als hier bis S128 vermutet, genau Klasse STUMM: Ein überlebender Mutant in einem Guard heißt, dessen Prüfung lässt sich ändern, ohne dass ein Test es merkt. In S129 direkt gemessen, sobald der Code als Paket erreichbar war: In `check-td-capture` überlebten 10 von 105 bewerteten Mutanten, 11 weitere Stellen berührt **kein** Test – darunter die `main()` **jedes** Hooks, also die Funktion, die stdin liest und den Exit-Code setzt. Meldungstexte erzeugen keine Mutanten, wenn sie als Modulkonstante stehen ([Meldungen](#CGP-meldungen)). Werkzeug: `python3 -m prozesscode.mutmut-run --mutate <modul> [--ratchet]`. Gate ist allein die **Sperrklinke** – je geändertem Modul, vor jedem Commit ([`committing`](../../.claude/skills/committing/SKILL.md#CMT-gesamtpruefung)): Kein Mutant überlebt neu. Für neuen Code gelten damit doch 100 %, für die Altlast nicht. |
 | **Stil-Linting** (Import-Sortierung, Modernisierung) | Erzeugt Diff-Rauschen an Dateien, die sonst niemand anfasst, ohne je einen Fehler zu verhindern. |
 
 ---

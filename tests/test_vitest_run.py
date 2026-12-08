@@ -45,6 +45,8 @@ _FILTER_OHNE_TREFFER = """\
 """
 
 _ROT = (Path(__file__).parent / "fixtures" / "vitest_rot_dom_dump.txt").read_text(encoding="utf-8")
+_GRUEN_KONSOLE = (Path(__file__).parent / "fixtures" / "vitest_gruen_konsole.txt").read_text(
+    encoding="utf-8")
 
 def _filter_zeile(pattern: str) -> str:
     return (f"\n[filter] --filter '{pattern}' matcht als Substring gegen den voll-qualifizierten "
@@ -73,6 +75,17 @@ def test_gruenes_verdikt_ohne_zusaetze(monkeypatch, capsys):
     ausgabe = capsys.readouterr()
     assert ausgabe.out == f"✓ 3 Tests grün\n{_HINT}\n"
     assert ausgabe.err == ""
+
+
+def test_gruenes_verdikt_nennt_die_konsolenausgaben_der_tests(monkeypatch, capsys):
+    """Echte Ausgabe (`tests/fixtures/vitest_gruen_konsole.txt`, Quelle daneben): ein Test mit
+    console.log, einer mit mehrzeiligem console.warn, einer still. Bei Grün stünden die
+    Ausgaben sonst nur in --verbose, und niemand sähe, dass es dort etwas zu lesen gibt."""
+    _npm(monkeypatch, _GRUEN_KONSOLE)
+    assert cli_aufruf(monkeypatch, vr) == 0
+    assert capsys.readouterr().out == (
+        "✓ 3 Tests grün, 1 Dateien, 304ms; 2 Konsolenausgaben aus Tests – lesen: --verbose\n"
+        f"{_HINT}\n")
 
 
 def test_gruener_lauf_mit_verbose_gibt_die_rohausgabe_aus(monkeypatch, capsys):
@@ -146,4 +159,5 @@ def test_jede_datei_geht_als_eigener_filter_an_vitest_ab_client(monkeypatch):
     monkeypatch.setattr(vr, "run_npm", run_npm)
     assert cli_aufruf(monkeypatch, vr, "--file", "Client/src/a.test.tsx", "--file", "src/b.test.tsx",
                       "--filter", "Titel") == 0
-    assert argumente == [["run", "test", "--", "run", "src/a.test.tsx", "src/b.test.tsx", "-t", "Titel"]]
+    assert argumente == [["run", "test", "--", "run", "src/a.test.tsx", "src/b.test.tsx", "-t", "Titel",
+                          "--silent=false"]]

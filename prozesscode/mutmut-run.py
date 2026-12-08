@@ -19,15 +19,13 @@ mutiert 15.000 Zeilen gegen eine 1.000er-Suite; das ist eine Sichtung für die R
 eine gezielte Frage an ein Modul. Gate ist nur die Sperrklinke je geändertem Modul (unten).
 
 **`--ratchet` – die Sperrklinke.** Ein einzelner Lauf sagt, dass 34 Mutanten überleben,
-aber nicht, ob es beim letzten Mal 12 waren. `--ratchet` hält den Score je Modul in
-`mutation-baseline.json` fest und meldet einen Rückschritt als `✗`. Zwei Festlegungen:
-Gleichstand geht durch (sonst wäre es eine Steigerungspflicht), und eine Verbesserung zieht
-die Baseline nach (sonst friert sie beim ersten Glücksfall ein). Verglichen wird als Bruch,
-nicht in gerundeten Prozenten. Als Rückschritt zählt erst, wenn zugleich die offenen Befunde
-steigen: Löscht oder verschiebt ein Refactoring gut getesteten Code, verliert das Modul
-getötete Mutanten, seine Überlebenden bleiben – der Anteil sinkt ohne jeden Güteverlust (etwa
-ein Feldwert-Regex, der aus zwei Capture-Hooks nach `eintrag_felder` zog, oder eine entfernte
-Schleife im Bash-Guard). Ein solcher Stand wird fortgeschrieben.
+aber nicht, ob es dieselben sind wie beim letzten Mal. `--ratchet` hält je Modul die
+überlebenden Mutanten selbst in `mutation-baseline.json` fest und meldet jeden, der dort nicht
+steht, als `✗`: **Kein Mutant darf neu überleben** – auch nicht im Tausch gegen einen, der jetzt
+getötet wird, und in einem neuen Modul überlebt keiner. Neuer Code wird damit vollständig
+getötet; die Altlast bleibt stehen, bis jemand sie abbaut, und wächst nicht. Wiedererkannt wird
+ein Mutant an seiner Mutation (entfernte und eingefügte Zeile), nicht an seiner Nummer – die
+verschiebt sich, sobald sich davor etwas in der Funktion ändert (s. `mutations_schluessel`).
 
 **Pflicht vor jedem Commit**, der ein Modul des Prozess-Codes ändert (Skill `committing`),
 aber kein Hook je Edit; Grund und Laufzeiten in `docs/process/dev-workflow.md#DEV-python-werkzeuge`.
@@ -41,6 +39,9 @@ aber kein Hook je Edit; Grund und Laufzeiten in `docs/process/dev-workflow.md#DE
   suspicious Lief ungewöhnlich lange, ohne zu scheitern. Wie timeout: kein Befund.
 """
 import argparse
+import ast
+import difflib
+import hashlib
 import json
 import resource
 import shutil
@@ -57,7 +58,7 @@ from ._wrapper_output import emit
 ROOT = Path(__file__).resolve().parent.parent
 MUTMUT = ROOT / ".venv" / "bin" / "mutmut"
 
-# Die festgehaltenen Scores der Sperrklinke. Getrackt, weil der Vergleich über Sessions
+# Die festgehaltenen Stände der Sperrklinke. Getrackt, weil der Vergleich über Sessions
 # hinweg tragen muss – eine Baseline im gitignorierten `mutants/` wäre nach jedem
 # `--frisch` weg und die Klinke damit stumm.
 BASELINE = Path(__file__).resolve().parent / "mutation-baseline.json"
@@ -90,6 +91,8 @@ _KEIN_ERGEBNIS = (
     "Ausschnitt trifft nichts. Erst laufen lassen: python3 -m prozesscode.mutmut-run "
     "--mutate <namensraum>")
 _HILFE_ERGEBNISSE = "Alle Befunde des letzten Laufs zeigen (ungedeckelt), kein Lauf"
+_HILFE_RATCHET = "Kein Mutant darf neu überleben – Vergleich mit der Baseline (s. Modul-Docstring)"
+_HILFE_FRISCH = "mutants/ vorher wegwerfen (nach gelöschten Dateien – s. raeume_baum)"
 _LETZTER_STAND = ("\n  (Stand des letzten Laufs, kein neuer Lauf – nach einer Änderung an Code "
                   "oder Tests veraltet)")
 
@@ -319,6 +322,77 @@ def offene_je_modul(eintraege: list[tuple[str, str]]) -> dict[str, int]:
     return je_modul
 
 
+def _mutation(original: list[str], mutant: list[str]) -> str:
+    """Entfernte und eingefügte Zeilen, ohne Einrückung – ohne Lage und ohne Nachbarzeilen."""
+    return "\n".join(z[0] + z[2:].strip() for z in difflib.ndiff(original, mutant)
+                     if z.startswith(("- ", "+ ")))
+
+
+def mutations_schluessel(modul: str, namen: list[str]) -> dict[str, str] | None:
+    """{Mutantenname: Schlüssel seiner Mutation} aus dem Mutantenbaum; `None`, wenn unlesbar.
+
+    Der Name taugt nicht als Identität: mutmut nummeriert die Mutanten einer Funktion in
+    Fundreihenfolge (`file_mutation.function_trampoline_arrangement`), eine Zeile mehr am
+    Funktionsanfang verschiebt jede Nummer dahinter. Der Schlüssel ist deshalb die Mutation
+    selbst – der Unterschied zwischen `…__mutmut_orig` und `…__mutmut_<n>`, die mutmut beide
+    in die Kopie des Moduls unter `mutants/` schreibt. Er bleibt gleich, wenn Code davor oder
+    daneben sich ändert, die Funktion umbenannt oder die Datei umformatiert wird; er ändert
+    sich, sobald die mutierte Zeile selbst sich ändert – dann ist es neuer Code.
+
+    Gleiche Mutationen an zwei Stellen eines Moduls ergeben denselben Schlüssel; die Klinke
+    zählt deshalb je Schlüssel (`Counter`), nicht nur ob er vorkommt. Was bleibt: Wird an der
+    einen Stelle getötet, während an der anderen dieselbe Mutation neu überlebt, sieht die
+    Klinke keinen Tausch. Der Funktionsname im Schlüssel schlösse das, machte aber jedes
+    Umbenennen und jedes Herausziehen einer Hilfsfunktion zum Fehlalarm über Altlast – und
+    damit das Aufräumen teurer, das die Altlast abbaut. Gleiche Zeilen samt gleicher Mutation
+    in zwei Funktionen, im selben Lauf gegenläufig, halte ich für den selteneren Fall (nicht
+    gemessen).
+    """
+    pfad = ROOT / "mutants" / (modul.replace(".", "/") + ".py")
+    try:
+        quelle = pfad.read_bytes().decode()
+        baum = ast.parse(quelle)
+    except (OSError, SyntaxError, ValueError):
+        return None
+    zeilen = quelle.splitlines()
+    # Ab der `def`-Zeile, ohne den Namen: Auch eine Mutation im Vorgabewert zählt.
+    fassungen = {}
+    for n in ast.walk(baum):
+        if isinstance(n, ast.FunctionDef | ast.AsyncFunctionDef):
+            # Der Name steht einmal in der Zeile: partition und rpartition liefern dasselbe, und
+            # jede der beiden Formen bekäme die andere als nicht tötbaren Mutanten.
+            kopf = zeilen[n.lineno - 1].partition(n.name)[2]  # pragma: no mutate – s. oben
+            fassungen[n.name] = [kopf, *zeilen[n.lineno:n.end_lineno]]
+    schluessel = {}
+    for name in namen:
+        kurz = name.rpartition(".")[2]
+        original = fassungen.get(kurz.rpartition("_")[0] + "_orig")
+        mutant = fassungen.get(kurz)
+        if original is None or mutant is None:
+            return None
+        text = _mutation(original, mutant)
+        schluessel[name] = hashlib.sha256(text.encode()).hexdigest()[:12]
+    return schluessel
+
+
+def befunde_je_modul(eintraege: list[tuple[str, str]]
+                     ) -> dict[str, list[tuple[str, str]] | None]:
+    """{Modul: [(Schlüssel, Name)] der offenen Befunde}; `None`, wo der Baum unlesbar ist.
+
+    Ein Modul ohne Befund fehlt – `[]` und „nicht lesbar" sind verschiedene Aussagen.
+    """
+    namen: dict[str, list[str]] = {}
+    for name, status in eintraege:
+        if status in BEFUND:
+            namen.setdefault(name.rsplit(".", 1)[0], []).append(name)
+    befunde: dict[str, list[tuple[str, str]] | None] = {}
+    for modul, liste in namen.items():
+        schluessel = mutations_schluessel(modul, liste)
+        befunde[modul] = (None if schluessel is None
+                          else sorted((schluessel[n], n) for n in liste))
+    return befunde
+
+
 def _prozent(getoetet: int, beurteilbar: int) -> str:
     return f"{100 * getoetet / beurteilbar:.1f} %" if beurteilbar else "–"
 
@@ -335,31 +409,69 @@ def messung() -> str:
     return f"mutmut {version}, Wertung {WERTUNG_STAND}"
 
 
+def _vergleiche(modul: str, gemessen: tuple[int, int], befunde: list[tuple[str, str]],
+                vorher: dict | None, messung: str | None) -> tuple[list[str], bool, dict | None]:
+    """Ein vollständig gelaufenes Modul gegen seinen Baseline-Eintrag.
+
+    Rückgabe: (Meldezeilen, gerissen, fortzuschreibender Eintrag oder None).
+    """
+    getoetet, beurteilbar = gemessen
+    jetzt = _prozent(getoetet, beurteilbar)
+    eintrag = {"getoetet": getoetet, "beurteilbar": beurteilbar,
+               "ueberlebend": sorted(s for s, _n in befunde),
+               **({"messung": messung} if messung is not None else {})}
+
+    if vorher is None:
+        if not befunde:
+            return [f"  {modul}: {jetzt} – neu aufgenommen"], False, eintrag
+        return ([f"  {modul}: {jetzt} – neues Modul, {len(befunde)} Mutant(en) nicht getötet  "
+                 f"NEU ÜBERLEBT", *(f"    {n}" for _s, n in befunde)], True, None)
+
+    if messung is not None and vorher.get("messung") != messung:
+        return ([f"  {modul}: {jetzt} – Baseline neu gesetzt (Messung "
+                 f"{vorher.get('messung', 'ohne Kennung')} → {messung}), kein Vergleich"],
+                False, eintrag)
+
+    vorher_prozent = _prozent(vorher["getoetet"], vorher["beurteilbar"])
+    if "ueberlebend" not in vorher:
+        # Eintrag aus der Zeit, als nur gezählt wurde: Welcher Mutant neu ist, lässt sich
+        # nicht sagen, nur ob es mehr geworden sind.
+        vorher_offen = vorher["beurteilbar"] - vorher["getoetet"]
+        if len(befunde) > vorher_offen:
+            return ([f"  {modul}: {vorher_offen} → {len(befunde)} offene Befunde  NEU ÜBERLEBT "
+                     f"(die Baseline kennt nur die Zahl, nicht welche – alle: --ergebnisse)"],
+                    True, None)
+        return ([f"  {modul}: {vorher_prozent} → {jetzt}  (Überlebende erstmals einzeln "
+                 f"festgehalten)"], False, eintrag)
+
+    neue = Counter(eintrag["ueberlebend"]) - Counter(vorher["ueberlebend"])
+    if neue:
+        return ([f"  {modul}: {vorher_prozent} → {jetzt}  NEU ÜBERLEBT: {neue.total()}",
+                 *(f"    {n}" for s, n in befunde if s in neue)], True, None)
+    if all(eintrag[k] == vorher[k] for k in ("getoetet", "beurteilbar", "ueberlebend")):
+        return [f"  {modul}: {jetzt} – unverändert"], False, None
+    return [f"  {modul}: {vorher_prozent} → {jetzt}  (Baseline nachgezogen)"], False, eintrag
+
+
 def ratchet(gemessen: dict[str, tuple[int, int]],
             baseline: dict,
+            befunde: dict[str, list[tuple[str, str]] | None],
             offen: dict[str, int] | None = None,
             messung: str | None = None) -> tuple[list[str], bool, dict | None]:
-    """Vergleicht die gemessenen Scores gegen die Baseline.
+    """Vergleicht die überlebenden Mutanten je Modul gegen die Baseline.
 
-    Rückgabe: (Meldezeilen, verschlechtert, fortzuschreibende Baseline oder None).
+    Rückgabe: (Meldezeilen, gerissen, fortzuschreibende Baseline oder None).
+    `befunde` je Modul aus `befunde_je_modul`: fehlt ein Modul, hat es keinen Befund.
 
-    Zwei Festlegungen, die den Mechanismus ausmachen:
-    **Gleichstand geht durch** – sonst wäre es keine Sperrklinke, sondern eine
-    Steigerungspflicht, und jede Änderung an einem Modul müsste dessen Score erhöhen.
-    **Verbesserung wird fortgeschrieben** – sonst friert die Klinke beim ersten Glücksfall
-    ein und deckt jede spätere Verschlechterung bis auf das alte Niveau.
+    **Gerissen heißt: Ein Mutant überlebt, der nicht in der Baseline steht** – verglichen je
+    Schlüssel der Mutation (`mutations_schluessel`), nicht als Zahl. Eine Zahl verdeckt den
+    Tausch: Ein neuer Überlebender neben einem jetzt getöteten lässt den Score gleich, und wer
+    den Code nicht kennt, sieht nicht, dass eine Prüfung ungetestet dazugekommen ist. In einem
+    Modul ohne Baseline-Eintrag – neuem Code – überlebt deshalb gar keiner.
 
-    Verglichen wird als **Bruch**, nicht in gerundeten Prozenten: 10000/30000 und
-    10001/30004 sind auf zwei Nachkommastellen gleich, als Bruch ist das zweite kleiner. Eine
-    Klinke, die kleine Rückschritte wegrundet, fängt genau die, die niemand bemerkt, nicht.
-
-    **Rückschritt heißt: Der Bruch sinkt UND die offenen Befunde steigen** (überlebt plus
-    ohne deckenden Test). Sinkt nur der Bruch, sind getötete Mutanten weggefallen –
-    mit gelöschtem Code, oder in den Timeout, der außerhalb des Bruchs steht. Belegt am
-    Bash-Guard: Eine Schleife zu entfernen machte aus 1175/1197 bei 22 Überlebenden
-    1171/1193 bei denselben 22, und die Klinke meldete einen Rückschritt. Wer so gemessen
-    wird, löscht gut getesteten Code nicht mehr. Ein solcher Stand wird fortgeschrieben:
-    Bliebe die alte Zahl offener Befunde stehen, deckte sie später neue bis zu ihrer Höhe.
+    **Weniger Überlebende werden fortgeschrieben**, ebenso ein geänderter Score bei denselben
+    Überlebenden (gelöschter oder neuer, getöteter Code). Gleichstand geht durch – sonst wäre
+    es eine Steigerungspflicht für jede Änderung an einem Modul mit Altlast.
 
     **Ein unvollständiger Lauf wird nicht verglichen** (`offen`, S130). Kam der Lauf nicht
     durch alle Mutanten, steht der Score über einem anderen Nenner als die Baseline – die
@@ -381,7 +493,6 @@ def ratchet(gemessen: dict[str, tuple[int, int]],
     zeilen: list[str] = []
     verschlechtert = False
     neu = dict(baseline)  # fremde Module bleiben unberührt – ein Ausschnitt löscht nichts
-    kennung = {"messung": messung} if messung is not None else {}
 
     for modul in sorted(gemessen):
         getoetet, beurteilbar = gemessen[modul]
@@ -398,42 +509,22 @@ def ratchet(gemessen: dict[str, tuple[int, int]],
                           "Aussage, und das Modul braucht eine eigene Untersuchung.")
             continue
 
-        vorher = baseline.get(modul)
-        if vorher is None:
-            zeilen.append(f"  {modul}: {_prozent(getoetet, beurteilbar)} – neu aufgenommen")
-            neu[modul] = {"getoetet": getoetet, "beurteilbar": beurteilbar, **kennung}
+        liste = befunde.get(modul, [])
+        if liste is None:
+            zeilen.append(f"  {modul}: {_prozent(getoetet, beurteilbar)} – Mutationen im "
+                          f"Mutantenbaum nicht lesbar, kein Vergleich mit der Baseline "
+                          f"(Abhilfe: --frisch)")
             continue
 
-        if messung is not None and vorher.get("messung") != messung:
-            zeilen.append(f"  {modul}: {_prozent(getoetet, beurteilbar)} – Baseline neu gesetzt "
-                          f"(Messung {vorher.get('messung', 'ohne Kennung')} → {messung}), "
-                          f"kein Vergleich")
-            neu[modul] = {"getoetet": getoetet, "beurteilbar": beurteilbar, **kennung}
-            continue
-
-        alt_g, alt_b = vorher["getoetet"], vorher["beurteilbar"]
-        alt_offen, offen_jetzt = alt_b - alt_g, beurteilbar - getoetet
-        # Kreuzmultiplikation statt Division: exakt, ohne Float-Rundung.
-        links, rechts = getoetet * alt_b, alt_g * beurteilbar
-        if links < rechts and offen_jetzt > alt_offen:
-            verschlechtert = True
-            zeilen.append(f"  {modul}: {_prozent(alt_g, alt_b)} → "
-                          f"{_prozent(getoetet, beurteilbar)}  VERSCHLECHTERT")
-        elif links < rechts:
-            zeilen.append(f"  {modul}: {_prozent(alt_g, alt_b)} → "
-                          f"{_prozent(getoetet, beurteilbar)}  (offene Befunde nicht "
-                          f"gestiegen: {alt_offen} → {offen_jetzt}, Baseline nachgezogen)")
-            neu[modul] = {"getoetet": getoetet, "beurteilbar": beurteilbar, **kennung}
-        elif links > rechts:
-            zeilen.append(f"  {modul}: {_prozent(alt_g, alt_b)} → "
-                          f"{_prozent(getoetet, beurteilbar)}  (Baseline nachgezogen)")
-            neu[modul] = {"getoetet": getoetet, "beurteilbar": beurteilbar, **kennung}
-        else:
-            zeilen.append(f"  {modul}: {_prozent(getoetet, beurteilbar)} – unverändert")
+        modul_zeilen, gerissen, eintrag = _vergleiche(
+            modul, (getoetet, beurteilbar), liste, baseline.get(modul), messung)
+        zeilen += modul_zeilen
+        verschlechtert |= gerissen
+        if eintrag is not None:
+            neu[modul] = eintrag
 
     # Eine gerissene Klinke schreibt NIE fort: Sonst wäre der schlechtere Stand beim
     # nächsten Lauf die neue Messlatte, und der Rückschritt hätte sich selbst legalisiert.
-    # Jeder Eintrag oben ändert seinen Modulwert – gleich bleibt `neu` nur ohne Eintrag.
     if verschlechtert or neu == baseline:
         return zeilen, verschlechtert, None
     return zeilen, verschlechtert, neu
@@ -444,28 +535,30 @@ def klinken_verdikt(befund: str, *, schlechter: bool, nachgezogen: bool,
     """Bei `--ratchet` entscheidet die Klinke über ✓/✗, nicht die Zahl der Befunde.
 
     Ein Modul mit 31 überlebenden Mutanten ist ein bekannter Zustand, kein neuer Fehler –
-    die Klinke fragt, ob er SCHLECHTER geworden ist. Bliebe das Befund-✗ stehen, meldete
+    die Klinke fragt, ob einer NEU überlebt. Bliebe das Befund-✗ stehen, meldete
     `--ratchet` auf jedem Modul mit Altlast dauerhaft rot und gäbe kein Signal mehr, das
     sich vom Rauschen abhebt. Der Befund selbst bleibt als Zeile darunter sichtbar.
 
     **Nicht verglichen ist nicht gehalten** (`ohne_aussage`): Kam der Lauf in einem
-    Modul nicht durch, wird es nicht verglichen (siehe `ratchet`) – ein ✓ läse sich dann als
-    Beleg für Tests, die nie gegen den fehlenden Teil liefen. Ein Rückschritt in einem
-    vollständigen Modul geht trotzdem vor: Er ist ein Befund, der Teillauf nur keiner.
+    Modul nicht durch oder ist seine Mutation nicht lesbar, wird es nicht verglichen (siehe
+    `ratchet`) – ein ✓ läse sich dann als Beleg für Tests, die nie gegen den fehlenden Teil
+    liefen. Ein Rückschritt in einem verglichenen Modul geht trotzdem vor: Er ist ein Befund,
+    der fehlende Vergleich nur keiner.
     """
     nackt = befund.lstrip("✓✗ ")
     if schlechter:
-        return (f"✗ Sperrklinke gerissen – die Testgüte ist unter den festgehaltenen "
-                f"Stand gefallen\n  {nackt}"), 1
+        return (f"✗ Sperrklinke gerissen – ein Mutant überlebt, der nicht in der Baseline "
+                f"steht (oben mit NEU ÜBERLEBT). Töten, oder ist er äquivalent: Code so "
+                f"umformen, dass er nicht entsteht, sonst Pragma mit Grund\n  {nackt}"), 1
     if ohne_aussage:
-        return (f"⚠ Sperrklinke ohne Aussage – Lauf unvollständig für "
-                f"{', '.join(ohne_aussage)} (Einzelheiten oben)\n  {nackt}"), 1
+        return (f"⚠ Sperrklinke ohne Aussage für {', '.join(ohne_aussage)} – kein Vergleich "
+                f"(Einzelheiten oben)\n  {nackt}"), 1
     nachsatz = " (Baseline nachgezogen)" if nachgezogen else ""
     return f"✓ Sperrklinke gehalten{nachsatz}\n  {nackt}", 0
 
 
 def lies_baseline() -> dict:
-    """Die festgehaltenen Scores, oder `{}`.
+    """Die festgehaltenen Stände je Modul (Score und Überlebende), oder `{}`.
 
     Fail-open: Eine fehlende oder unlesbare Datei heißt „kein Vorher", nicht „Abbruch" –
     sonst nähme ein kaputtes JSON das Werkzeug mit, das den Befund liefern soll.
@@ -496,15 +589,10 @@ def ausnahmen_nachsatz() -> str:
 def raeume_baum() -> None:
     """Wirft `mutants/` weg – den Arbeitsbaum, den mutmut selbst anlegt und wiederverwendet.
 
-    Meist unnötig: mutmut vergleicht die mtime jeder Quelldatei mit ihrer Kopie und mutiert
-    eine geänderte Datei neu, wobei es ihre alten Ergebnisse verwirft. Stale Mutanten gibt
-    es also nicht. Eine Lücke bleibt: Die Test-zu-Funktion-Zuordnung in
-    `mutants/mutmut-stats.json` wird beim Laden nur ERGÄNZT (`|=`), nie bereinigt. Ein
-    GEÄNDERTER – nicht neuer – Test behält dort seine alte Zuordnung; mutmut fährt dann für
-    einen Mutanten die falschen Tests und meldet ihn womöglich als überlebend, obwohl der
-    geänderte Test ihn tötet. Vor einer belastbaren Sichtung deshalb hiermit räumen.
-    Ebenso nach einer GELÖSCHTEN Datei: mutmut kopiert in den Baum, entfernt dort aber
+    Nur nach einer GELÖSCHTEN Datei nötig: mutmut kopiert in den Baum, entfernt dort aber
     nichts – eine kaputte, im Repo schon gelöschte Testdatei bricht jeden Lauf weiter ab.
+    Geänderte Quell- und Testdateien erkennt mutmut (ab 3.9) selbst und erhebt ihre
+    Ergebnisse und die Test-Zuordnung neu (geprüft mit 3.9.0 in beide Richtungen: Test entfernt, Test zurück).
     """
     shutil.rmtree(ROOT / "mutants", ignore_errors=True)
 
@@ -549,10 +637,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--mutate", metavar="NAMENSRAUM", action="append",
                         help="Nur diesen Mutanten-Namensraum, z.B. prozesscode.anchors")
     parser.add_argument("--ratchet", action="store_true",
-                        help="Score je Modul gegen die Baseline halten (s. Modul-Docstring)")
+                        help=_HILFE_RATCHET)
     parser.add_argument("--frisch", action="store_true",
-                        help="mutants/ vorher wegwerfen (nach geänderten oder gelöschten "
-                             "Dateien – s. raeume_baum)")
+                        help=_HILFE_FRISCH)
     parser.add_argument("--verbose", action="store_true", help="Vollständige Ausgabe")
     # Die Liste im Verdikt ist gedeckelt, und jeder andere Aufruf startet einen Lauf.
     parser.add_argument("--ergebnisse", action="store_true", help=_HILFE_ERGEBNISSE)
@@ -622,8 +709,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.ratchet:
         gemessen, offen = nach_modul(eintraege), offene_je_modul(eintraege)
-        zeilen, schlechter, fortschreibung = ratchet(gemessen, lies_baseline(), offen,
-                                                     messung())
+        befunde = befunde_je_modul(eintraege)
+        zeilen, schlechter, fortschreibung = ratchet(gemessen, lies_baseline(), befunde,
+                                                     offen, messung())
         if fortschreibung is not None:
             schreibe_baseline(fortschreibung)
         details = (details or []) + [""] + zeilen
@@ -631,7 +719,7 @@ def main(argv: list[str] | None = None) -> int:
         # aber erst hier und stünde sonst nirgends.
         lauf_ausgabe = "\n".join([lauf_ausgabe.rstrip(), *zeilen])
         ohne_aussage = sorted(m for m, (_g, beurteilbar) in gemessen.items()
-                              if beurteilbar and offen.get(m))
+                              if beurteilbar and (offen.get(m) or befunde.get(m, []) is None))
         verdikt, code = klinken_verdikt(verdikt, schlechter=schlechter,
                                         nachgezogen=fortschreibung is not None,
                                         ohne_aussage=ohne_aussage)

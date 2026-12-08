@@ -1,9 +1,11 @@
+using System.Collections.Concurrent;
 using mahl.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Logging;
 
 namespace mahl.Server.Tests.Helpers;
 
@@ -17,6 +19,26 @@ internal sealed class TestWebApplicationFactory(string connectionString) : WebAp
     public const string AssetPath = "/assets/x.js";
 
     private readonly string _webRoot = Directory.CreateTempSubdirectory("mahl-webroot-").FullName;
+
+    // Jeder EF-Befehl mit seinem SQL („Executed DbCommand …"): für Tests, die prüfen, was die DB statt .NET ausführt,
+    // und – mit `dotnet-test --sql-log <Datei>`, das die Variable setzt – zum Nachlesen in einer Datei. Die Konsole
+    // des Test-Hosts erreicht die Ausgabe von `dotnet test` nicht.
+    private const string SqlLogFileVariable = "MAHL_TEST_SQL_LOG";
+    private static readonly string? SqlLogFile = Environment.GetEnvironmentVariable(SqlLogFileVariable);
+    private static readonly Lock SqlLogFileLock = new();
+
+    private readonly ConcurrentQueue<string> _executedSql = new();
+
+    public IReadOnlyCollection<string> ExecutedSql => _executedSql;
+
+    private void RecordSql(string message)
+    {
+        _executedSql.Enqueue(message);
+        if (SqlLogFile is null)
+            return;
+        lock (SqlLogFileLock)
+            File.AppendAllText(SqlLogFile, message + Environment.NewLine);
+    }
 
     private void CreateWebRoot()
     {
@@ -42,7 +64,9 @@ internal sealed class TestWebApplicationFactory(string connectionString) : WebAp
             if (descriptor is not null)
                 services.Remove(descriptor);
 
-            services.AddDbContext<MahlDbContext>(options => options.UseNpgsql(connectionString));
+            services.AddDbContext<MahlDbContext>(options => options
+                .UseNpgsql(connectionString)
+                .LogTo(RecordSql, [DbLoggerCategory.Database.Command.Name], LogLevel.Information));
         });
     }
 

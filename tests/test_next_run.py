@@ -906,7 +906,7 @@ def test_cli_open_does_not_mark_a_run_whose_predecessor_is_done(tmp_path, monkey
     monkeypatch.setattr(nr, "_gather_implemented", lambda: {"Zutat anlegen", "Zutat löschen"})
     assert nr.main(["--open"]) == 0
     line = _open_line(capsys.readouterr().out, "Der Undo-Toast lässt sich manuell schließen")
-    assert line == '  `@CROSS-interaction-happy-path` „Der Undo-Toast lässt sich manuell schließen"'
+    assert line == '  `@CROSS-interaction-happy-path` „Der Undo-Toast lässt sich manuell schließen" · Phase:SKELETON'
 
 
 def test_cli_open_resolves_an_intra_file_edge(tmp_path, monkeypatch, capsys):
@@ -915,7 +915,7 @@ def test_cli_open_resolves_an_intra_file_edge(tmp_path, monkeypatch, capsys):
         "# @run-8 · Löschen · Full-Stack", "# @run-8 · Löschen · Full-Stack · braucht:run-1"), encoding="utf-8")
     monkeypatch.setattr(nr, "_gather_implemented", lambda: {"Zutat anlegen"})
     assert nr.main(["--open", "--story", "US-904"]) == 0
-    assert _open_line(capsys.readouterr().out, "Zutat löschen") == '  `run-8` „Löschen" (Full-Stack): „Zutat löschen"'
+    assert _open_line(capsys.readouterr().out, "Zutat löschen") == '  `run-8` „Löschen" (Full-Stack): „Zutat löschen" · Phase:SKELETON'
 
 
 def test_cli_open_names_an_open_lower_run_of_the_same_file(tmp_path, monkeypatch, capsys):
@@ -923,7 +923,7 @@ def test_cli_open_names_an_open_lower_run_of_the_same_file(tmp_path, monkeypatch
     monkeypatch.setattr(nr, "_gather_implemented", set)
     assert nr.main(["--open", "--story", "US-904"]) == 0
     line = _open_line(capsys.readouterr().out, "Zutat löschen")
-    assert line == '  `run-8` „Löschen" (Full-Stack): „Zutat löschen" · wartet auf `run-1`'
+    assert line == '  `run-8` „Löschen" (Full-Stack): „Zutat löschen" · Phase:SKELETON · wartet auf `run-1`'
 
 
 def test_cli_open_names_lower_run_and_edge_together(tmp_path, monkeypatch, capsys):
@@ -971,6 +971,26 @@ def test_cli_done_says_when_nothing_is_done(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(nr, "_gather_implemented", set)
     assert nr.main(["--done"]) == 0
     assert capsys.readouterr().out == "(keine erledigten Läufe)\n"
+
+
+def test_cli_open_names_the_phase_of_every_run(tmp_path, monkeypatch, capsys):
+    # Das Design-Review am Ende einer Story-Stufe fragt, ob noch ein Lauf dieser Phase offen ist –
+    # beantwortbar nur, wenn die Phase am Lauf steht, ob aus dem Run-Tag oder aus dem Feature-Kopf.
+    _bestand(tmp_path, monkeypatch, STORY_TEXTS)
+    monkeypatch.setattr(nr, "_gather_implemented", lambda: {"Zutat anlegen", "Zutat löschen"})
+    assert nr.main(["--open", "--story", "US-904"]) == 0
+    assert capsys.readouterr().out == (
+        "=== f0.feature (@US-904) ===\n"
+        '  `run-9` „Bearbeiten" (Full-Stack): „Zutat bearbeiten" · Phase:MVP\n')
+
+
+def test_cli_open_names_no_phase_for_a_run_without_one(tmp_path, monkeypatch, capsys):
+    _bestand(tmp_path, monkeypatch, STORY_TEXTS)
+    (tmp_path / "features" / "f0.feature").write_text(
+        STORY_FEATURE.replace("  # @phase: SKELETON\n", ""), encoding="utf-8")
+    monkeypatch.setattr(nr, "_gather_implemented", lambda: {"Zutat anlegen"})
+    assert nr.main(["--open", "--story", "US-904"]) == 0
+    assert _open_line(capsys.readouterr().out, "Zutat löschen") == '  `run-8` „Löschen" (Full-Stack): „Zutat löschen"'
 
 
 def test_cli_open_says_when_nothing_is_open(tmp_path, monkeypatch, capsys):

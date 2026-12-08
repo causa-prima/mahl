@@ -64,6 +64,14 @@ const updatedItem = { ...item, name: 'Tomaten' };
 const updatedList = [...list, newItem];
 ```
 
+**Bekannte Falle – Immutability-Fehler ohne Codeursache.** `functional/prefer-immutable-types`
+meldete zweimal (S148, S151) auf unverändertem Code „Parameter should have an immutability of at
+least ReadonlyDeep (actual: ReadonlyShallow)" an `Client/e2e/api/recipesApi.ts:29:78`, jeweils
+im ersten ESLint-Lauf nach Edits an anderen Dateien; ein zweiter Lauf war sauber. Meldet die
+Regel an einer Datei, die du nicht geändert hast und deren Typ durchgehend `readonly` ist, erst
+erneut laufen lassen, bevor du suchst. Ursache unbekannt; vermutet, ungeprüft: Das Plugin speichert
+Typ-Immutabilität dateiübergreifend zwischen, und das Ergebnis hängt von der Lint-Reihenfolge ab.
+
 ---
 
 <a id="CGT-branded-types"></a>

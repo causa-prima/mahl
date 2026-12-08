@@ -26,7 +26,7 @@ def repo(tmp_path, monkeypatch):
     """Simuliertes Repo; Log und git-Stand zeigen ins Leere, nie auf die echten Dateien."""
     monkeypatch.setattr(mg.anchors, "REPO_ROOT", tmp_path)
     monkeypatch.setattr(mg, "LOG", tmp_path / ".claude" / "tmp" / "mengen.log")
-    monkeypatch.setattr(mg, "_stand_in_git", lambda _rel: "")
+    monkeypatch.setattr(mg, "stand_in_git", lambda _rel: "")
     (tmp_path / "docs").mkdir()
     return tmp_path
 
@@ -43,6 +43,8 @@ def test_die_warnung_sagt_was_zu_tun_ist(repo):
     text = mg.check(_edit(repo / "docs/guide.md", "", "Die drei Felder sind Pflicht."))[0]
     assert "anderswo" in text
     assert "ordinal-ok" in text
+    # In Testkommentaren legt oft der Test selbst die Menge fest
+    assert "Steht die Menge im selben Satz oder Test" in text
 
 
 def test_marker_hebt_die_warnung_auf(repo):
@@ -84,7 +86,7 @@ def test_historie_ist_ausgenommen(repo):
 def test_write_vergleicht_mit_dem_stand_in_git(repo, monkeypatch):
     """Ein Write ersetzt die ganze Datei; ohne Vorher-Stand wäre jede alte Zahl „neu"."""
     alt = "Warte auf alle vier Agenten.\n"
-    monkeypatch.setattr(mg, "_stand_in_git", lambda _rel: alt)
+    monkeypatch.setattr(mg, "stand_in_git", lambda _rel: alt)
     assert mg.check(_write(repo / "docs/guide.md", alt + "Neuer Satz.\n")) == []
 
 
@@ -110,7 +112,7 @@ def test_log_zeigt_die_umgebung_des_treffers(repo):
 
 def test_log_fehler_unterdrueckt_die_warnung_nicht(repo, monkeypatch):
     """Fail-open in beide Richtungen: Das Protokoll ist Nebenzweck."""
-    monkeypatch.setattr(mg.Path, "mkdir", _wirft)
+    monkeypatch.setattr("pathlib.Path.mkdir", _wirft)
     assert len(mg.check(_edit(repo / "docs/guide.md", "", "Alle drei Punkte gelten."))) == 1
 
 
@@ -119,15 +121,7 @@ def _wirft(*_args, **_kwargs):
 
 
 # --- Nachgeschärft nach der Mutationssichtung (S133) ---------------------------------
-def test_stand_in_git_liest_den_echten_commit_stand():
-    """Alle übrigen Tests ersetzen diese Funktion – genau die Lücke aus CM-S133-1."""
-    assert "KISS" in mg._stand_in_git("docs/guidelines/coding-guideline-general.md")
-
-
-def test_stand_in_git_ist_leer_fuer_unversionierte_dateien():
-    assert mg._stand_in_git("docs/gibt-es-nicht-s133.md") == ""
-
-
+# Den echten Vorher-Stand aus git, den hier alle Tests ersetzen, prüft tests/test_checks_common.py.
 def test_ausschnitt_zeigt_das_fenster_um_den_fund():
     zeile = "x" * 100 + "FUND" + "y" * 100
     assert mg._ausschnitt(zeile, "FUND", breite=20) == "…" + "x" * 8 + "FUND" + "y" * 8 + "…"

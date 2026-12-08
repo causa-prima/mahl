@@ -28,7 +28,7 @@ def test_vitest_reicht_datei_und_filter_in_richtiger_reihenfolge_weiter(monkeypa
     aufrufe = _fake_npm(monkeypatch, modul,
                         " Test Files  1 passed (1)\n      Tests  3 passed (3)\n   Duration  1.20s\n")
     code = cli_aufruf(monkeypatch, modul, "--file", "src/X.test.tsx", "--filter", "sucht")
-    assert aufrufe == [["run", "test", "--", "run", "src/X.test.tsx", "-t", "sucht"]]
+    assert aufrufe == [["run", "test", "--", "run", "src/X.test.tsx", "-t", "sucht", "--silent=false"]]
     assert code == 0
     assert "✓ 3 Tests grün" in capsys.readouterr().out
 
@@ -39,7 +39,7 @@ def test_vitest_nimmt_dateipfad_ab_repo_wurzel_an(monkeypatch):
     modul = import_module("prozesscode.vitest-run")
     aufrufe = _fake_npm(monkeypatch, modul, "      Tests  3 passed (3)\n")
     cli_aufruf(monkeypatch, modul, "--file", "Client/src/pages/X.test.tsx")
-    assert aufrufe == [["run", "test", "--", "run", "src/pages/X.test.tsx"]]
+    assert aufrufe == [["run", "test", "--", "run", "src/pages/X.test.tsx", "--silent=false"]]
 
 
 def test_vitest_roter_lauf_nennt_die_zahl_und_bleibt_rot(monkeypatch, capsys):

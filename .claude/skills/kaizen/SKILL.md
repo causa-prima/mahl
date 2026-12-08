@@ -116,8 +116,8 @@ AKTIV/OFFEN-Eintrag:
 - **Obsolet?** Tool oder Prozess existiert nicht mehr, Problem strukturell unmöglich, oder einmalige
   Situation.
 
-Kein Eintrag – CM, LL oder OBS – wird dem User nur per ID vorgelegt: Kurztitel und ein paar
-erklärende Sätze gehören dazu.
+Kein Eintrag – CM, LL oder OBS – wird dem User nur per ID vorgelegt: Ein paar erklärende Sätze
+gehören dazu ([`principles.md`, Kommunikation](../../../docs/kaizen/principles.md#KPI-kommunikation)).
 
 ---
 
@@ -287,8 +287,30 @@ Gegengewicht zur Maßnahmen-Pflicht: Ohne Aufräumen wächst der Regelbestand mi
    wiegen am schwersten (jede Session und nach jedem Compact geladen).
 2. **Gleichartige Regeln zusammenführen:** Regeln, die dieselbe Absicht für verschiedene Einzelfälle
    wiederholen, zu einer größeren Regel machen, deren Lücken bewusst akzeptiert werden.
-3. **Regeln ohne nachgewiesene Wirkung prüfen:** Gibt es Belege, dass die Regel einen Fehler
-   verhindert hat, oder fiel sie trotz Kontext zurück?
+3. <a id="KZN-inventur"></a>**Inventur einer Scheibe des Bestands:** Punkt 1 sieht nur den Zuwachs; hier wird reihum
+   der ganze Bestand auf Kosten und Nutzen geprüft, je Retro eine Scheibe (ein Umlauf rund 40
+   Sessions). `python3 -m prozesscode.regel-inventur` nennt die fällige Scheibe mit Rohdaten
+   (Zeichen, geladen in x von y Logs, LL-/CM-Bezüge, Verweise; Grenzen: `--help`). Je Regel
+   oder Regelsatz die Prüfkarte – Urteil, keine Messung:
+   - **Kosten:** Ladekosten (Zeichen × Ladehäufigkeit) und Aufwand jeder Anwendung.
+   - **Relevanz:** Wie oft tritt die Lage ein, für die sie gilt?
+   - **Schaden ohne sie:** Wie groß, und fängt ihn ohnehin ein späteres Gate oder Review?
+   - **Andere Durchsetzung:** periodisch im Review prüfen und beheben statt bei jeder Anwendung,
+     oder Hook/Gate – lohnt bei seltener Lage, umkehrbarem Schaden und teurer Dauerlast.
+   - **Herkunft und Wirkung:** wann und warum eingeführt (`git log -S '<kennzeichnender Satz>'`;
+     trifft es 26e2429, war das nur die Anker-Einführung in S124 – weiter zurück), seither Rückfälle?
+     Ein fehlender LL-Bezug belegt keine Wirkungslosigkeit: LL erfassen nur Fehlschläge.
+   - **Vorbildwirkung:** Agenten kopieren den Bestand. Nach dem Streichen trägt er das Muster
+     weiter, Fehler zeigen sich spät; eine erste Abweichung dagegen wird kopiert und breitet sich aus.
+   - **Experiment** (Subagent mit und ohne die Regel an einem historischen Fall) nur, wenn Kosten
+     hoch und das Urteil aus den Punkten davor unklar ist – an einem Fall ohne Vorbild im Bestand.
+
+   Ausgang je Regel: behalten · kürzen · zusammenführen · verlagern · streichen (probeweise nur
+   mit einem Detektor für die erste Abweichung und längerem Fenster). Ausführlich vorgelegt werden
+   nur Regeln mit Änderungsvorschlag, der Rest als „behalten" in einer Zeile. Die Commit-Nachricht
+   der Retro trägt `Regel-Inventur: <Scheibe> (Modell <id>)` – daran erkennt das Werkzeug die
+   nächste Scheibe, und das Urteil bleibt dem Modell zuordenbar, unter dem es fiel. Fehlt die
+   Zeile, kommt dieselbe Scheibe wieder.
 
 ---
 
@@ -332,7 +354,7 @@ umgesetzt wird nur Freigegebenes.
 
 **Je Vorschlag:** **Problem**, **Warum jetzt**, **Vorschlag**, **Alternativen** (verworfen und
 warum) und die **Abwägung** (Gewicht, erwartete Wirksamkeit, Kosten). Jede Sachaussage mit
-„(geprüft: <Quelle>)" oder „(ungeprüft)". Keine Tracker-ID ohne Kurztitel.
+„(geprüft: <Quelle>)" oder „(ungeprüft)". Keine Tracker-ID ohne Erklärung.
 
 **Guard- und Gate-Vorschläge tragen zusätzlich den Durchgangsweg**: die **Prüfstelle** (Datei,
 Funktion, Zeitpunkt) und den **nachverfolgten Weg** des Falls, den sie fangen soll, bis dorthin –
@@ -364,7 +386,8 @@ Gruppen ohne gemeinsame Maßnahme: je eine Zeile mit dem Grund.
 Alpha je Merkmal oder Einzelfälle, `seit ?`, Ursachen am Log, Modellversionen.
 
 ## Regelbestand
-Netto-Zuwachs je Bereich; Kandidaten zum Zusammenführen oder Entfernen.
+Netto-Zuwachs je Bereich; Kandidaten zum Zusammenführen; Inventur der Scheibe: Regeln mit
+Änderungsvorschlag samt Prüfkarte, übrige als „behalten".
 
 ## Takt und Umfang
 Takt: zu früh | passend | zu spät – Beleg; Reihe der früheren Befunde; Änderungen am Ablauf.

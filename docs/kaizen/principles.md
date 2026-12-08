@@ -98,13 +98,14 @@ nichts erhoben („Unterstützt ≠ beweist"), am untauglichen Aufbau erhoben (�
 über einen Teil des Raums erhoben („Vollständige Zerlegung"), korrekt erhoben und in einer anderen
 Größe berichtet („Die berichtete Größe ist die gemessene").
 
-- **Eine Tracker-ID nie nackt nennen.**
-  Den Volltext hat der Agent, nicht der User. Erstnennung eines Eintrags (OBS/LL/TD/OQ/ADR):
-  ID + Kurztitel + zwei, drei Sätze, die den Punkt verständlich machen und eine qualifizierte
-  Nachfrage erlauben. Jede weitere Nennung: ID + **derselbe** Kurztitel, auch wenn der User nur
-  die ID schreibt. Der Kurztitel ist der **Titel** des Eintrags – trägt er den Punkt nicht, einen
-  besseren vorschlagen und per `--titel` zurückschreiben, keinen zweiten Namen danebenstellen (der
-  veraltete still). Dasselbe gilt für jedes Kürzel, das nur der Agent kennt – Review-Findings
+- **Eine Tracker-ID nie unerklärt nennen.**
+  Den Volltext hat der Agent, nicht der User. Den Titel setzt der Hook `zeige-tracker-titel` in
+  der Anzeige jeder Antwort hinter die ID – im Antworttext steht sie deshalb ohne Titel, sonst
+  steht er doppelt da. Im Fragedialog (AskUserQuestion), den der Hook nicht sicher erreicht:
+  ID + Titel. Die Erklärung bleibt Sache des Agenten: Bei der Erstnennung eines Eintrags
+  (OBS/LL/TD/OQ/ADR) zwei, drei Sätze, die den Punkt verständlich machen und eine qualifizierte
+  Nachfrage erlauben. Trägt der Titel den Punkt nicht, einen besseren vorschlagen und per
+  `--titel` zurückschreiben. Dasselbe gilt für jedes Kürzel, das nur der Agent kennt – Review-Findings
   („A1", „FC-6"), selbst vergebene Befund-Labels, Werkzeug- und Prüfnamen: Eine Frage an den User
   nennt Gegenstand, Problem und Vorschlag ausgeschrieben, das Kürzel höchstens als Zusatz.
 

@@ -123,9 +123,10 @@ def test_dateien_einer_kopie_im_repo_folgen_dem_repo(tmp_path):
 
 def test_dateien_ausserhalb_eines_repos_scheitern_laut(tmp_path):
     """Ein leerer Bestand sähe aus wie ein sauberer – der Scan meldete grün, ohne zu lesen."""
-    with pytest.raises(RuntimeError, match="kein git-Repo") as fehler:
+    with pytest.raises(RuntimeError) as fehler:
         repo_kontext.dateien(tmp_path)
-    assert str(tmp_path) in str(fehler.value)
+    vorher, nachher = repo_kontext.KEIN_REPO.format(wurzel=tmp_path, grund="§").split("§")
+    assert str(fehler.value).startswith(vorher) and str(fehler.value).endswith(nachher)
     assert "not a git repository" in str(fehler.value)  # der Grund von git, nicht verschluckt
 
 
@@ -133,6 +134,7 @@ def test_dateien_ohne_lauffaehiges_git_scheitern_laut(tmp_path, monkeypatch):
     def kein_git(*_a, **_k):
         raise FileNotFoundError("git")
     monkeypatch.setattr(repo_kontext.subprocess, "run", kein_git)
-    with pytest.raises(RuntimeError, match="kein git-Repo") as fehler:
+    with pytest.raises(RuntimeError) as fehler:
         repo_kontext.dateien(tmp_path)
-    assert str(tmp_path) in str(fehler.value) and "git" in str(fehler.value.__cause__)
+    assert str(fehler.value) == repo_kontext.KEIN_REPO.format(wurzel=tmp_path, grund="git")
+    assert isinstance(fehler.value.__cause__, FileNotFoundError)

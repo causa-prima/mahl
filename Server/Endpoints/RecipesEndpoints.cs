@@ -185,8 +185,9 @@ file static class RecipeMappings
 
     // ADR-S135-2, Addendum S148: Namen vergleicht die DB mit LOWER auf BEIDEN Seiten – dieselbe Funktion wie der
     // Unique-Index auf LOWER("Name") (ADR-S105-2). Der Name aus der Zeile ist dabei ein Element der Parameter-
-    // Collection, kein freistehender Parameter. Am generierten SQL geprüft (kein Test trennt es): EF übersetzt
-    // c.ToLower() nach SQL lower() und wertet es nicht in .NET aus –
+    // Collection, kein freistehender Parameter. Am generierten SQL geprüft (Test
+    // CreateRecipe_ComparesIngredientNamesWithLowerOnBothSidesInDatabase): EF übersetzt c.ToLower() nach SQL lower()
+    // und wertet es nicht in .NET aus –
     // `… FROM unnest(@names) AS n(value) WHERE lower(n.value) = lower(i."Name")`. Die DB liefert die Paare
     // (Name, Zutat); der Unique-Index lässt je Name höchstens eine Zutat zu. Soft-gelöschte Zutaten gelten als
     // nicht gefunden (ADR-S135-2 Punkt 4).

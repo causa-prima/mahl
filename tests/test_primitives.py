@@ -1,9 +1,12 @@
 """Tests für checks/primitives.py"""
 from conftest import make_input
-from prozesscode.hooks.checks.primitives import check_blocking, check_nonblocking
+from prozesscode import anchors
+from prozesscode.hooks.checks import primitives
+from prozesscode.hooks.checks.common import stand_in_git
+from prozesscode.hooks.checks.primitives import PARAM_PATTERN, check_blocking, check_nonblocking
 
-DOMAIN_FILE = "Shared/Types/Foo.cs"
-DTO_FILE = "Shared/Dtos/FooDto.cs"
+DOMAIN_FILE = "Server/Types/Foo.cs"
+DTO_FILE = "Server/Dtos/FooDto.cs"
 ENDPOINT_FILE = "Server/Endpoints/Foo.cs"
 
 
@@ -46,6 +49,85 @@ def test_string_property_not_hinted_by_nonblocking():
     # Properties werden von check_blocking abgedeckt, nicht check_nonblocking
     inp = make_input(DOMAIN_FILE, "public string Name { get; init; }")
     assert check_nonblocking(inp) == []
+
+
+# --- nonblocking: nur neue Parameter, mit Stelle und Namen -----------------------------------
+# RCL-domain-modeling fragt nach NEUEN Properties/Parametern. Ein Hinweis bei jedem Edit, dessen
+# Ausschnitt eine bestehende Signatur enthält, kommt an derselben Datei immer wieder – und wird
+# überlesen.
+
+def test_hint_names_the_file_and_only_the_new_parameter():
+    inp = make_input(ENDPOINT_FILE, "public static Foo Of(string raw, int count) =>",
+                     old_content="public static Foo Of(string raw) =>")
+    assert check_nonblocking(inp) == [
+        "⚠ Primitive-Obsession-Hinweis: neuer Parameter mit nacktem Built-in-Typ in "
+        "Server/Endpoints/Foo.cs: `int count`.\n"
+        "Frage je Parameter: Welche Werte wären ungültig? Gibt es solche, gehört das Konzept in "
+        "einen Domänentyp (z.B. `RecipeName`, `IngredientId`).\n"
+        "Constraint-/Domänentypen nehmen Primitives bewusst als Input – sie validieren sie.\n"
+        "Siehe docs/guidelines/coding-guideline-csharp.md#CGC-primitive-obsession"]
+
+
+def test_hint_from_the_real_hook_names_the_repo_path_and_every_new_parameter():
+    """Der Hook bekommt absolute Pfade; der Hinweis nennt den Pfad ab Repo-Wurzel."""
+    pfad = str(anchors.REPO_ROOT / ENDPOINT_FILE)
+    hinweis = check_nonblocking(make_input(pfad, "Of(string raw, Guid id) =>", old_content="Of() =>"))
+    assert hinweis[0].startswith(
+        "⚠ Primitive-Obsession-Hinweis: neuer Parameter mit nacktem Built-in-Typ in "
+        "Server/Endpoints/Foo.cs: `string raw`, `Guid id`.\n")
+
+
+def test_hint_outside_the_repo_names_the_path_as_given(tmp_path):
+    pfad = str(tmp_path / "Foo.cs")
+    hinweis = check_nonblocking(make_input(pfad, "Of(string raw) =>", tool="Write"))
+    assert f" in {pfad}: `string raw`.\n" in hinweis[0]
+
+
+def test_edit_around_an_existing_signature_is_not_hinted():
+    signatur = "private static Result<Line, FieldError> ParseLine(string line) =>\n"
+    inp = make_input(ENDPOINT_FILE, signatur + "    line.Trim();",
+                     old_content=signatur + "    line;")
+    assert check_nonblocking(inp) == []
+
+
+def test_a_second_occurrence_of_an_existing_parameter_is_new():
+    """Gezählt, nicht als Menge verglichen: `string name` stand schon einmal da, jetzt zweimal."""
+    inp = make_input(ENDPOINT_FILE, "A(string name) => B(string name) =>",
+                     old_content="A(string name) =>")
+    assert len(check_nonblocking(inp)) == 1
+    assert ": `string name`.\n" in check_nonblocking(inp)[0]
+
+
+def test_write_compares_with_the_committed_file(monkeypatch):
+    """Bei Write ist die Datei beim PostToolUse-Hook schon überschrieben – der Vorher-Stand
+    kommt aus HEAD."""
+    monkeypatch.setattr(primitives, "stand_in_git",
+                        lambda rel: "Of(string raw) =>" if rel == ENDPOINT_FILE else "")
+    inp = make_input(ENDPOINT_FILE, "Of(string raw) => Of(Guid id) =>", tool="Write")
+    assert ": `Guid id`.\n" in check_nonblocking(inp)[0]
+
+
+def test_rewriting_the_real_endpoint_file_unchanged_is_silent():
+    """Gegen die echte, eingecheckte API-Grenze – sie enthält Primitive-Parameter."""
+    rel = "Server/Endpoints/RecipesEndpoints.cs"
+    inhalt = stand_in_git(rel)
+    assert PARAM_PATTERN.search(inhalt)
+    assert check_nonblocking(make_input(rel, inhalt, tool="Write")) == []
+
+
+# --- Infrastructure: Domänentypen sind dort unerreichbar -----------------------------------
+# Server referenziert Infrastructure, nicht umgekehrt; `RecipeId` ist internal in Server. Für eine
+# Kennung bleibt dort nur `Guid` – ein Hinweis wäre nie umsetzbar.
+
+def test_infrastructure_helper_with_guid_param_is_not_hinted():
+    inp = make_input("Infrastructure/PlannedRecipeExtensions.cs",
+                     "public static async Task PlanRecipeAsync(this MahlDbContext db, Guid recipeId) =>")
+    assert check_nonblocking(inp) == []
+
+
+def test_infrastructure_property_is_not_blocked():
+    inp = make_input("Infrastructure/DatabaseTypes/FooDbType.cs", "public string Name { get; set; }")
+    assert check_blocking(inp) == []
 
 
 # --- Drei-Ebenen-Regel: Entity vs. Constraint-/Domänentyp --------------------

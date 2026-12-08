@@ -177,9 +177,10 @@ python3 -m prozesscode.mutmut-run --mutate prozesscode.anchors   # Mutationstest
 Modulnamen (`prozesscode.anchors.x_lies__mutmut_7`). Ohne `--mutate` läuft es über den
 gesamten Prozess-Code – Stunden, also eine Sichtung für die Retro, kein Gate.
 
-Mit `--ratchet` hält es den Score je Modul in `prozesscode/mutation-baseline.json` fest und
-meldet einen Rückschritt als `✗`; Gleichstand geht durch, eine Verbesserung zieht die
-Baseline nach. Kommt mutmut in einem Modul nicht durch alle Mutanten, wird es nicht verglichen,
+Mit `--ratchet` hält es je Modul die überlebenden Mutanten in
+`prozesscode/mutation-baseline.json` fest und meldet jeden neuen als `✗` – auch in einem neuen
+Modul, also vollständig getöteten neuen Code; Gleichstand geht durch, weniger Überlebende ziehen
+die Baseline nach. Kommt mutmut in einem Modul nicht durch alle Mutanten, wird es nicht verglichen,
 und das Verdikt lautet `⚠ Sperrklinke ohne Aussage` (Exit 1) – kein Beleg für die Tests.
 **Pflicht vor jedem Commit, der Prozess-Code ändert** – je geändertem Modul, im Skill
 [`committing`](../../.claude/skills/committing/SKILL.md#CMT-gesamtpruefung). Bewusst einmal je
@@ -188,9 +189,7 @@ gemessen siebeneinhalb Minuten – je Edit erzeugte das den Druck, unter dem ein
 wird. Den Großteil kosten Mutanten, die eine echte Endlosschleife erzeugen: Sie laufen bis an das
 Zeitlimit (`timeout_constant` in `setup.cfg`, dort auch, warum es nicht knapper sein darf). Ohne
 jeden Zwang dagegen lagen die zwölf Dispatcher-Checks bei 37–70 %, und erst das Schließen
-dieser Lücken fand neun echte Fehler in Guards und Wrappern. `--frisch` wirft `mutants/` weg;
-nötig nach geänderten **Tests**, weil mutmut die Test-zu-Funktion-Zuordnung nur ergänzt und
-nie bereinigt.
+dieser Lücken fand neun echte Fehler in Guards und Wrappern.
 
 Zusätzlich läuft ruff **automatisch** über jede geänderte Python-Datei des Prozess-Codes
 (PostToolUse, `checks/ruff_lint.py`, nicht-blockierend). Fehlt das venv, sagt der Check das –
@@ -356,7 +355,9 @@ erscheinen im Folgemonat wieder; ihre Gründe stehen im Rumpf des letzten Durchs
      Bash-Heredoc mit `# --allow-once`, weil der Spec-Verweis-Hook Testdateien ohne Szenario
      abweist –, `python3 -m prozesscode.vitest-run --file <datei> --verbose` ins Scratchpad
      umleiten, Datei löschen. Die Fixture `vitest_rot_dom_dump.txt` trägt nur den ersten
-     FAIL-Block und die Zusammenfassung, `…_dialog.txt` die ganze Ausgabe.
+     FAIL-Block und die Zusammenfassung, `…_dialog.txt` die ganze Ausgabe. Ebenso entsteht die
+     grüne `vitest_gruen_konsole.txt` (Konsolenblöcke) – ein vergessener grüner Wegwerf-Test
+     fiele nicht auf, deshalb danach `ls Client/src/pages/zz-*` leer sehen.
    - **mutmut-Abbruch** (`_ABBRUCH_SAMMELN` in `tests/test_mutmut_run.py`):
      `tests/test_zz_gegenprobe_kaputt.py` mit `import gibt_es_nicht` anlegen,
      `python3 -m prozesscode.mutmut-run --mutate <kleines Modul> --ratchet --verbose`, Datei
@@ -376,6 +377,7 @@ erscheinen im Folgemonat wieder; ihre Gründe stehen im Rumpf des letzten Durchs
 python3 -m prozesscode.dotnet-test
 python3 -m prozesscode.dotnet-test --filter TestMethodName
 python3 -m prozesscode.dotnet-test --verbose
+python3 -m prozesscode.dotnet-test --filter X --sql-log <Scratchpad>/sql.log  # von EF erzeugtes SQL nachlesen
 
 # Frontend Unit-Tests (vitest)
 python3 -m prozesscode.vitest-run

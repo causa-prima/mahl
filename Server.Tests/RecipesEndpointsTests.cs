@@ -866,7 +866,8 @@ public class RecipesEndpointsTests(PostgresContainerFixture postgres) : Endpoint
     // die unter LOWER – der Funktion des Unique-Index (ADR-S105-2) – gleich heißt, also höchstens eine. „µg-Mix"
     // (Mikro-Zeichen U+00B5) und „μg-Mix" (griechisches My U+03BC) lässt der Index beide zu; ein .NET-Vergleich mit
     // OrdinalIgnoreCase hielte sie für gleich. Was der Test trennt: OrdinalIgnoreCase gegen LOWER. Was nicht: ob
-    // LOWER in der DB oder als ToLowerInvariant in .NET läuft – für dieses Paar fallen beide gleich aus.
+    // LOWER in der DB oder als ToLowerInvariant in .NET läuft – für dieses Paar fallen beide gleich aus; das trennt
+    // der Test danach.
     [Fact]
     public async Task CreateRecipe_IngredientNamesEqualOnlyUnderNetCaseFolding_ReferencesIngredientNamedInLine()
     {
@@ -884,6 +885,23 @@ public class RecipesEndpointsTests(PostgresContainerFixture postgres) : Endpoint
         // Then: 201, die Rezept-Zutat verweist auf „μg-Mix", nicht auf „µg-Mix" (Full State)
         await AssertRecipeWithOneStepStoredAsync(
             response, title, instruction, (my, new RecipeIngredientResponse(Name: my.Name, Quantity: null, Unit: null)));
+    }
+
+    // ADR-S135-2, Addendum S148 (kein US-Tag, ADR-S106-3 „Stryker-blinde Invariante"): Die DB vergleicht die Namen, mit
+    // LOWER auf beiden Seiten – der Funktion des Unique-Index (ADR-S105-2). Ein Vergleich in .NET mit
+    // ToLowerInvariant bestünde den Test davor; hier fiele er auf, weil kein Befehl mehr lower() auf beiden Seiten trägt.
+    [Fact]
+    public async Task CreateRecipe_ComparesIngredientNamesWithLowerOnBothSidesInDatabase()
+    {
+        // Given: die Zutat "Mehl" mit Einheit "g" existiert
+        await SeedIngredientsAsync(AnIngredient("Mehl", "g"));
+
+        // When: ein Rezept mit dieser Zutat wird gespeichert
+        await PostRecipeAsync(ACreateRecipe());
+
+        // Then: genau ein Befehl vergleicht den Namen aus der Zeile und den gespeicherten mit lower()
+        ExecutedSql.Should().ContainSingle(
+            sql => sql.Contains("WHERE lower(n.value) = lower(i.\"Name\")", StringComparison.Ordinal));
     }
 
     // Szenario: Mengen an den Grenzen werden gespeichert und angezeigt

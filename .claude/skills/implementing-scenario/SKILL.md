@@ -35,7 +35,7 @@ an Subagenten, damit er selbst keine Coding-Guidelines laden muss und den Überb
 2. [TDD-Zyklus](#IMP-tdd-zyklus) (Double-Loop, je Schicht ein Subagent)
 3. [Orchestrator-Check](#IMP-orchestrator-check)
 4. [Review-Loop](#IMP-review-loop)
-5. [Abschluss](#IMP-abschluss) (Triage, dann Session-Abschluss oder nächster Lauf)
+5. [Abschluss](#IMP-abschluss) (Triage, am Ende einer Story-Stufe das Design-Review, dann Session-Abschluss oder nächster Lauf)
 
 Zwei Ausführungsregeln gelten für den gesamten Ablauf:
 - Dateien > 100 Zeilen in der Regel nicht komplett lesen: TOC zuerst (Read mit `limit: 30`), dann gezielt per `grep` oder `Read offset/limit`. Ausnahme: muss ein spezifischer, abgrenzbarer Abschnitt vollständig erfasst werden (z.B. ein einzelnes Gherkin-Szenario), darf dieser komplett gelesen werden.
@@ -132,8 +132,8 @@ Fragen:
 
    **Teil dieses Laufs:** Was die Agenda unter „Nächster Lauf" so aufführt (TD, offene Frage oder Priorität mit `Szenario:`-Anker auf ein Szenario dieses Laufs), ist kein Fund der Sichtung, sondern dem Lauf **zugeordnet**. Für jeden dieser Einträge entscheidest du hier ausdrücklich: im Lauf erledigen (Schuld beheben, Frage mit dem User klären, Priorität abarbeiten) **oder** mit Begründung auf ein anderes Szenario bzw. eine andere Fälligkeit umhängen (`td.py set` / `oq.py set`). Stillschweigend liegen lassen ist keine Option. Bleibt er trotzdem liegen, meldet ihn die nächste Session als „beim Lauf nicht mitgenommen". Neu ausgeben lässt sich die Liste mit `python3 -m prozesscode.next_run --render docs/AGENT_MEMORY.md`.
 
-   Legst du eine dieser Entscheidungen dem User vor, gilt sie **nie nur per ID**: Kurztitel und ein
-   paar erklärende Sätze gehören dazu ([`principles.md`, Kommunikation](../../../docs/kaizen/principles.md#KPI-kommunikation)) – das gilt für ADR- wie für TD-Bezüge.
+   Legst du eine dieser Entscheidungen dem User vor, gilt sie **nie nur per ID**: Ein paar
+   erklärende Sätze gehören dazu ([`principles.md`, Kommunikation](../../../docs/kaizen/principles.md#KPI-kommunikation)) – das gilt für ADR- wie für TD-Bezüge.
 
 6. <a id="IMP-modell-eignung"></a>**Modell-Eignung je geplanter Schicht:** Die Komplexitätseinschätzung liegt nach den vorangegangenen Punkten ohnehin vor (YAGNI-Scope, Domain-Typen, ADR-Berührung, TD-Mitnahme). Halte pro erwarteter Schicht fest, welches Modell genügt: **`sonnet` ist der Default** und trägt die normale schichtweise TDD-Arbeit. Im Zweifel beim `sonnet`-Default bleiben. Nur eine Schicht, die klar überdurchschnittlich anspruchsvoll ist (offener Entwurfsraum, mehrschichtig verschränkte Logik), gezielt auf Opus eskalieren (`model`-Parameter beim Spawn). Beim Spawn ([TDD-Zyklus](#IMP-tdd-zyklus)) wird diese Vorab-Einschätzung nur noch bestätigt.
 
@@ -367,7 +367,8 @@ aktualisierten `=== VERIFIKATIONS-HASH ===`-Block.
 <a id="IMP-review-loop"></a>
 ## Review-Loop
 
-Review-Runden mit frischen Agenten pro Runde. Max. 3 Runden.
+Review-Runden mit frischen Agenten pro Runde, bis eine Runde keinen Defekt und keinen Regelverstoß
+mehr bringt ([Finding-Klassen](../review-code/SKILL.md#RVC-finding-klassen)).
 
 **Pro Runde:**
 
@@ -376,7 +377,9 @@ Review-Runden mit frischen Agenten pro Runde. Max. 3 Runden.
    Die von review-code gespawnten spezialisierten Agenten erhalten **kein Iterations-Wissen** –
    weder Findings aus früheren Runden noch Hinweise auf bereits abgelehnte false positives.
 
-2. Findings im **Haupt-Thread** umsetzen – ❌ und ⚠️ gleichermaßen, nach der Scope-Prüfung in
+2. Findings im **Haupt-Thread** nach ihrer Klasse behandeln: `Defekt` und `Regel` umsetzen – ❌ und ⚠️
+   gleichermaßen –, eine `Abwägung` einmal entscheiden und an der Stelle begründen, `Geschmack` nach
+   Ermessen (was bleibt, geht in den TD des [Design-Reviews](#IMP-design-review)). Umgesetzt wird nach der Scope-Prüfung in
    `review-code` (spätere Phase → Abschluss-Triage; trivial → selbst, danach `qa-check`; alles andere →
    Schicht-Subagent mit Coding-Guidelines + TDD-Pflicht, Tendenz zu einem neuen). Ändert ein Auftrag Tests,
    nennt er den Halt ausdrücklich: Teständerungen, RED zeigen, mit TEST-REVIEW enden – vor dem ersten
@@ -398,17 +401,24 @@ Review-Runden mit frischen Agenten pro Runde. Max. 3 Runden.
    Lauf, ist der Fix zurückzustellen, nicht ungedeckt umzusetzen.
 
 3. **Terminierung:**
-   - a) 0 ❌ und 0 ⚠️ in einer Runde → [Review-Loop](#IMP-review-loop) abgeschlossen.
-   - b) 0 ❌, aber ⚠️ → umsetzen wie in Schritt 2. Waren alle Fixes trivial (Beleg: `qa-check`),
-     ist der Loop abgeschlossen; hat ein Schicht-Subagent etwas geändert, folgt eine weitere Runde.
-   - c) Nach 3 Runden ohne Abschluss → STOP, User fragen.
+   - a) Eine Runde ohne `Defekt` und ohne `Regel` (nach dem Zusammenführen in `review-code`) →
+     [Review-Loop](#IMP-review-loop) abgeschlossen. Abwägungen und Geschmack lösen keine weitere Runde aus.
+   - b) `Defekt` oder `Regel` umgesetzt: Waren alle diese Fixes trivial (Beleg: `qa-check`), ist der Loop
+     abgeschlossen; hat ein Schicht-Subagent etwas geändert, folgt eine weitere Runde.
+   - c) Bringt Runde 3 noch Defekte oder Regelverstöße → STOP, User fragen. Ein Loop, der dann nicht
+     ausläuft, deutet eher auf die Lösung selbst als auf einzelne Stellen – ein Thema fürs
+     [Design-Review](#IMP-design-review).
+
+   Grund für das Kriterium: Spätere Runden finden echte Testlücken und Regelverstöße im Code früherer
+   Fixes, aber auch jede Runde neue Geschmacksfragen – ein Loop, der auf „0 ⚠️" wartet, endet nie
+   ([Finding-Klassen](../review-code/SKILL.md#RVC-finding-klassen)).
 
 
 <a id="IMP-abschluss"></a>
 ## Abschluss
 
 1. **Offene Punkte mit dem User triagieren:** Sammle aus dem gesamten Ablauf alles, was nicht in den Szenario-Code eingeflossen ist – nichts darf nur in der Konversation hängen bleiben oder ungefragt irgendwo eingetragen werden:
-   - **Improvement-Vorschläge aus den Subagenten-Returns** (Schicht-Implementer melden am Ende einen „Prozessverbesserung"-/Vorschlags-Abschnitt) – jeden Return durchsehen und **pro Subagent explizit ausweisen**, ob er Feedback gab (Inhalt) oder nicht („keine"). Wird daraus ein OBS/LL erfasst, die **Quelle präzise** eintragen (`Subagent` vs. `Orchestrator`), damit später beobachtbar bleibt, woher das Feedback stammt. Punkte mit `Folge: offen` oder `Ursache: ungeklärt` durchlaufen den [Umwege-Schritt](../closing-session/SKILL.md#CLS-umwege) (bekannt? Ursache? Folge?), bevor sie als Abweichung in einen Commit gehen.
+   - **Improvement-Vorschläge aus den Subagenten-Returns** (Schicht-Implementer melden am Ende einen „Prozessverbesserung"-/Vorschlags-Abschnitt) – jeden Return durchsehen und **pro Subagent explizit ausweisen**, ob er Feedback gab (Inhalt) oder nicht („keine"). Wird daraus ein OBS/LL erfasst, die **Quelle präzise** eintragen (`Subagent` vs. `Orchestrator`), damit später beobachtbar bleibt, woher das Feedback stammt. Die gemeldeten **selbst gefangenen Defekte** kommen je Ursache als LL in die Triage (Quelle `Subagent`, Stufe nach [Reichweite](../../../docs/kaizen/process.md#KPR-reichweite)); zur Wahl steht dort nur die Maßnahme, nicht die Erfassung – jeder Defekt wird erfasst. Punkte mit `Folge: offen` oder `Ursache: ungeklärt` durchlaufen den [Umwege-Schritt](../closing-session/SKILL.md#CLS-umwege) (bekannt? Ursache? Folge?), bevor sie als Abweichung in einen Commit gehen.
    - **Review-Findings einer späteren Phase** aus dem [Review-Loop](#IMP-review-loop) (nicht gebaut, Vorschlag: Schuld mit Phasen-Auslöser).
    - **Während des Ablaufs entdeckte technische Schuld / Tooling-Reibung.**
    - **TD-Abgleich (mechanisch, nicht aus dem Gedächtnis):**
@@ -456,7 +466,24 @@ Review-Runden mit frischen Agenten pro Runde. Max. 3 Runden.
    Wann die als „vermerken" entschiedenen Punkte geschrieben werden, hängt am nächsten Schritt –
    deshalb hier nur entscheiden; „direkt umsetzen"-Punkte jetzt erledigen.
 
-2. **Vorgehen mit dem User klären** – frage per `AskUserQuestion`, was als nächstes passieren soll. Optionen:
+2. <a id="IMP-design-review"></a>**Design-Review am Ende der Story-Stufe.** War dies der letzte Lauf der Story in der aktuellen
+   Phase (`python3 -m prozesscode.next_run --open --story US-NNN` zeigt keine Zeile mit `· Phase:<aktuelle Phase>` mehr;
+   Läufe späterer Phasen zählen nicht), folgt vor dem nächsten Schritt ein Design-Review.
+   Die Lauf-Reviews fragen, ob eine Änderung korrekt ist und Regeln einhält; ob die Lösung als Ganzes die richtige ist,
+   lässt sich erst mit Blick über die Läufe hinweg fragen.
+   - **Agent** `design-auditor` (read-only, ohne `name`-Parameter wie die übrigen Auditoren). Eingaben: der Gesamt-Diff
+     der Läufe dieser Stufe (die Commits per `git log --grep 'US-NNN run-'`), der TD-Eintrag „Design-Review US-NNN"
+     mit den gesammelten Geschmacks-Funden, die relevanten ADRs wie im [Review-Loop](#IMP-review-loop).
+   - **Ausgang:** Vorschläge mit Nutzen, Aufwand und Risiko. Der User entscheidet je Vorschlag wie in der Triage oben
+     (direkt umsetzen – als Refactoring mit grünen Tests, nach `write-code` –, vermerken, ignorieren). Danach wird der
+     TD-Eintrag entfernt; wiederkehrende Geschmacks-Funde schlägt der Auditor als Regel-Kandidaten vor.
+
+   **Geschmacks-Funde jedes Laufs** ([Finding-Klassen](../review-code/SKILL.md#RVC-finding-klassen)), die nicht
+   umgesetzt wurden, sind kein Triage-Punkt: Sie gehen in den TD-Eintrag „Design-Review US-NNN (<Phase>)" der Story
+   (`python3 -m prozesscode.td add`, beim ersten Lauf der Stufe; danach `td set`). Fällig: der Szenario-Anker eines
+   Szenarios aus dem letzten Lauf der Stufe – so legt die Session-Agenda das Review mit diesem Lauf wieder vor.
+
+3. **Vorgehen mit dem User klären** – frage per `AskUserQuestion`, was als nächstes passieren soll. Optionen:
    - <a id="IMP-session-abschluss"></a>**Session abschließen** (Empfehlung) → `closing-session`-Skill laden und ausführen. Er schreibt die als „vermerken" entschiedenen LL/OBS gebündelt (dort beim [Umsetzen der Doku-Änderungen](../closing-session/SKILL.md#CLS-doku-umsetzen) für OBS, beim [Schreiben der Learnings](../closing-session/SKILL.md#CLS-lessons) für LL – nicht erneut abfragen) und besitzt den [Abschluss-Commit](../closing-session/SKILL.md#CLS-abschluss-commit), der auch den Code dieses Laufs enthält. Dieser Skill committet nicht selbst.
    - **Nächster Lauf** → die als „vermerken" entschiedenen Punkte **jetzt** in ihre Tracker schreiben (welcher wofür: `python3 -m prozesscode.tracker`) – bis zum Session-Abschluss liegen weitere Läufe dazwischen, und was nur in der Konversation steht, geht verloren. Kein Commit, `docs/AGENT_MEMORY.md` nicht anfassen (der nächste Lauf löst sich über `{{NEXT_RUN}}` selbst auf). Dann diesen Skill für den nächsten Lauf neu starten.
    - **Etwas anderes** (Freitext) → der Anweisung des Users folgen.

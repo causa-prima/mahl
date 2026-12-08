@@ -66,8 +66,7 @@ Datei für Datei aus dem Gedächtnis. Vier Fragen, Befunde sofort beheben und ne
 **Prozess-Code geändert → Sperrklinke je Modul.** Für jedes Modul unter `prozesscode/`, das der
 Commit ändert (`git diff --cached --name-only -- prozesscode/`, Pfad als Modulname:
 `prozesscode/hooks/check-anchors.py` → `prozesscode.hooks.check-anchors`):
-`python3 -m prozesscode.mutmut-run --mutate <modul> --ratchet` – mit `--frisch`, wenn der
-Commit auch Tests ändert. `✗` heißt: Die Testgüte ist gesunken, erst beheben. `⚠ ohne Aussage`
+`python3 -m prozesscode.mutmut-run --mutate <modul> --ratchet`. `✗` heißt: Ein Mutant überlebt neu, erst beheben. `⚠ ohne Aussage`
 einmal wiederholen; bleibt es dabei, dem User melden statt als belegt zu behandeln. Grund und
 Laufzeiten: [Python-Werkzeuge](../../../docs/process/dev-workflow.md#DEV-python-werkzeuge).
 

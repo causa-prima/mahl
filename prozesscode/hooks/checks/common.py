@@ -1,8 +1,12 @@
 """Gemeinsame Hilfsfunktionen für alle Code-Quality-Checks."""
 import json
 import re
+import subprocess
 import sys
 from dataclasses import dataclass
+from pathlib import Path
+
+from ... import anchors
 
 BLOCKING_DISCUSSION_NOTE = (
     "Falls eine der blockierten Änderungen nach den Guidelines korrekt sein sollte, "
@@ -23,16 +27,15 @@ TEST_FILE = re.compile(
     r'|\.spec\.(ts|tsx)$'
 )
 
-# Pfade, die von Domain-Checks ausgenommen sind
+# Pfade, die von Domain-Checks (Primitive, Konstruktoren) ausgenommen sind. Nur, was es im Repo gibt:
+# Ein Eintrag ohne Datei ist ein Ausweg, den niemand braucht. Testdateien schließen beide Checks
+# zusätzlich über `is_test` aus.
 DOMAIN_EXCLUDED = re.compile(
-    r'[/\\](?:Migrations|DatabaseTypes)[/\\]'
+    # Server referenziert Infrastructure, nicht umgekehrt – die Domänentypen (internal in Server) sind
+    # dort unerreichbar. Enthält DbTypes, Migrationen und die Postgres-spezifischen Helfer.
+    r'(?:^|[/\\])Infrastructure[/\\]'
     r'|[/\\]Dtos[/\\]'
-    r'|(?:Dto|Options|Settings)\.cs$'
     r'|\wAttribute\.cs$'      # Attribut-Argumente sind Konstanten (string/int), keine Domänentypen
-    r'|[/\\](?:Tests?|test)[/\\]'
-    r'|\.Tests[/\\]'          # e.g. Server.Tests/foo.cs
-    r'|Tests\.cs$'
-    r'|\.Tests\.'
 )
 
 
@@ -41,7 +44,6 @@ IMMUTABILITY_EXCLUDED = re.compile(
     r'[/\\](?:Migrations|DatabaseTypes)[/\\]'
     r'|DbContext\.cs$'            # EF DbContext muss class sein – kein record
     r'|(?:^|[/\\])Program\.cs$'  # public partial class Program für WebApplicationFactory
-    r'|(?:Options|Settings)\.cs$'
     r'|\wAttribute\.cs$'          # Records dürfen nicht von System.Attribute erben (CS8864)
     r'|[/\\](?:Tests?|test)[/\\]'
     r'|\.Tests[/\\]'          # e.g. Server.Tests/foo.cs
@@ -60,6 +62,31 @@ class HookInput:
     is_ts: bool
     is_test: bool
     is_domain_excluded: bool
+
+
+# Feste Optionen für `git show`. Das Zeitlimit (Sekunden) hält einen Hook davon ab zu hängen, ist aber
+# kein beobachtbares Verhalten – als Konstante erzeugt mutmut daraus keine äquivalenten Mutanten.
+_GIT_OPTIONEN = {"capture_output": True, "text": True, "timeout": 5}
+
+
+def repo_relativ(file_path: str) -> str | None:
+    """Pfad ab Repo-Wurzel mit `/` – None außerhalb des Repos."""
+    try:
+        return Path(file_path).resolve().relative_to(anchors.REPO_ROOT.resolve()).as_posix()
+    except ValueError:
+        return None
+
+
+def stand_in_git(rel: str | None) -> str:
+    """Vorher-Stand für Write: Im PostToolUse-Hook ist die Datei schon überschrieben. Unversioniert
+    oder außerhalb des Repos (`rel` None) → leer (alles neu)."""
+    if rel is None:
+        return ""
+    try:
+        lauf = subprocess.run(["git", "show", f"HEAD:{rel}"], cwd=anchors.REPO_ROOT, **_GIT_OPTIONEN)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return lauf.stdout if lauf.returncode == 0 else ""
 
 
 def parse_input(data: dict | None = None) -> HookInput | None:

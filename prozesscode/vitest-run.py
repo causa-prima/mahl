@@ -34,6 +34,11 @@ _FILE_HELP = ("Dateiname-Filter (vitest positional) – grenzt auf Testdateien m
 # vitest-Banner und Zeitstempel – kein Aussagewert für „sind die Tests grün?".
 _VITEST_CHROME = re.compile(r"^\s*RUN\s+v[\d.]|^\s*Start at\s|^\s*Duration\s")
 
+# Kopf eines Konsolenblocks (`stdout | src/x.test.tsx > describe > test`, danach der Text) –
+# Form aus `tests/fixtures/vitest_gruen_konsole.txt`. Ein Block je console-Aufruf.
+_KONSOLE = re.compile(r"^(?:stdout|stderr) \| ", re.M)
+_KONSOLE_HINWEIS = "; {anzahl} Konsolenausgaben aus Tests – lesen: --verbose"
+
 # Testing Library gibt bei einer fehlgeschlagenen Abfrage den ganzen DOM aus – je rotem Test oft zweimal
 # und je rund 200 Zeilen (14 rote Tests ergaben mehrere hundert KB). Der Anfang zeigt, welche Seite
 # gerendert war; den Rest gibt es mit --verbose.
@@ -127,6 +132,10 @@ def main() -> None:
     npm_args.extend(name.removeprefix(_CLIENT_PREFIX) for name in args.file_names)
     if args.filter_name:
         npm_args.extend(["-t", args.filter_name])
+    # vitest erkennt einen Agenten als Aufrufer (`std-env` isAgent) und schaltet dann auf den
+    # Reporter `minimal` mit `silent: "passed-only"` – console.log aus grünen Tests erschiene
+    # nie, auch nicht mit --verbose. Eingeschaltet zählt das Verdikt sie und verweist auf --verbose.
+    npm_args.append("--silent=false")
 
     output, exit_code = run_npm(npm_args)
 
@@ -141,7 +150,9 @@ def main() -> None:
         skipped = f", {counts['skipped']} übersprungen" if counts["skipped"] else ""
         scope = f", {files.group('total')} Dateien" if files else ""
         took = f", {duration.group('value')}" if duration else ""
-        verdict = f"✓ {counts['passed']} Tests grün{skipped}{scope}{took}"
+        konsole = len(_KONSOLE.findall(output))
+        hinweis = _KONSOLE_HINWEIS.format(anzahl=konsole) if konsole else ""
+        verdict = f"✓ {counts['passed']} Tests grün{skipped}{scope}{took}{hinweis}"
         emit(verbose=args.verbose, output=output, verdict=verdict)
     else:
         # Rot: der vitest-Fehlerblock (Diff, Stack, Datei/Zeile) IST die Analyse-Information –

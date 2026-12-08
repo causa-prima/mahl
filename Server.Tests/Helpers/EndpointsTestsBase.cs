@@ -22,6 +22,9 @@ public class EndpointsTestsBase : IAsyncLifetime
     protected HttpClient Client => _client;
     protected MahlDbContext Db => _db;
 
+    // Jeder EF-Befehl dieses Tests mit seinem SQL, in Ausführungsreihenfolge (TestWebApplicationFactory).
+    protected IReadOnlyCollection<string> ExecutedSql => _factory.ExecutedSql;
+
     protected EndpointsTestsBase(PostgresContainerFixture postgres)
     {
         _postgres = postgres;

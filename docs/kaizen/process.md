@@ -338,7 +338,8 @@ Frage nicht – seine Kosten wägt die Formfrage.
 
 Eine Maßnahme mit Wirkung über den Einzelfall hinaus bekommt einen Eintrag in `countermeasures.md`
 mit [Wirksamkeitskriterium](#KPR-wirksamkeitskriterium). **Gegengewicht:** Die Retro sieht den
-Netto-Zuwachs des Regelbestands je Periode und räumt auf (Skill `kaizen`, Regelbestand aufräumen).
+Netto-Zuwachs des Regelbestands je Periode, prüft reihum eine Scheibe des ganzen Bestands auf Kosten
+und Nutzen und räumt auf (Skill `kaizen`, [Regelbestand aufräumen](../../.claude/skills/kaizen/SKILL.md#KZN-aufraeumen)).
 
 ---
 

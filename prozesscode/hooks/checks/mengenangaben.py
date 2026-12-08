@@ -11,11 +11,9 @@ stummen Phase davor. Ob Warnungen wirken, zeigt sich später daran, ob die gewar
 geändert wurde – dieselbe Frage, die `guard-stats` für die Auslösung beantwortet.
 """
 import datetime
-import subprocess
-from pathlib import Path
 
 from ... import anchors, ordinale
-from .common import HookInput
+from .common import HookInput, repo_relativ, stand_in_git
 
 LOG = anchors.REPO_ROOT / ".claude" / "tmp" / "mengenangaben.log"
 _MAX_TREFFER = 5
@@ -27,26 +25,9 @@ CHRONIKEN = frozenset({"docs/kaizen/countermeasures.md", "docs/kaizen/observatio
                        "docs/kaizen/lessons_learned.md"})
 
 
-def _rel(file_path: str) -> str | None:
-    try:
-        return Path(file_path).resolve().relative_to(anchors.REPO_ROOT.resolve()).as_posix()
-    except ValueError:
-        return None
-
-
 def _zustaendig(rel: str | None) -> bool:
     return (rel is not None and rel not in CHRONIKEN and anchors.wird_geprueft(rel)
             and "ordinal" not in anchors.ausnahmen_fuer(rel))
-
-
-def _stand_in_git(rel: str) -> str:
-    """Vorher-Stand für Write, das die ganze Datei ersetzt. Unversioniert → leer (alles neu)."""
-    try:
-        lauf = subprocess.run(["git", "show", f"HEAD:{rel}"], cwd=anchors.REPO_ROOT,
-                              capture_output=True, text=True, timeout=5)
-    except (OSError, subprocess.SubprocessError):
-        return ""
-    return lauf.stdout if lauf.returncode == 0 else ""
 
 
 def _ausschnitt(zeile: str, fund: str, breite: int = 160) -> str:
@@ -72,10 +53,10 @@ def _protokolliere(rel: str, funde: list[tuple[int, str, str]]) -> None:
 
 
 def check(inp: HookInput) -> list[str]:
-    rel = _rel(inp.file_path)
+    rel = repo_relativ(inp.file_path)
     if not _zustaendig(rel):
         return []
-    vorher = inp.old_content if inp.tool == "Edit" else _stand_in_git(rel)
+    vorher = inp.old_content if inp.tool == "Edit" else stand_in_git(rel)
     funde = ordinale.neue_mengenangaben(vorher, inp.new_content)
     if not funde:
         return []
@@ -84,6 +65,6 @@ def check(inp: HookInput) -> list[str]:
                        for _nr, zeile, fund in funde[:_MAX_TREFFER])
     return [f"ℹ️ Mengenangabe in {rel} – veraltet still, wenn die gezählte Menge anderswo "
             f"definiert ist und wächst:\n{zeilen}\n"
-            f"  Steht die Menge im selben Satz oder ist die Zahl eine Momentaufnahme: nichts zu "
+            f"  Steht die Menge im selben Satz oder Test oder ist die Zahl eine Momentaufnahme: nichts zu "
             f"tun. Ist sie anderswo definiert: Zahl weglassen („alle Agenten“) oder auf die "
             f"Quelle verweisen. Bewusst so gewollt: `ordinal-ok` in die Zeile."]

@@ -84,10 +84,11 @@ Score (`qa-check --verify`) nicht, ebenso keine Nacherzählung des Diffs. Für Z
 - Was die Prüfung oben ergab und du nicht behoben hast, je mit deiner Einschätzung – oder nichts
 - Gemeldete Survivors (nach der Survivor-Tabelle, nicht suppresst): je Datei:Zeile, Mutant, Tabellenzeile; Timeouts in geänderten Dateien: je Datei:Zeile, Mutant, Einordnung (Schleife/Warten ohne Ende möglich – oder wie behandelt); Survivor-Tests nach der Freigabe: je Testname, getöteter Mutant, warum der Batch ihn nicht enthielt – sind alle drei leer, eine Zeile „Survivors, Timeouts, Survivor-Tests: keine"
 - Setup-Änderungen an freigegebenen Tests: je der Grund (den Diff zeigt der Freigabe-Audit) – oder „keine"
+- Selbst gefangene Defekte – falsche Ergebnisse dieses Laufs, die du selbst bemerkt und behoben hast: falsche Aussage (auch in PLANUNG oder `TEST-REVIEW:`), fehlerhafter Code oder Test, widersprüchlicher Text; ein absichtlich roter Test ist keins. Es gilt dieselbe Abgrenzung wie für den Orchestrator ([Defekt oder Reibung](../../docs/kaizen/process.md#KPR-schnitt)), und jeder Defekt wird gemeldet, auch ohne Wiederholungsgefahr – die Maßnahme wählt der Orchestrator. Je Was, Warum und wodurch gefunden – oder „keine"
 - Prozessverbesserung (vor dem Report, weil sie nirgends sonst steht):
   - Was hat nicht wie erwartet funktioniert (Tooling-Fehler, schlechte Fehlermeldungen)?
   - Welche Schritte haben unnötig Zeit gekostet und hätten durch besseres Tooling oder klarere Anweisungen vermieden werden können?
   - Je Punkt `Ursache: <…> (geprüft: Version/Changelog/Issue, Messung, Code)` oder `Ursache: ungeklärt (geprüft: …)` und `Folge: behoben` oder `Folge: offen – <warum nicht behoben>`. Ein Umweg ohne geprüfte Ursache wiederholt sich im nächsten Lauf.
-  - Nur Punkte, die wiederkehren können: Behobenes ohne Wiederholungsgefahr, erwartetes Verhalten und eigene Fehlgriffe ohne Maßnahme weglassen.
+  - Nur Reibungen, die wiederkehren können: Behobenes ohne Wiederholungsgefahr und erwartetes Verhalten weglassen. Defekte stehen im Punkt davor, nicht hier.
   - Falls nichts aufgefallen ist: explizit "Keine Auffälligkeiten" schreiben.
 - Report – nur, was nicht im Diff steht: Entscheidungen samt Grund, bewusst Weggelassenes, offene Folgen

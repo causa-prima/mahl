@@ -55,7 +55,8 @@ KEIN_REPO = ("{wurzel}: kein git-Repo oder git nicht lauffähig ({grund}). Der B
              "kommt aus git – ohne git gäbe es nur einen leeren Bestand, und der sähe sauber aus.")
 
 
-def _git(wurzel: Path, *argumente: str) -> str:
+def git(wurzel: Path, *argumente: str) -> str:
+    """Ausgabe eines git-Aufrufs; scheitert laut, wenn git nicht läuft oder ablehnt."""
     try:
         lauf = subprocess.run(["git", *argumente], cwd=str(wurzel), capture_output=True,
                               text=True, timeout=10)
@@ -81,8 +82,8 @@ def dateien(wurzel: Path) -> list[str]:
     Scheitert git (kein Repo, kein git), wirft die Funktion: Ein leerer Bestand sähe aus wie
     ein sauberer.
     """
-    repo = Path(_git(wurzel, "rev-parse", "--show-toplevel").strip())
-    liste = _git(repo, "ls-files", "--cached", "--others", "--exclude-standard", "-z")
+    repo = Path(git(wurzel, "rev-parse", "--show-toplevel").strip())
+    liste = git(repo, "ls-files", "--cached", "--others", "--exclude-standard", "-z")
     return [rel for rel in dict.fromkeys(liste.split("\0")) if rel and (wurzel / rel).is_file()]
 
 

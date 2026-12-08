@@ -159,6 +159,16 @@
           }
         ]
       }
+    ],
+    "MessageDisplay": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && python3 -m prozesscode.hooks.zeige-tracker-titel"
+          }
+        ]
+      }
     ]
   },
   "enabledPlugins": {

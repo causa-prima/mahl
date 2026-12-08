@@ -3,7 +3,7 @@ from conftest import make_input
 from prozesscode.hooks.checks import immutability
 
 DOMAIN_FILE = "Shared/Foo.cs"
-EXCLUDED_FILE = "Server/Data/DatabaseTypes/FooDbType.cs"
+EXCLUDED_FILE = "Infrastructure/DatabaseTypes/FooDbType.cs"
 
 
 # --- blockiert ---

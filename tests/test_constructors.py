@@ -2,8 +2,8 @@
 from conftest import make_input
 from prozesscode.hooks.checks import constructors
 
-DOMAIN_FILE = "Shared/Types/Foo.cs"
-EXCLUDED_FILE = "Server/Data/DatabaseTypes/FooDbType.cs"
+DOMAIN_FILE = "Server/Types/Foo.cs"
+EXCLUDED_FILE = "Infrastructure/DatabaseTypes/FooDbType.cs"
 
 
 # --- blockiert ---

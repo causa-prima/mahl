@@ -1,0 +1,414 @@
+"""Gemeinsamer Parser der Prozess-Werkzeuge: abgekürzte und wiederholte Einzelwert-Optionen
+werden abgewiesen.
+
+argparse nimmt standardmäßig jedes eindeutige Präfix einer Option an. So lief `obs set
+--beobachtung` still als `--beobachtung-anhängen` und hängte Text an, statt ihn zu ersetzen.
+Mit `allow_abbrev=False` scheitert ein solcher Aufruf laut.
+
+Ebenso lässt argparse bei einer zweimal angegebenen Einzelwert-Option still den letzten Wert
+gelten. So maß `mutmut-run --mutate a --mutate b` nur b, und das Verdikt sah nach beiden aus.
+Darum speichert hier jede Option mit Einzelwert über `_EinmalWert`, das eine zweite Angabe
+abweist. Wiederholbar bleibt, was das Werkzeug ausdrücklich so baut (`action="append"`,
+`"count"`, Schalter).
+
+Unterbefehl-Parser erzeugt argparse mit der Klasse des Elternparsers, sie erben beides.
+`tests/test_cli_konventionen.py` verbietet direkte `ArgumentParser`-Aufrufe unter `prozesscode/`.
+"""
+import argparse
+
+MEHRFACH = ("{option} mehrfach angegeben – argparse ließe still nur den letzten Wert gelten. "
+            "Einmal angeben; mehrere Werte nimmt ein Werkzeug nur, wo seine Hilfe (--help) es sagt.")
+
+
+from mutmut.mutation.trampoline import wrap_in_trampoline as _mutmut_mutated, MutantDict
+mutants_xǁ_EinmalWertǁ__call____mutmut: MutantDict = {}  # type: ignore # mutmut generated
+
+
+class _EinmalWert(argparse._StoreAction):
+    """Speichert wie `store`, weist aber eine zweite Angabe derselben Option ab."""
+
+    @_mutmut_mutated(mutants_xǁ_EinmalWertǁ__call____mutmut)
+    def __call__(self, parser, namespace, values, option_string=None):
+        if option_string is not None:
+            if self.dest in parser.gesehene_optionen:
+                parser.error(MEHRFACH.format(option=option_string))
+            parser.gesehene_optionen.add(self.dest)
+        super().__call__(parser, namespace, values, option_string)
+
+    def xǁ_EinmalWertǁ__call____mutmut_orig(self, parser, namespace, values, option_string=None):
+        if option_string is not None:
+            if self.dest in parser.gesehene_optionen:
+                parser.error(MEHRFACH.format(option=option_string))
+            parser.gesehene_optionen.add(self.dest)
+        super().__call__(parser, namespace, values, option_string)
+
+    def xǁ_EinmalWertǁ__call____mutmut_1(self, parser, namespace, values, option_string=None):
+        if option_string is None:
+            if self.dest in parser.gesehene_optionen:
+                parser.error(MEHRFACH.format(option=option_string))
+            parser.gesehene_optionen.add(self.dest)
+        super().__call__(parser, namespace, values, option_string)
+
+    def xǁ_EinmalWertǁ__call____mutmut_2(self, parser, namespace, values, option_string=None):
+        if option_string is not None:
+            if self.dest not in parser.gesehene_optionen:
+                parser.error(MEHRFACH.format(option=option_string))
+            parser.gesehene_optionen.add(self.dest)
+        super().__call__(parser, namespace, values, option_string)
+
+    def xǁ_EinmalWertǁ__call____mutmut_3(self, parser, namespace, values, option_string=None):
+        if option_string is not None:
+            if self.dest in parser.gesehene_optionen:
+                parser.error(None)
+            parser.gesehene_optionen.add(self.dest)
+        super().__call__(parser, namespace, values, option_string)
+
+    def xǁ_EinmalWertǁ__call____mutmut_4(self, parser, namespace, values, option_string=None):
+        if option_string is not None:
+            if self.dest in parser.gesehene_optionen:
+                parser.error(MEHRFACH.format(option=None))
+            parser.gesehene_optionen.add(self.dest)
+        super().__call__(parser, namespace, values, option_string)
+
+    def xǁ_EinmalWertǁ__call____mutmut_5(self, parser, namespace, values, option_string=None):
+        if option_string is not None:
+            if self.dest in parser.gesehene_optionen:
+                parser.error(MEHRFACH.format(option=option_string))
+            parser.gesehene_optionen.add(None)
+        super().__call__(parser, namespace, values, option_string)
+
+    def xǁ_EinmalWertǁ__call____mutmut_6(self, parser, namespace, values, option_string=None):
+        if option_string is not None:
+            if self.dest in parser.gesehene_optionen:
+                parser.error(MEHRFACH.format(option=option_string))
+            parser.gesehene_optionen.add(self.dest)
+        super().__call__(None, namespace, values, option_string)
+
+    def xǁ_EinmalWertǁ__call____mutmut_7(self, parser, namespace, values, option_string=None):
+        if option_string is not None:
+            if self.dest in parser.gesehene_optionen:
+                parser.error(MEHRFACH.format(option=option_string))
+            parser.gesehene_optionen.add(self.dest)
+        super().__call__(parser, None, values, option_string)
+
+    def xǁ_EinmalWertǁ__call____mutmut_8(self, parser, namespace, values, option_string=None):
+        if option_string is not None:
+            if self.dest in parser.gesehene_optionen:
+                parser.error(MEHRFACH.format(option=option_string))
+            parser.gesehene_optionen.add(self.dest)
+        super().__call__(parser, namespace, None, option_string)
+
+    def xǁ_EinmalWertǁ__call____mutmut_9(self, parser, namespace, values, option_string=None):
+        if option_string is not None:
+            if self.dest in parser.gesehene_optionen:
+                parser.error(MEHRFACH.format(option=option_string))
+            parser.gesehene_optionen.add(self.dest)
+        super().__call__(parser, namespace, values, None)
+
+    def xǁ_EinmalWertǁ__call____mutmut_10(self, parser, namespace, values, option_string=None):
+        if option_string is not None:
+            if self.dest in parser.gesehene_optionen:
+                parser.error(MEHRFACH.format(option=option_string))
+            parser.gesehene_optionen.add(self.dest)
+        super().__call__(namespace, values, option_string)
+
+    def xǁ_EinmalWertǁ__call____mutmut_11(self, parser, namespace, values, option_string=None):
+        if option_string is not None:
+            if self.dest in parser.gesehene_optionen:
+                parser.error(MEHRFACH.format(option=option_string))
+            parser.gesehene_optionen.add(self.dest)
+        super().__call__(parser, values, option_string)
+
+    def xǁ_EinmalWertǁ__call____mutmut_12(self, parser, namespace, values, option_string=None):
+        if option_string is not None:
+            if self.dest in parser.gesehene_optionen:
+                parser.error(MEHRFACH.format(option=option_string))
+            parser.gesehene_optionen.add(self.dest)
+        super().__call__(parser, namespace, option_string)
+
+    def xǁ_EinmalWertǁ__call____mutmut_13(self, parser, namespace, values, option_string=None):
+        if option_string is not None:
+            if self.dest in parser.gesehene_optionen:
+                parser.error(MEHRFACH.format(option=option_string))
+            parser.gesehene_optionen.add(self.dest)
+        super().__call__(parser, namespace, values, )
+
+mutants_xǁ_EinmalWertǁ__call____mutmut['_mutmut_orig'] = _EinmalWert.xǁ_EinmalWertǁ__call____mutmut_orig # type: ignore # mutmut generated
+mutants_xǁ_EinmalWertǁ__call____mutmut['xǁ_EinmalWertǁ__call____mutmut_1'] = _EinmalWert.xǁ_EinmalWertǁ__call____mutmut_1 # type: ignore # mutmut generated
+mutants_xǁ_EinmalWertǁ__call____mutmut['xǁ_EinmalWertǁ__call____mutmut_2'] = _EinmalWert.xǁ_EinmalWertǁ__call____mutmut_2 # type: ignore # mutmut generated
+mutants_xǁ_EinmalWertǁ__call____mutmut['xǁ_EinmalWertǁ__call____mutmut_3'] = _EinmalWert.xǁ_EinmalWertǁ__call____mutmut_3 # type: ignore # mutmut generated
+mutants_xǁ_EinmalWertǁ__call____mutmut['xǁ_EinmalWertǁ__call____mutmut_4'] = _EinmalWert.xǁ_EinmalWertǁ__call____mutmut_4 # type: ignore # mutmut generated
+mutants_xǁ_EinmalWertǁ__call____mutmut['xǁ_EinmalWertǁ__call____mutmut_5'] = _EinmalWert.xǁ_EinmalWertǁ__call____mutmut_5 # type: ignore # mutmut generated
+mutants_xǁ_EinmalWertǁ__call____mutmut['xǁ_EinmalWertǁ__call____mutmut_6'] = _EinmalWert.xǁ_EinmalWertǁ__call____mutmut_6 # type: ignore # mutmut generated
+mutants_xǁ_EinmalWertǁ__call____mutmut['xǁ_EinmalWertǁ__call____mutmut_7'] = _EinmalWert.xǁ_EinmalWertǁ__call____mutmut_7 # type: ignore # mutmut generated
+mutants_xǁ_EinmalWertǁ__call____mutmut['xǁ_EinmalWertǁ__call____mutmut_8'] = _EinmalWert.xǁ_EinmalWertǁ__call____mutmut_8 # type: ignore # mutmut generated
+mutants_xǁ_EinmalWertǁ__call____mutmut['xǁ_EinmalWertǁ__call____mutmut_9'] = _EinmalWert.xǁ_EinmalWertǁ__call____mutmut_9 # type: ignore # mutmut generated
+mutants_xǁ_EinmalWertǁ__call____mutmut['xǁ_EinmalWertǁ__call____mutmut_10'] = _EinmalWert.xǁ_EinmalWertǁ__call____mutmut_10 # type: ignore # mutmut generated
+mutants_xǁ_EinmalWertǁ__call____mutmut['xǁ_EinmalWertǁ__call____mutmut_11'] = _EinmalWert.xǁ_EinmalWertǁ__call____mutmut_11 # type: ignore # mutmut generated
+mutants_xǁ_EinmalWertǁ__call____mutmut['xǁ_EinmalWertǁ__call____mutmut_12'] = _EinmalWert.xǁ_EinmalWertǁ__call____mutmut_12 # type: ignore # mutmut generated
+mutants_xǁ_EinmalWertǁ__call____mutmut['xǁ_EinmalWertǁ__call____mutmut_13'] = _EinmalWert.xǁ_EinmalWertǁ__call____mutmut_13 # type: ignore # mutmut generated
+mutants_xǁParserǁ__init____mutmut: MutantDict = {}  # type: ignore # mutmut generated
+mutants_xǁParserǁparse_known_args__mutmut: MutantDict = {}  # type: ignore # mutmut generated
+
+
+class Parser(argparse.ArgumentParser):
+    @_mutmut_mutated(mutants_xǁParserǁ__init____mutmut)
+    def __init__(self, **kwargs):
+        kwargs.setdefault("allow_abbrev", False)
+        super().__init__(**kwargs)
+        self.gesehene_optionen: set[str] = set()
+        # `None` ist argparse' Schlüssel für die Vorgabe-Aktion, also `store` ohne Angabe.
+        self.register("action", None, _EinmalWert)
+        self.register("action", "store", _EinmalWert)
+    def xǁParserǁ__init____mutmut_orig(self, **kwargs):
+        kwargs.setdefault("allow_abbrev", False)
+        super().__init__(**kwargs)
+        self.gesehene_optionen: set[str] = set()
+        # `None` ist argparse' Schlüssel für die Vorgabe-Aktion, also `store` ohne Angabe.
+        self.register("action", None, _EinmalWert)
+        self.register("action", "store", _EinmalWert)
+    def xǁParserǁ__init____mutmut_1(self, **kwargs):
+        kwargs.setdefault(None, False)
+        super().__init__(**kwargs)
+        self.gesehene_optionen: set[str] = set()
+        # `None` ist argparse' Schlüssel für die Vorgabe-Aktion, also `store` ohne Angabe.
+        self.register("action", None, _EinmalWert)
+        self.register("action", "store", _EinmalWert)
+    def xǁParserǁ__init____mutmut_2(self, **kwargs):
+        kwargs.setdefault("allow_abbrev", None)
+        super().__init__(**kwargs)
+        self.gesehene_optionen: set[str] = set()
+        # `None` ist argparse' Schlüssel für die Vorgabe-Aktion, also `store` ohne Angabe.
+        self.register("action", None, _EinmalWert)
+        self.register("action", "store", _EinmalWert)
+    def xǁParserǁ__init____mutmut_3(self, **kwargs):
+        kwargs.setdefault(False)
+        super().__init__(**kwargs)
+        self.gesehene_optionen: set[str] = set()
+        # `None` ist argparse' Schlüssel für die Vorgabe-Aktion, also `store` ohne Angabe.
+        self.register("action", None, _EinmalWert)
+        self.register("action", "store", _EinmalWert)
+    def xǁParserǁ__init____mutmut_4(self, **kwargs):
+        kwargs.setdefault("allow_abbrev", )
+        super().__init__(**kwargs)
+        self.gesehene_optionen: set[str] = set()
+        # `None` ist argparse' Schlüssel für die Vorgabe-Aktion, also `store` ohne Angabe.
+        self.register("action", None, _EinmalWert)
+        self.register("action", "store", _EinmalWert)
+    def xǁParserǁ__init____mutmut_5(self, **kwargs):
+        kwargs.setdefault("XXallow_abbrevXX", False)
+        super().__init__(**kwargs)
+        self.gesehene_optionen: set[str] = set()
+        # `None` ist argparse' Schlüssel für die Vorgabe-Aktion, also `store` ohne Angabe.
+        self.register("action", None, _EinmalWert)
+        self.register("action", "store", _EinmalWert)
+    def xǁParserǁ__init____mutmut_6(self, **kwargs):
+        kwargs.setdefault("ALLOW_ABBREV", False)
+        super().__init__(**kwargs)
+        self.gesehene_optionen: set[str] = set()
+        # `None` ist argparse' Schlüssel für die Vorgabe-Aktion, also `store` ohne Angabe.
+        self.register("action", None, _EinmalWert)
+        self.register("action", "store", _EinmalWert)
+    def xǁParserǁ__init____mutmut_7(self, **kwargs):
+        kwargs.setdefault("allow_abbrev", True)
+        super().__init__(**kwargs)
+        self.gesehene_optionen: set[str] = set()
+        # `None` ist argparse' Schlüssel für die Vorgabe-Aktion, also `store` ohne Angabe.
+        self.register("action", None, _EinmalWert)
+        self.register("action", "store", _EinmalWert)
+    def xǁParserǁ__init____mutmut_8(self, **kwargs):
+        kwargs.setdefault("allow_abbrev", False)
+        super().__init__(**kwargs)
+        self.gesehene_optionen: set[str] = None
+        # `None` ist argparse' Schlüssel für die Vorgabe-Aktion, also `store` ohne Angabe.
+        self.register("action", None, _EinmalWert)
+        self.register("action", "store", _EinmalWert)
+    def xǁParserǁ__init____mutmut_9(self, **kwargs):
+        kwargs.setdefault("allow_abbrev", False)
+        super().__init__(**kwargs)
+        self.gesehene_optionen: set[str] = set()
+        # `None` ist argparse' Schlüssel für die Vorgabe-Aktion, also `store` ohne Angabe.
+        self.register(None, None, _EinmalWert)
+        self.register("action", "store", _EinmalWert)
+    def xǁParserǁ__init____mutmut_10(self, **kwargs):
+        kwargs.setdefault("allow_abbrev", False)
+        super().__init__(**kwargs)
+        self.gesehene_optionen: set[str] = set()
+        # `None` ist argparse' Schlüssel für die Vorgabe-Aktion, also `store` ohne Angabe.
+        self.register("action", None, None)
+        self.register("action", "store", _EinmalWert)
+    def xǁParserǁ__init____mutmut_11(self, **kwargs):
+        kwargs.setdefault("allow_abbrev", False)
+        super().__init__(**kwargs)
+        self.gesehene_optionen: set[str] = set()
+        # `None` ist argparse' Schlüssel für die Vorgabe-Aktion, also `store` ohne Angabe.
+        self.register(None, _EinmalWert)
+        self.register("action", "store", _EinmalWert)
+    def xǁParserǁ__init____mutmut_12(self, **kwargs):
+        kwargs.setdefault("allow_abbrev", False)
+        super().__init__(**kwargs)
+        self.gesehene_optionen: set[str] = set()
+        # `None` ist argparse' Schlüssel für die Vorgabe-Aktion, also `store` ohne Angabe.
+        self.register("action", _EinmalWert)
+        self.register("action", "store", _EinmalWert)
+    def xǁParserǁ__init____mutmut_13(self, **kwargs):
+        kwargs.setdefault("allow_abbrev", False)
+        super().__init__(**kwargs)
+        self.gesehene_optionen: set[str] = set()
+        # `None` ist argparse' Schlüssel für die Vorgabe-Aktion, also `store` ohne Angabe.
+        self.register("action", None, )
+        self.register("action", "store", _EinmalWert)
+    def xǁParserǁ__init____mutmut_14(self, **kwargs):
+        kwargs.setdefault("allow_abbrev", False)
+        super().__init__(**kwargs)
+        self.gesehene_optionen: set[str] = set()
+        # `None` ist argparse' Schlüssel für die Vorgabe-Aktion, also `store` ohne Angabe.
+        self.register("XXactionXX", None, _EinmalWert)
+        self.register("action", "store", _EinmalWert)
+    def xǁParserǁ__init____mutmut_15(self, **kwargs):
+        kwargs.setdefault("allow_abbrev", False)
+        super().__init__(**kwargs)
+        self.gesehene_optionen: set[str] = set()
+        # `None` ist argparse' Schlüssel für die Vorgabe-Aktion, also `store` ohne Angabe.
+        self.register("ACTION", None, _EinmalWert)
+        self.register("action", "store", _EinmalWert)
+    def xǁParserǁ__init____mutmut_16(self, **kwargs):
+        kwargs.setdefault("allow_abbrev", False)
+        super().__init__(**kwargs)
+        self.gesehene_optionen: set[str] = set()
+        # `None` ist argparse' Schlüssel für die Vorgabe-Aktion, also `store` ohne Angabe.
+        self.register("action", None, _EinmalWert)
+        self.register(None, "store", _EinmalWert)
+    def xǁParserǁ__init____mutmut_17(self, **kwargs):
+        kwargs.setdefault("allow_abbrev", False)
+        super().__init__(**kwargs)
+        self.gesehene_optionen: set[str] = set()
+        # `None` ist argparse' Schlüssel für die Vorgabe-Aktion, also `store` ohne Angabe.
+        self.register("action", None, _EinmalWert)
+        self.register("action", None, _EinmalWert)
+    def xǁParserǁ__init____mutmut_18(self, **kwargs):
+        kwargs.setdefault("allow_abbrev", False)
+        super().__init__(**kwargs)
+        self.gesehene_optionen: set[str] = set()
+        # `None` ist argparse' Schlüssel für die Vorgabe-Aktion, also `store` ohne Angabe.
+        self.register("action", None, _EinmalWert)
+        self.register("action", "store", None)
+    def xǁParserǁ__init____mutmut_19(self, **kwargs):
+        kwargs.setdefault("allow_abbrev", False)
+        super().__init__(**kwargs)
+        self.gesehene_optionen: set[str] = set()
+        # `None` ist argparse' Schlüssel für die Vorgabe-Aktion, also `store` ohne Angabe.
+        self.register("action", None, _EinmalWert)
+        self.register("store", _EinmalWert)
+    def xǁParserǁ__init____mutmut_20(self, **kwargs):
+        kwargs.setdefault("allow_abbrev", False)
+        super().__init__(**kwargs)
+        self.gesehene_optionen: set[str] = set()
+        # `None` ist argparse' Schlüssel für die Vorgabe-Aktion, also `store` ohne Angabe.
+        self.register("action", None, _EinmalWert)
+        self.register("action", _EinmalWert)
+    def xǁParserǁ__init____mutmut_21(self, **kwargs):
+        kwargs.setdefault("allow_abbrev", False)
+        super().__init__(**kwargs)
+        self.gesehene_optionen: set[str] = set()
+        # `None` ist argparse' Schlüssel für die Vorgabe-Aktion, also `store` ohne Angabe.
+        self.register("action", None, _EinmalWert)
+        self.register("action", "store", )
+    def xǁParserǁ__init____mutmut_22(self, **kwargs):
+        kwargs.setdefault("allow_abbrev", False)
+        super().__init__(**kwargs)
+        self.gesehene_optionen: set[str] = set()
+        # `None` ist argparse' Schlüssel für die Vorgabe-Aktion, also `store` ohne Angabe.
+        self.register("action", None, _EinmalWert)
+        self.register("XXactionXX", "store", _EinmalWert)
+    def xǁParserǁ__init____mutmut_23(self, **kwargs):
+        kwargs.setdefault("allow_abbrev", False)
+        super().__init__(**kwargs)
+        self.gesehene_optionen: set[str] = set()
+        # `None` ist argparse' Schlüssel für die Vorgabe-Aktion, also `store` ohne Angabe.
+        self.register("action", None, _EinmalWert)
+        self.register("ACTION", "store", _EinmalWert)
+    def xǁParserǁ__init____mutmut_24(self, **kwargs):
+        kwargs.setdefault("allow_abbrev", False)
+        super().__init__(**kwargs)
+        self.gesehene_optionen: set[str] = set()
+        # `None` ist argparse' Schlüssel für die Vorgabe-Aktion, also `store` ohne Angabe.
+        self.register("action", None, _EinmalWert)
+        self.register("action", "XXstoreXX", _EinmalWert)
+    def xǁParserǁ__init____mutmut_25(self, **kwargs):
+        kwargs.setdefault("allow_abbrev", False)
+        super().__init__(**kwargs)
+        self.gesehene_optionen: set[str] = set()
+        # `None` ist argparse' Schlüssel für die Vorgabe-Aktion, also `store` ohne Angabe.
+        self.register("action", None, _EinmalWert)
+        self.register("action", "STORE", _EinmalWert)
+
+    @_mutmut_mutated(mutants_xǁParserǁparse_known_args__mutmut)
+    def parse_known_args(self, args=None, namespace=None):
+        # Je Aufruf neu zählen: Tests und Werkzeuge parsen mit demselben Parser mehrfach.
+        self.gesehene_optionen = set()
+        return super().parse_known_args(args, namespace)
+
+    def xǁParserǁparse_known_args__mutmut_orig(self, args=None, namespace=None):
+        # Je Aufruf neu zählen: Tests und Werkzeuge parsen mit demselben Parser mehrfach.
+        self.gesehene_optionen = set()
+        return super().parse_known_args(args, namespace)
+
+    def xǁParserǁparse_known_args__mutmut_1(self, args=None, namespace=None):
+        # Je Aufruf neu zählen: Tests und Werkzeuge parsen mit demselben Parser mehrfach.
+        self.gesehene_optionen = None
+        return super().parse_known_args(args, namespace)
+
+    def xǁParserǁparse_known_args__mutmut_2(self, args=None, namespace=None):
+        # Je Aufruf neu zählen: Tests und Werkzeuge parsen mit demselben Parser mehrfach.
+        self.gesehene_optionen = set()
+        return super().parse_known_args(None, namespace)
+
+    def xǁParserǁparse_known_args__mutmut_3(self, args=None, namespace=None):
+        # Je Aufruf neu zählen: Tests und Werkzeuge parsen mit demselben Parser mehrfach.
+        self.gesehene_optionen = set()
+        return super().parse_known_args(args, None)
+
+    def xǁParserǁparse_known_args__mutmut_4(self, args=None, namespace=None):
+        # Je Aufruf neu zählen: Tests und Werkzeuge parsen mit demselben Parser mehrfach.
+        self.gesehene_optionen = set()
+        return super().parse_known_args(namespace)
+
+    def xǁParserǁparse_known_args__mutmut_5(self, args=None, namespace=None):
+        # Je Aufruf neu zählen: Tests und Werkzeuge parsen mit demselben Parser mehrfach.
+        self.gesehene_optionen = set()
+        return super().parse_known_args(args, )
+
+mutants_xǁParserǁ__init____mutmut['_mutmut_orig'] = Parser.xǁParserǁ__init____mutmut_orig # type: ignore # mutmut generated
+mutants_xǁParserǁ__init____mutmut['xǁParserǁ__init____mutmut_1'] = Parser.xǁParserǁ__init____mutmut_1 # type: ignore # mutmut generated
+mutants_xǁParserǁ__init____mutmut['xǁParserǁ__init____mutmut_2'] = Parser.xǁParserǁ__init____mutmut_2 # type: ignore # mutmut generated
+mutants_xǁParserǁ__init____mutmut['xǁParserǁ__init____mutmut_3'] = Parser.xǁParserǁ__init____mutmut_3 # type: ignore # mutmut generated
+mutants_xǁParserǁ__init____mutmut['xǁParserǁ__init____mutmut_4'] = Parser.xǁParserǁ__init____mutmut_4 # type: ignore # mutmut generated
+mutants_xǁParserǁ__init____mutmut['xǁParserǁ__init____mutmut_5'] = Parser.xǁParserǁ__init____mutmut_5 # type: ignore # mutmut generated
+mutants_xǁParserǁ__init____mutmut['xǁParserǁ__init____mutmut_6'] = Parser.xǁParserǁ__init____mutmut_6 # type: ignore # mutmut generated
+mutants_xǁParserǁ__init____mutmut['xǁParserǁ__init____mutmut_7'] = Parser.xǁParserǁ__init____mutmut_7 # type: ignore # mutmut generated
+mutants_xǁParserǁ__init____mutmut['xǁParserǁ__init____mutmut_8'] = Parser.xǁParserǁ__init____mutmut_8 # type: ignore # mutmut generated
+mutants_xǁParserǁ__init____mutmut['xǁParserǁ__init____mutmut_9'] = Parser.xǁParserǁ__init____mutmut_9 # type: ignore # mutmut generated
+mutants_xǁParserǁ__init____mutmut['xǁParserǁ__init____mutmut_10'] = Parser.xǁParserǁ__init____mutmut_10 # type: ignore # mutmut generated
+mutants_xǁParserǁ__init____mutmut['xǁParserǁ__init____mutmut_11'] = Parser.xǁParserǁ__init____mutmut_11 # type: ignore # mutmut generated
+mutants_xǁParserǁ__init____mutmut['xǁParserǁ__init____mutmut_12'] = Parser.xǁParserǁ__init____mutmut_12 # type: ignore # mutmut generated
+mutants_xǁParserǁ__init____mutmut['xǁParserǁ__init____mutmut_13'] = Parser.xǁParserǁ__init____mutmut_13 # type: ignore # mutmut generated
+mutants_xǁParserǁ__init____mutmut['xǁParserǁ__init____mutmut_14'] = Parser.xǁParserǁ__init____mutmut_14 # type: ignore # mutmut generated
+mutants_xǁParserǁ__init____mutmut['xǁParserǁ__init____mutmut_15'] = Parser.xǁParserǁ__init____mutmut_15 # type: ignore # mutmut generated
+mutants_xǁParserǁ__init____mutmut['xǁParserǁ__init____mutmut_16'] = Parser.xǁParserǁ__init____mutmut_16 # type: ignore # mutmut generated
+mutants_xǁParserǁ__init____mutmut['xǁParserǁ__init____mutmut_17'] = Parser.xǁParserǁ__init____mutmut_17 # type: ignore # mutmut generated
+mutants_xǁParserǁ__init____mutmut['xǁParserǁ__init____mutmut_18'] = Parser.xǁParserǁ__init____mutmut_18 # type: ignore # mutmut generated
+mutants_xǁParserǁ__init____mutmut['xǁParserǁ__init____mutmut_19'] = Parser.xǁParserǁ__init____mutmut_19 # type: ignore # mutmut generated
+mutants_xǁParserǁ__init____mutmut['xǁParserǁ__init____mutmut_20'] = Parser.xǁParserǁ__init____mutmut_20 # type: ignore # mutmut generated
+mutants_xǁParserǁ__init____mutmut['xǁParserǁ__init____mutmut_21'] = Parser.xǁParserǁ__init____mutmut_21 # type: ignore # mutmut generated
+mutants_xǁParserǁ__init____mutmut['xǁParserǁ__init____mutmut_22'] = Parser.xǁParserǁ__init____mutmut_22 # type: ignore # mutmut generated
+mutants_xǁParserǁ__init____mutmut['xǁParserǁ__init____mutmut_23'] = Parser.xǁParserǁ__init____mutmut_23 # type: ignore # mutmut generated
+mutants_xǁParserǁ__init____mutmut['xǁParserǁ__init____mutmut_24'] = Parser.xǁParserǁ__init____mutmut_24 # type: ignore # mutmut generated
+mutants_xǁParserǁ__init____mutmut['xǁParserǁ__init____mutmut_25'] = Parser.xǁParserǁ__init____mutmut_25 # type: ignore # mutmut generated
+
+mutants_xǁParserǁparse_known_args__mutmut['_mutmut_orig'] = Parser.xǁParserǁparse_known_args__mutmut_orig # type: ignore # mutmut generated
+mutants_xǁParserǁparse_known_args__mutmut['xǁParserǁparse_known_args__mutmut_1'] = Parser.xǁParserǁparse_known_args__mutmut_1 # type: ignore # mutmut generated
+mutants_xǁParserǁparse_known_args__mutmut['xǁParserǁparse_known_args__mutmut_2'] = Parser.xǁParserǁparse_known_args__mutmut_2 # type: ignore # mutmut generated
+mutants_xǁParserǁparse_known_args__mutmut['xǁParserǁparse_known_args__mutmut_3'] = Parser.xǁParserǁparse_known_args__mutmut_3 # type: ignore # mutmut generated
+mutants_xǁParserǁparse_known_args__mutmut['xǁParserǁparse_known_args__mutmut_4'] = Parser.xǁParserǁparse_known_args__mutmut_4 # type: ignore # mutmut generated
+mutants_xǁParserǁparse_known_args__mutmut['xǁParserǁparse_known_args__mutmut_5'] = Parser.xǁParserǁparse_known_args__mutmut_5 # type: ignore # mutmut generated

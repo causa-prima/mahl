@@ -20,16 +20,18 @@ Fehlt sie, ist der Typ ein Aggregat aus anderen Typen – dort ist ein Primitive
 Der Bestand belegt die Trennschärfe: `NonEmptyNormalizedString` hat `Value`, `Ingredient` nicht.
 """
 import re
+from collections import Counter
 from pathlib import Path
 
-from .common import HookInput
+from .common import HookInput, repo_relativ, stand_in_git
 
 PRIMITIVE_TYPES = r'(?:string|int|long|double|float|decimal|bool|Guid|uint|short|byte)'
 # Beide Property-Formen: `{ get; … }` und expression-bodied `=>`. Die zweite fehlte bis S119 –
 # Domain-Typen nutzen durchweg `=>`, der Check lief dort faktisch ins Leere.
 PROPERTY_PATTERN = re.compile(
     rf'\bpublic\s+{PRIMITIVE_TYPES}\??\s+\w+\s*(?:\{{\s*get\s*[;{{]|=>)')
-PARAM_PATTERN = re.compile(rf'(?:[\(,]\s*){PRIMITIVE_TYPES}\??\s+\w+')
+# Die Gruppe ist der Parameter selbst (`string line`) – er wird im Hinweis genannt und gezählt.
+PARAM_PATTERN = re.compile(rf'(?:[\(,]\s*)({PRIMITIVE_TYPES}\??\s+\w+)')
 
 # Ein Typ mit dieser Property kapselt einen Primitive und darf ihn deshalb annehmen.
 VALUE_PROPERTY = re.compile(rf'\bpublic\s+{PRIMITIVE_TYPES}\??\s+Value\s*(?:\{{\s*get\s*[;{{]|=>)')
@@ -50,9 +52,12 @@ ENDPOINT_MAPPING_LINE = re.compile(r'\.Map(?:Get|Post|Put|Delete|Patch|Methods)\
 # Zeilen mit Error<string> als Rückgabetyp (Factory-Methods dürfen string-Parameter haben)
 ERROR_STRING_LINE = re.compile(r'Error<string>')
 
-# Explizite Test-Projekt-Pfade (zusätzlich zu is_test aus common.py)
-TEST_PROJECT_PATHS = re.compile(
-    r'[/\\](?:mahl\.Server\.Tests|mahl\.Shared\.Test|mahl\.Tests\.Shared)[/\\]'
+HINWEIS = (
+    "⚠ Primitive-Obsession-Hinweis: neuer Parameter mit nacktem Built-in-Typ in {ort}: {parameter}.\n"
+    "Frage je Parameter: Welche Werte wären ungültig? Gibt es solche, gehört das Konzept in "
+    "einen Domänentyp (z.B. `RecipeName`, `IngredientId`).\n"
+    "Constraint-/Domänentypen nehmen Primitives bewusst als Input – sie validieren sie.\n"
+    "Siehe docs/guidelines/coding-guideline-csharp.md#CGC-primitive-obsession"
 )
 
 
@@ -61,12 +66,34 @@ def _filter_lines(content: str, line_filter: re.Pattern) -> str:
 
 
 def _is_excluded(inp: HookInput) -> bool:
-    return not inp.is_cs or inp.is_domain_excluded or inp.is_test or bool(TEST_PROJECT_PATHS.search(inp.file_path))
+    return not inp.is_cs or inp.is_domain_excluded or inp.is_test
 
 
-def _relevant_content(inp: HookInput) -> str:
-    content = _filter_lines(inp.new_content, ENDPOINT_MAPPING_LINE)
-    return _filter_lines(content, ERROR_STRING_LINE)
+def _relevant_content(text: str) -> str:
+    return _filter_lines(_filter_lines(text, ENDPOINT_MAPPING_LINE), ERROR_STRING_LINE)
+
+
+def _parameter(text: str) -> list[str]:
+    return [" ".join(p.split()) for p in PARAM_PATTERN.findall(_relevant_content(text))]
+
+
+def _neue_parameter(inp: HookInput) -> list[str]:
+    """Die Primitive-Parameter, die dieser Edit/Write hinzufügt – gezählt, nicht als Menge: Steht
+    `string name` vorher einmal und nachher zweimal da, ist eines neu.
+
+    Vorher-Stand bei Edit der ersetzte Ausschnitt; bei Write der Stand in HEAD, denn im
+    PostToolUse-Hook ist die Datei schon überschrieben. Verschobener Code gilt als neu.
+    """
+    rel = repo_relativ(inp.file_path)
+    vorher = inp.old_content if inp.tool == "Edit" else stand_in_git(rel)
+    bekannt = Counter(_parameter(vorher))
+    neu = []
+    for parameter in _parameter(inp.new_content):
+        if bekannt[parameter]:
+            bekannt[parameter] -= 1
+        else:
+            neu.append(parameter)
+    return neu
 
 
 def _file_text(file_path: str) -> str:
@@ -112,7 +139,7 @@ def check_blocking(inp: HookInput) -> list[str]:
     if _is_excluded(inp):
         return []
 
-    content = _relevant_content(inp)
+    content = _relevant_content(inp.new_content)
     reasons = []
 
     # Die `Value`-Property eines Constraint-/Domänentyps IST der gekapselte Primitive –
@@ -125,7 +152,7 @@ def check_blocking(inp: HookInput) -> list[str]:
             "⛔ Primitive-Obsession-Verletzung (blockierend): Nackte Built-in-Typen als Property in Domain-Code erkannt.\n"
             "Kapsle sie in Domänentypen (z.B. `RecipeName`, `IngredientId`).\n"
             "Ausnahme: die `Value`-Property eines Constraint-/Domänentyps – sie gibt den gekapselten Wert frei.\n"
-            "Ausnahmen: DTOs (`Shared/Dtos/`), EF-Entities (`DatabaseTypes/`), Tests.\n"
+            "Ausgenommen: DTOs (`Server/Dtos/`), `Infrastructure/` (EF-Typen, Helfer), Tests.\n"
             "Siehe docs/guidelines/coding-guideline-csharp.md#CGC-primitive-obsession"
         )
 
@@ -147,7 +174,7 @@ def check_nonblocking(inp: HookInput) -> list[str]:
     if _is_excluded(inp):
         return []
 
-    content = _relevant_content(inp)
+    content = _relevant_content(inp.new_content)
     if not PARAM_PATTERN.findall(content):
         return []
     # In einer Entity ist das blockierend (s.o.) – sonst doppelte Meldung für denselben Fund.
@@ -159,10 +186,10 @@ def check_nonblocking(inp: HookInput) -> list[str]:
     if is_value_wrapper(content, inp.file_path) or is_sum_type(content, inp.file_path):
         return []
 
-    return [
-        "⚠ Primitive-Obsession-Hinweis: Nackte Built-in-Typen als Parameter in Domain-Code erkannt.\n"
-        "Prüfe ob Domänentypen (z.B. `RecipeName`, `IngredientId`) passender wären.\n"
-        "Ausnahme: Constraint-/Domänentypen nehmen bewusst Primitives als Input – sie validieren sie.\n"
-        "Ausnahmen: DTOs (`Shared/Dtos/`), EF-Entities (`DatabaseTypes/`), Tests.\n"
-        "Siehe docs/guidelines/coding-guideline-csharp.md#CGC-primitive-obsession"
-    ]
+    # RCL-domain-modeling fragt nach NEUEN Parametern. Bestehende Signaturen im Ausschnitt eines Edits
+    # lösten den Hinweis sonst bei jedem Edit an derselben Datei aus – und er wurde überlesen.
+    neu = _neue_parameter(inp)
+    if not neu:
+        return []
+    ort = repo_relativ(inp.file_path) or inp.file_path
+    return [HINWEIS.format(ort=ort, parameter=", ".join(f"`{p}`" for p in neu))]
