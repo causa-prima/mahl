@@ -48,6 +48,7 @@ type PlannedRecipeActions = {
   readonly deletingId: RecipeSummary['id'] | null
   readonly onRemove: (recipe: Readonly<RecipeSummary>) => void
   readonly onGenerate: () => void
+  readonly generating: boolean
 }
 
 type PlannedRecipeListProps = PlannedRecipeActions & {
@@ -59,7 +60,7 @@ type PlannedRecipesWithGenerateProps = PlannedRecipeActions & {
 }
 
 // Die Liste der Vormerkungen mit der Hauptaktion darunter (CGU-visuelle-baseline: Stack spacing={2}).
-function PlannedRecipesWithGenerate({ planned, deletingId, onRemove, onGenerate }: Readonly<PlannedRecipesWithGenerateProps>) {
+function PlannedRecipesWithGenerate({ planned, deletingId, onRemove, onGenerate, generating }: Readonly<PlannedRecipesWithGenerateProps>) {
   return (
     <Stack spacing={2}>
       <List aria-labelledby="planned-heading" disablePadding>
@@ -71,6 +72,7 @@ function PlannedRecipesWithGenerate({ planned, deletingId, onRemove, onGenerate 
         variant="contained"
         fullWidth
         aria-label="Zutaten aller vorgemerkten Rezepte auf die Einkaufsliste"
+        disabled={generating}
         onClick={onGenerate}
       >
         Auf die Einkaufsliste
@@ -81,7 +83,7 @@ function PlannedRecipesWithGenerate({ planned, deletingId, onRemove, onGenerate 
 
 // Solange die Antwort fehlt (Laden oder Fehler), steht unter der Überschrift nichts: kein Leerzustand, kein Spinner.
 // Leerzustand hier statt als Ternary in der Seite – Muster wie IngredientList.
-function PlannedRecipeList({ planned, deletingId, onRemove, onGenerate }: Readonly<PlannedRecipeListProps>) {
+function PlannedRecipeList({ planned, deletingId, onRemove, onGenerate, generating }: Readonly<PlannedRecipeListProps>) {
   if (planned === undefined) return null
   if (planned.length === 0) {
     return (
@@ -93,7 +95,15 @@ function PlannedRecipeList({ planned, deletingId, onRemove, onGenerate }: Readon
       </Stack>
     )
   }
-  return <PlannedRecipesWithGenerate planned={planned} deletingId={deletingId} onRemove={onRemove} onGenerate={onGenerate} />
+  return (
+    <PlannedRecipesWithGenerate
+      planned={planned}
+      deletingId={deletingId}
+      onRemove={onRemove}
+      onGenerate={onGenerate}
+      generating={generating}
+    />
+  )
 }
 
 export default function PlannedRecipesPage() {
@@ -108,12 +118,12 @@ export default function PlannedRecipesPage() {
 
   const navigate = useNavigate()
   // ADR-S154-3: POST /generate, danach öffnet sich die Einkaufsliste. Schlägt es fehl, bleibt die Seite ohne Meldung.
-  const generate = useGenerateShoppingList(() => { void navigate(shoppingListPath) })
+  const { generate, generating } = useGenerateShoppingList(() => { void navigate(shoppingListPath) })
 
   return (
     <Container component="main" maxWidth="sm">
       <Typography variant="h5" component="h1" id="planned-heading" gutterBottom>Vorgemerkt</Typography>
-      <PlannedRecipeList planned={planned} deletingId={deletingId} onRemove={requestDelete} onGenerate={generate} />
+      <PlannedRecipeList planned={planned} deletingId={deletingId} onRemove={requestDelete} onGenerate={generate} generating={generating} />
       <UndoToast
         deleted={deleted}
         message={(recipe) => `${recipe.title} entfernt`}

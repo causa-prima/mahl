@@ -5,7 +5,7 @@ import { seedIngredientViaApi } from './api/ingredientsApi'
 import { createRecipeViaApi, seedRecipesWithSaltViaApi } from './api/recipesApi'
 import { exactly } from './exactText'
 import { navEntry } from './pages/navigation'
-import { noPlannedRecipesHint, plannedEntries, plannedRecipeLink, removeButton } from './pages/plannedRecipesPage'
+import { noPlannedRecipesHint, plannedEntries, plannedRecipeLink, removeButton, toRecipeListLink } from './pages/plannedRecipesPage'
 import { planningToggle, type ToggleState } from './pages/recipesPage'
 
 // „zeigt die Rezept-Liste bei "<Rezept>" "<Zustand>" und bei "<Rezept>" "<Zustand>"“
@@ -62,11 +62,10 @@ test.describe('US803_HappyPath: Vorgemerkt-Seite', () => {
     // Then: ich sehe den Hinweis "Noch keine Rezepte vorgemerkt." und den Link "Zur Rezept-Liste"
     await expect(page.getByRole('heading', { level: 1, name: 'Vorgemerkt' })).toBeVisible()
     await expect(noPlannedRecipesHint(page)).toBeVisible()
-    const toRecipeList = page.getByRole('link', { name: 'Zur Rezept-Liste' })
-    await expect(toRecipeList).toBeVisible()
+    await expect(toRecipeListLink(page)).toBeVisible()
 
     // When: ich auf "Zur Rezept-Liste" klicke
-    await toRecipeList.click()
+    await toRecipeListLink(page).click()
 
     // Then: ich sehe die Rezept-Liste mit "Pfannkuchen"
     await expect(page).toHaveURL(/\/recipes$/)
@@ -377,7 +376,7 @@ test.describe('US803_EdgeCase: Vormerkung entfernen', () => {
 
     // Then: sehe ich den Hinweis "Noch keine Rezepte vorgemerkt." und den Link "Zur Rezept-Liste"
     await expect(noPlannedRecipesHint(page)).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Zur Rezept-Liste' })).toBeVisible()
+    await expect(toRecipeListLink(page)).toBeVisible()
 
     // And: sehe ich den Toast "Pfannkuchen entfernt" mit "Rückgängig"-Aktion
     await expectUndoToast(page, 'Pfannkuchen entfernt')

@@ -1,6 +1,8 @@
 import { test, expect } from './fixtures'
 import { seedDeletedIngredientViaApi, seedIngredientViaApi } from './api/ingredientsApi'
-import type { APIRequestContext, Locator, Page, Route } from '@playwright/test'
+import type { APIRequestContext, Locator, Page } from '@playwright/test'
+import { holdNextRequest } from './holdRequest'
+import type { HeldRequest } from './holdRequest'
 import {
   createRecipeViaApi, fetchRecipeTitlesViaApi, postRecipeViaApi, seedRecipesWithSaltViaApi, UNKNOWN_RECIPE_ID,
 } from './api/recipesApi'
@@ -716,37 +718,10 @@ test.describe('US602_HappyPath: Rezept-Detailansicht', () => {
   })
 })
 
-const RECIPES_API_PATH = '/api/recipes'
-
-// Ein zurückgehaltenes Speichern: `arrived` erfüllt sich, sobald die Anfrage den Browser verlassen hat (sie läuft
-// also wirklich); `complete` ist der Schritt „das Speichern abgeschlossen ist".
-type HeldSave = {
-  readonly arrived: Promise<void>
-  readonly complete: () => Promise<void>
-}
-
 // Given „das Speichern eines Rezepts dauert spürbar": hält die nächste Speicher-Anfrage (POST) zurück, bis der
-// Test sie freigibt. „Während das Speichern noch läuft" ist so kein Wettlauf gegen eine feste Verzögerung – die
-// Antwort käme sonst womöglich vor der Prüfung an. `complete` reicht die Anfrage an den Server weiter, wartet seine
-// Antwort ab und entfernt erst dann den Handler: page.unroute reicht noch offene Anfragen seines Handlers sofort
-// weiter. Ein weiteres Speichern braucht deshalb einen eigenen Aufruf.
-async function holdNextRecipeSave(page: Readonly<Page>): Promise<HeldSave> {
-  const held = Promise.withResolvers<Route>()
-  const holdSave = async (route: Readonly<Route>): Promise<void> => {
-    if (route.request().method() !== 'POST') { await route.fallback(); return }
-    held.resolve(route)
-  }
-  await page.route(`**${RECIPES_API_PATH}`, holdSave)
-  return {
-    arrived: held.promise.then(() => undefined),
-    complete: async () => {
-      const route = await held.promise
-      const response = page.waitForResponse((r) => r.request().method() === 'POST' && new URL(r.url()).pathname === RECIPES_API_PATH)
-      await route.continue()
-      await response
-      await page.unroute(`**${RECIPES_API_PATH}`, holdSave)
-    },
-  }
+// Test sie freigibt (Mechanik und `complete`: holdNextRequest). Ein weiteres Speichern braucht einen eigenen Aufruf.
+function holdNextRecipeSave(page: Readonly<Page>): Promise<HeldRequest> {
+  return holdNextRequest(page, '/api/recipes', 'POST')
 }
 
 // Settle-Fenster vor „ohne Nachfrage": Eine fälschlich geöffnete Nachfrage hängt sich wenige Millisekunden nach

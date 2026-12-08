@@ -32,6 +32,11 @@ export function noPlannedRecipesHint(page: Readonly<Page>) {
   return page.getByText('Noch keine Rezepte vorgemerkt.')
 }
 
+// Der Link „Zur Rezept-Liste“ im Leerzustand der Vorgemerkt-Seite.
+export function toRecipeListLink(page: Readonly<Page>) {
+  return page.getByRole('link', { name: 'Zur Rezept-Liste', exact: true })
+}
+
 // Ein vorgemerktes Rezept für die Querschnitts-Suite: Seed legt Zutat und Rezept an und merkt es vor. Jeder
 // Eintrag hat eine eigene Zutat, weil die Suite die Einträge parallel seedet – eine gemeinsame Zutat ("Salz")
 // würde beim zweiten Anlegen als Duplikat abgewiesen.
@@ -78,7 +83,7 @@ export const plannedRecipesTouchTargets: TouchTargetPageDefinition = {
         name: 'Leerzustand',
         reach: async () => {
           await deleteWithUndo.goto()
-          await expect(page.getByRole('link', { name: 'Zur Rezept-Liste' })).toBeVisible()
+          await expect(toRecipeListLink(page)).toBeVisible()
         },
       },
       {

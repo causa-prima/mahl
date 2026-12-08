@@ -102,6 +102,9 @@ Feature: Einkaufsliste aus den Vormerkungen
   #
   # Für den Workshop der MVP-Stufe (Einkaufsliste mit eigenen Artikeln, US-301/US-307):
   #   - Übernehmen ergänzt statt zu ersetzen; Zutaten, die schon auf der Liste stehen?
+  #     Dann darf ein doppeltes Übernehmen die Mengen nicht doppelt zählen: Die Sperre des Buttons
+  #     greift im Komponententest erst einen Render nach dem Klick; ein schneller Doppelklick könnte
+  #     so zwei Anfragen senden (im Browser nicht gemessen).
   #   - Je Eintrag festhalten, aus welcher Vormerkung er stammt; dann ließe sich ohne Button
   #     automatisch übernehmen, was noch nicht übernommen ist.
   #   - Einzelne Zutaten bewusst nicht übernehmen (noch vorrätig).

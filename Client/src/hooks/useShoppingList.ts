@@ -11,10 +11,10 @@ export const useShoppingList = () => useResultQuery(shoppingListKey, fetchShoppi
 // Sonst zeigte die Einkaufsliste beim Öffnen erst die alte Liste und tauschte sie dann aus.
 export function useGenerateShoppingList(onGenerated: () => void) {
   const queryClient = useQueryClient()
-  const [mutate] = useResultMutation(generateShoppingList, () => {
+  const [mutate, , generating] = useResultMutation(generateShoppingList, () => {
     queryClient.removeQueries({ queryKey: shoppingListKey })
     onGenerated()
   })
   // Das Übernehmen hat keine Eingabe; die Mutation (TVariables = unknown) bekommt sie hier.
-  return () => { mutate(undefined) }
+  return { generate: () => { mutate(undefined) }, generating }
 }

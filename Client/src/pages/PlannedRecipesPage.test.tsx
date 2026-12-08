@@ -45,7 +45,8 @@ function plannedServer(initial: readonly { id: string; title: string }[], delete
   return { deleted, put, putDeleteFinished }
 }
 
-const generateName = 'Zutaten aller vorgemerkten Rezepte auf die Einkaufsliste'
+// „Auf die Einkaufsliste“ – gesucht über den Namen für Screenreader (Kopf von features/shopping-lists.feature).
+const generateButton = () => screen.getByRole('button', { name: 'Zutaten aller vorgemerkten Rezepte auf die Einkaufsliste' })
 
 // Tor: `opened` löst auf, sobald `open` gerufen wird (kein Promise.withResolvers: lib ES2022). Das Lauschen
 // beginnt beim Anlegen – `open` vor dem Warten geht nicht verloren.
@@ -309,9 +310,8 @@ describe('Vorgemerkt-Seite: Auf die Einkaufsliste', () => {
 
     // When: ich auf "Auf die Einkaufsliste" klicke
     await screen.findByRole('list', { name: 'Vorgemerkt' })
-    const generateButton = screen.getByRole('button', { name: generateName })
-    expect(generateButton).toHaveTextContent('Auf die Einkaufsliste')
-    fireEvent.click(generateButton)
+    expect(generateButton()).toHaveTextContent('Auf die Einkaufsliste')
+    fireEvent.click(generateButton())
 
     // Then: sehe ich die Einkaufsliste mit genau diesen Einträgen in dieser Reihenfolge; der POST hatte keinen Body
     expect(await screen.findByRole('list', { name: 'Einkaufsliste' })).toBeInTheDocument()
@@ -320,6 +320,33 @@ describe('Vorgemerkt-Seite: Auf die Einkaufsliste', () => {
     expect(listedItems()).toEqual([['Eier', `3${nbsp}Stück`], ['Kartoffeln', `1000${nbsp}g`], ['Mehl', `250${nbsp}g`], ['Milch', `0,5${nbsp}l`], ['Salz']])
     // ADR-S154-2: der Client schickt keine Rezept-IDs
     expect(posted).toHaveBeenCalledWith('')
+  })
+
+  // Szenario: „Auf die Einkaufsliste" ist gesperrt, solange das Übernehmen läuft
+  it('US201_HappyPath_PlannedRecipesPage_Generate_ResponsePending_ButtonDisabledThenShowsList', async () => {
+    // Given: Pfannkuchen mit 250 g Mehl ist vorgemerkt; der POST antwortet erst auf Zuruf
+    const postGate = gate()
+    server.use(
+      http.get('/api/planned-recipes', () => HttpResponse.json([pancakes])),
+      http.get('/api/shopping-list', () => HttpResponse.json([{ name: 'Mehl', quantity: 250, unit: 'g' }])),
+      http.post('/api/shopping-list/generate', async () => {
+        await postGate.opened
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    renderApp('/planned')
+
+    // When: ich auf "Auf die Einkaufsliste" klicke
+    await screen.findByRole('list', { name: 'Vorgemerkt' })
+    fireEvent.click(generateButton())
+
+    // Then: der Button ist deaktiviert, solange die Antwort aussteht; danach steht genau "Mehl 250 g" auf der Einkaufsliste
+    // Die Sperre erscheint erst mit einem späteren Render, nicht schon direkt nach fireEvent.click – daher gewartet;
+    // das Tor hält den POST, die Sperre ist also wirklich „solange die Antwort aussteht“.
+    await waitFor(() => { expect(generateButton()).toBeDisabled() })
+    postGate.open()
+    expect(await screen.findByRole('list', { name: 'Einkaufsliste' })).toBeInTheDocument()
+    expect(listedItems()).toEqual([['Mehl', `250${nbsp}g`]])
   })
 
   // Szenario: Die Einkaufsliste bleibt bis zum erneuten Übernehmen unverändert, das sie dann ersetzt
@@ -361,7 +388,7 @@ describe('Vorgemerkt-Seite: Auf die Einkaufsliste', () => {
     // When: ich in der Navigationsleiste auf "Vorgemerkt" und auf "Auf die Einkaufsliste" klicke
     fireEvent.click(within(screen.getByRole('navigation', { name: 'Hauptnavigation' })).getByRole('link', { name: 'Vorgemerkt' }))
     await screen.findByRole('list', { name: 'Vorgemerkt' })
-    fireEvent.click(screen.getByRole('button', { name: generateName }))
+    fireEvent.click(generateButton())
 
     // Then: die Einkaufsliste öffnet sich, ohne die alte Liste zu zeigen; mit der Antwort steht dort genau die neue.
     //   „ohne die alte Liste“: Regel im Kopf von features/shopping-lists.feature, Abschnitt „Regeln“ – „Nach dem
@@ -395,7 +422,7 @@ describe('Vorgemerkt-Seite: Auf die Einkaufsliste', () => {
     )
     renderApp('/planned')
     await screen.findByRole('list', { name: 'Vorgemerkt' })
-    fireEvent.click(screen.getByRole('button', { name: generateName }))
+    fireEvent.click(generateButton())
     await screen.findByRole('list', { name: 'Einkaufsliste' })
 
     // When: ich in der Navigationsleiste auf "Vorgemerkt" klicke
@@ -409,30 +436,36 @@ describe('Vorgemerkt-Seite: Auf die Einkaufsliste', () => {
 
   // ADR-S106-3
   // Vertrag aus dem Kopf von features/shopping-lists.feature, Abschnitt „Bekannte Grenzen (SKELETON, vom User so
-  // entschieden)“: Schlägt Übernehmen fehl, bleibt man ohne Meldung auf der Vorgemerkt-Seite. Kein Szenario treibt den
-  // Test. Die Regel fällt mit einer Fehlermeldung (Fehler-Toast nach ADR-S056-1, noch nicht gebaut); dann wird dieser
-  // Test rot.
-  it('Generate_PostFails_StaysOnPlannedPageWithoutMessage', async () => {
-    // Given: Pfannkuchen ist vorgemerkt, der POST schlägt mit 500 fehl
+  // entschieden)“: Schlägt Übernehmen fehl, bleibt man ohne Meldung auf der Vorgemerkt-Seite, der Button wird wieder
+  // frei. Kein Szenario treibt den Test. Die Regel fällt mit einer Fehlermeldung (Fehler-Toast nach ADR-S056-1, noch
+  // nicht gebaut); dann wird dieser Test rot.
+  it('Generate_PostFails_FreesButtonAndStaysOnPlannedPageWithoutMessage', async () => {
+    // Given: Pfannkuchen ist vorgemerkt, der POST schlägt mit 500 fehl – erst auf Zuruf, damit der Übergang
+    //   gesperrt → frei deterministisch beobachtbar ist
     const posted = vi.fn()
+    const postGate = gate()
     server.use(
       http.get('/api/planned-recipes', () => HttpResponse.json([pancakes])),
-      http.post('/api/shopping-list/generate', () => {
+      http.post('/api/shopping-list/generate', async () => {
         posted()
+        await postGate.opened
         return new HttpResponse(null, { status: 500 })
       }),
     )
-    const { router, queryClient } = renderApp('/planned')
+    const { router } = renderApp('/planned')
 
     // When: ich auf "Auf die Einkaufsliste" klicke
     await screen.findByRole('list', { name: 'Vorgemerkt' })
-    fireEvent.click(screen.getByRole('button', { name: generateName }))
+    fireEvent.click(generateButton())
 
-    // Then: der POST ist abgeschlossen; die Seite bleibt, ohne Meldung
-    await waitFor(() => { expect(posted).toHaveBeenCalled() })
-    // Bis run-3 gibt es kein sichtbares Signal für „abgeschlossen“. Ohne dieses Warten liefe die Pfadprüfung vor einer
-    // möglichen Navigation und prüfte nichts.
-    await waitFor(() => { expect(queryClient.isMutating()).toBe(0) })
+    // Then: der POST ist abgeschlossen und der Button wieder bedienbar; die Seite bleibt, ohne Meldung
+    // Erst gesperrt, dann frei: Ohne die Sperre wäre das Warten auf „frei“ leer und die Pfadprüfung liefe vor einer
+    // möglichen Navigation. Die Sperre erscheint erst mit einem späteren Render, nicht schon direkt nach dem Klick –
+    // daher gewartet.
+    await waitFor(() => { expect(generateButton()).toBeDisabled() })
+    postGate.open()
+    await waitFor(() => { expect(generateButton()).toBeEnabled() })
+    expect(posted).toHaveBeenCalled()
     expect(router.state.location.pathname).toBe('/planned')
     expect(screen.getByRole('heading', { level: 1, name: 'Vorgemerkt' })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()

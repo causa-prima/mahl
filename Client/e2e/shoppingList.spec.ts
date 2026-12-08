@@ -1,11 +1,12 @@
 import type { APIRequestContext, Page } from '@playwright/test'
 import { test, expect } from './fixtures'
+import { holdNextRequest } from './holdRequest'
 import { planRecipeViaApi, unplanRecipeViaApi } from './api/plannedRecipesApi'
 import { seedRecipesWithIngredientsViaApi, seedRecipesWithSaltViaApi } from './api/recipesApi'
 import { generateShoppingListViaApi } from './api/shoppingListApi'
 import { exactly } from './exactText'
 import { navEntry } from './pages/navigation'
-import { noPlannedRecipesHint, plannedEntries, toShoppingListButton } from './pages/plannedRecipesPage'
+import { noPlannedRecipesHint, plannedEntries, toRecipeListLink, toShoppingListButton } from './pages/plannedRecipesPage'
 import { emptyShoppingListHint, expectShoppingList, expectShoppingListPage, toPlannedRecipesLink } from './pages/shoppingListPage'
 import type { ShoppingListRow } from './pages/shoppingListPage'
 
@@ -180,6 +181,30 @@ test.describe('US201_HappyPath: Übernehmen', () => {
     // Then: zeigt die Einkaufsliste genau dieselben Einträge in derselben Reihenfolge
     await expectShoppingList(page, replaced)
   })
+
+  // Szenario: „Auf die Einkaufsliste" ist gesperrt, solange das Übernehmen läuft
+  test('US201_HappyPath_GenerateShoppingList_ResponsePending_ButtonDisabledThenShowsList', async ({ page, request }) => {
+    // Given: das Rezept "Pfannkuchen" mit der Zutat "250 g Mehl" ist vorgemerkt
+    const [pancakesId] = await seedRecipesWithIngredientsViaApi(request, { title: 'Pfannkuchen', lines: ['250 g Mehl'] })
+    await planRecipeViaApi(request, pancakesId)
+    // „solange die Antwort aussteht": das Übernehmen (POST) bleibt zurückgehalten, bis der Test es freigibt
+    const generate = await holdNextRequest(page, '/api/shopping-list/generate', 'POST')
+
+    // When: ich zur Vorgemerkt-Seite navigiere / And: ich auf "Auf die Einkaufsliste" klicke – der Klick setzt einen
+    //   bedienbaren Button voraus (Playwright-Actionability), „deaktiviert" ist also ein Übergang.
+    await transferFromPlannedPage(page)
+
+    // Then: ist "Auf die Einkaufsliste" deaktiviert, solange die Antwort aussteht. Kein Warten auf `arrived` davor:
+    //   Löst der Klick nichts aus, meldet diese Prüfung den bedienbaren Button, statt dass der Test bis zum Timeout hängt.
+    await expect(toShoppingListButton(page)).toBeDisabled()
+    await generate.complete()
+
+    // And: sehe ich danach die Einkaufsliste
+    await expectShoppingListPage(page)
+
+    // And: zeigt die Einkaufsliste genau den Eintrag "Mehl" mit der Menge "250 g"
+    await expectShoppingList(page, [{ name: 'Mehl', quantity: '250 g' }])
+  })
 })
 
 // @US-201-edge-case
@@ -228,5 +253,24 @@ test.describe('US201_EdgeCase: Übernehmen', () => {
       // Then: zeigt die Einkaufsliste genau den Eintrag "<Zutat>" mit der Menge "<Menge>"
       await expectShoppingList(page, [{ name, quantity }])
     })
+  })
+
+  // Szenario: Ohne Vormerkungen bietet die Vorgemerkt-Seite kein Übernehmen an
+  test('US201_EdgeCase_GenerateShoppingList_NothingPlanned_OffersNoButton', async ({ page, request }) => {
+    // Given: das Rezept "Pfannkuchen" existiert
+    await seedRecipesWithSaltViaApi(request, 'Pfannkuchen')
+
+    // And: kein Rezept ist vorgemerkt (DB-Reset der Auto-Fixture)
+
+    // When: ich zur Vorgemerkt-Seite navigiere
+    await page.goto('/planned')
+
+    // Then: sehe ich den Hinweis "Noch keine Rezepte vorgemerkt." und den Link "Zur Rezept-Liste"
+    await expect(noPlannedRecipesHint(page)).toBeVisible()
+    await expect(toRecipeListLink(page)).toBeVisible()
+
+    // And: sehe ich keinen Button "Auf die Einkaufsliste" – erst nach dem Hinweis geprüft, der die geladene Antwort
+    //   belegt; derselbe Locator wie beim Klick (Step-Hinweis im Feature-Kopf).
+    await expect(toShoppingListButton(page)).toHaveCount(0)
   })
 })
