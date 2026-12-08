@@ -178,3 +178,65 @@ Kombinationen, Anker und CM-Bezug.
   Warum: Der Bestand wurde nach dem Namen OneOf gefiltert, nicht nach den Formen, in denen er vorkommt. Wiederholt zu LL-S158-5, dessen Verzicht auf eine Maßnahme sich auf die Seltenheit solcher Umbauten stützte.
   Behandelt: behoben in 041228d; Rückfall an CM-S095-2 vermerkt; neue offene Maßnahme CM-S161-1, Form entscheidet die Retro (User-Entscheid)
   CM-Bezug: CM-S161-1
+
+## Session 162 – 2026-12-08
+
+- **LL-S162-1 – Inhalt von AGENT_MEMORY aus der Start-Injektion statt aus der Datei behauptet**
+  Quelle: Orchestrator
+  Stufe: DURCHGERUTSCHT seit S162 (an den User)
+  Gefunden durch: SELBST
+  Tätigkeit: AUSSAGE
+  Fehlgriff: UNGEPRÜFT
+  Ursache: NICHT IM KONTEXT – CLS-projekt-status (geprüft: regelquellen 16790964-0d1d-44b5-be7e-c39269b51daf --anker CLS-projekt-status --bis 1099: nicht geladen seit Session-Beginn)
+  Was: Im Bericht nach run-3 stand: AGENT_MEMORY.md nennt weiter run-3 als nächsten Lauf, closing-session bringe das in Ordnung. In der Datei steht der Platzhalter {{NEXT_RUN}}; run-3 war nur dessen beim Session-Start eingesetzter Wert. Folge: Die Aussage ging an den User; seine Entscheidung (Session abschließen) begründete er mit der fertigen Story, nicht mit ihr.
+  Warum: Der Inhalt der Datei wurde aus der gerenderten SessionStart-Injektion abgelesen, ohne die Datei zu öffnen – derselbe Mechanismus wie LL-S116-2.
+  Behandelt: Aussage im Abschluss gegenüber dem User korrigiert; Rückfall an CM-S064-1 vermerkt; begründet keine: Gewicht zu klein – der User hat den Fall als klein und selten eingestuft und eine eigene Maßnahme abgelehnt
+  CM-Bezug: CM-S064-1
+
+- **LL-S162-2 – Umstellung der aktuellen Story durch closing-session behauptet**
+  Quelle: Orchestrator
+  Stufe: DURCHGERUTSCHT seit S162 (an den User)
+  Gefunden durch: SELBST
+  Tätigkeit: AUSSAGE
+  Fehlgriff: UNGEPRÜFT
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: Session-Log 16790964-0d1d-44b5-be7e-c39269b51daf: Die nach dem Compact injizierte Agenda enthielt vor der Frage an den User den Hinweis 'US-303 → Skill gherkin-workshop, danach Aktuelle Story umstellen'; CLS-projekt-status selbst war laut regelquellen nach dem Compact nicht geladen)
+  Was: Die Frage nach 'weiter' beschrieb als Option: closing-session stellt AGENT_MEMORY auf US-303 um. Die Story wird erst nach dem Gherkin-Workshop für US-303 umgestellt. Folge: keine Änderung an Dateien; die Aussage ging an den User und ist im Abschluss korrigiert.
+  Warum: Das Verhalten von closing-session wurde aus der Erinnerung beschrieben, obwohl der Agenda-Hinweis im Kontext das Gegenteil sagte.
+  Behandelt: Aussage korrigiert; Rückfall an CM-S064-1 vermerkt, über die Form entscheidet die Retro (bei IM KONTEXT, NICHT ANGEWENDET ist weiterer Text keine Maßnahme)
+  CM-Bezug: CM-S064-1
+
+- **LL-S162-3 – Doppelklick-Effekt aus jsdom als Tatsache in den Feature-Kopf geschrieben**
+  Quelle: Orchestrator
+  Stufe: GEFANGEN
+  Gefunden durch: SELBST
+  Tätigkeit: DOKU
+  Fehlgriff: UNGEPRÜFT
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: Session-Log 16790964-0d1d-44b5-be7e-c39269b51daf: Die Triage-Frage an den User trug noch 'wie groß die Lücke im echten Browser ist, ist ungeprüft'; der danach geschriebene Satz in features/shopping-lists.feature ließ die Kennzeichnung fallen. Prinzipien gelten als im Kontext.)
+  Was: Die MVP-Notiz im Feature-Kopf lautete: Die Sperre greift erst einen Render nach dem Klick, ein schneller Doppelklick kann zwei Anfragen senden. Beobachtet war die Verzögerung nur in jsdom (Probe des Subagenten), zwei Anfragen gar nicht. Vor dem Commit abgeschwächt auf 'im Komponententest … könnte … (im Browser nicht gemessen)'.
+  Warum: Beim Übertragen aus der Triage in die Doku ging die Kennzeichnung verloren – Redaktionsarbeit fühlte sich nicht wie eine Behauptung an.
+  Behandelt: Vor dem Commit 155401e korrigiert; Rückfall an CM-S064-1 vermerkt
+  CM-Bezug: CM-S064-1
+
+- **LL-S162-4 – Komponententest auf sofortige Sperre aus isPending gebaut**
+  Quelle: Subagent
+  Stufe: GEFANGEN
+  Gefunden durch: AUTOMATIK; durchgelassen von: Test-Review des Orchestrators vor der Freigabe
+  Tätigkeit: PRODUKTCODE
+  Fehlgriff: UNGEPRÜFT
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: Bericht des frontend-layer-implementer im Session-Log 16790964-0d1d-44b5-be7e-c39269b51daf: 'In der PLANUNG hatte ich vermutet, isPending erscheine sofort nach fireEvent.click'; .claude/agents/frontend-layer-implementer.md (Abschnitt Aussagen mit Beleg) verlangt, eine ungeprüfte Aussage vor dem Bauen selbst zu belegen – die Definition ist sein Systemprompt)
+  Was: Die freigegebenen Komponententests von run-3 prüften toBeDisabled synchron nach fireEvent.click und blieben mit der fertigen Implementierung rot; die Sperre aus isPending erscheint erst einen Render später. Umgestellt auf waitFor mit Tor vor der Antwort, neu freigegeben.
+  Warum: Die PLANUNG setzte „direkt nach dem Klick disabled" als Prüfschritt an, ohne zu belegen, dass die Sperre aus isPending synchron erscheint; das Test-Review fragte nicht nach einem Beleg. Woher die Annahme kam, nennt die Planung nicht.
+  Behandelt: Vor dem Commit 155401e behoben; Rückfall an CM-S064-1 vermerkt
+  CM-Bezug: CM-S064-1
+
+- **LL-S162-5 – Herkunft einer Annahme im Warum von LL-S162-4 erfunden**
+  Quelle: Orchestrator
+  Stufe: GEFANGEN
+  Gefunden durch: SELBST
+  Tätigkeit: DOKU
+  Fehlgriff: UNGEPRÜFT
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: Session-Log 16790964-0d1d-44b5-be7e-c39269b51daf: Der PLANUNG-Bericht des frontend-layer-implementer nennt useDeleteWithUndo nicht als Vorbild; der Vergleich steht erst in seinem späteren Bericht nach der Wegwerf-Probe)
+  Was: Das Warum von LL-S162-4 behauptete, der Subagent habe das Verhalten von useDeleteWithUndo auf isPending übertragen. Die Planung nennt keine Herkunft der Annahme. Vor dem Commit durch Nachlesen im Log korrigiert.
+  Warum: Ein Vergleich aus dem späteren Bericht des Subagenten wurde beim Formulieren als Ursache der früheren Annahme ausgegeben, ohne die Planung nachzulesen.
+  Behandelt: Vor dem Abschluss-Commit korrigiert; Rückfall an CM-S064-1 vermerkt
+  CM-Bezug: CM-S064-1
