@@ -258,3 +258,11 @@ Schnitt Defekt/Reibung, Impact-Skala, Gefahr/Kandidaten-Bewertung, Drain-Mechani
 - Aufschubgrund: User – Umfang: CLI-Änderung samt Tests und Sperrklinke, vom User in S160 als später bestätigt
 - Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
 
+## OBS-S164-1 – Session-Start meldet ungeclusterte Szenarien auch für noch nicht erreichte Phasen
+- Quelle: User + Orchestrator
+- Status: NEU
+- Impact: MITTEL    Häufigkeit: dauerhaft
+- Beobachtung: Der Nachrang-Stub 'Ungeclusterte Szenarien: N offen, ohne # @run-N – je ein Einzel-Lauf' (session-agenda.py, modul_ungeclusterte_szenarien) zählt alle offenen Szenarien ohne Run-Tag, unabhängig von ihrer Phase. In S164 meldete er 8 – alle aus features/interaction.feature (Phase V1) und features/resilience.feature (Phase MVP), bei Projektphase SKELETON. Der Hinweis las sich als anstehende Arbeit; der User fragte, ob sie jetzt dran seien, und die Klärung kostete eine Recherche-Runde. Idee des Users: zusätzlich auf die erreichte Phase filtern, dann entfallen sie bis dahin.
+- Zusammen-erledigen: keiner
+- Aufschubgrund: User – Umfang: Änderung an session-agenda.py mit TDD und Mutations-Sperrklinke, nicht am Session-Ende
+- Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten

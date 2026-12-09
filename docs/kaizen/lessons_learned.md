@@ -386,3 +386,15 @@ Kombinationen, Anker und CM-Bezug.
   Warum: Beim Ergänzen einer Operation über die Akzeptanzkriterien hinaus wurden nur die Nachbar-Stories aus 'Tiefe je Regel' betrachtet, nicht alle Stories mit derselben Operation und nicht das Archiv. Der Workshop-Skill hat keinen Schritt 'verwandte Stories'.
   Behandelt: Maßnahme CM-S164-1 (offen: Sichtung des Bestands, fachlicher Index, Workshop-Schritt); Rückfall an CM-S095-2
   CM-Bezug: CM-S164-1
+
+- **LL-S164-2 – Einsortieren im Client vorgeschlagen, obwohl ADR-S142-1 es verwirft**
+  Quelle: Orchestrator
+  Stufe: DURCHGERUTSCHT seit S164 (an den User)
+  Gefunden durch: REVIEW; durchgelassen von: gherkin-workshop, Synthese (technische Entscheidungen TE1–TE5)
+  Tätigkeit: AUSSAGE
+  Fehlgriff: UNGEPRÜFT
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: Session S164: decisions list zeigte ADR-S142-1 nur als Titelzeile ('Listen: Sortierung in der DB …'); Volltext erst nach Review-Iteration 2 per decisions get gelesen; TE3 ('Einsortieren im Client … Komponententest mit Umlaut') stand vorher in der Antwort an den User)
+  Was: Als technische Entscheidung dem User vorgelegt: Ein zurückgeholter Eintrag wird im Client alphabetisch einsortiert. ADR-S142-1 legt fest, dass das Frontend nicht selbst sortiert, und verwirft Intl.Collator ausdrücklich als zweite Wahrheit. Ging in den Feature-Entwurf; Review-Iteration 2 fand es vor der Freigabe; ersetzt durch Aufteilen in Server-Reihenfolge (ADR-S164-1).
+  Warum: Die Lösung folgte aus dem Muster optimistischer Updates; ob eine bestehende Entscheidung das Sortieren im Client regelt, wurde nicht nachgelesen, obwohl die ADR in der Kontextliste stand.
+  Behandelt: Im Entwurf vor der Freigabe ersetzt; Rückfall an CM-S163-1 vermerkt
+  CM-Bezug: CM-S163-1
