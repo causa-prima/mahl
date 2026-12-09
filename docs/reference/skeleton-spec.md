@@ -28,7 +28,7 @@ Minimaler technischer Durchstich (End-to-End), der alle Schichten verbindet:
 | US-602 | Manuelle Rezepterfassung (Titel + Zutaten als Freitextzeilen + Schritte; Foto-Upload erst MVP) |
 | US-803 | Rezepte vormerken (Seite „Vorgemerkt“ als flache Liste, keine Datumslogik) |
 | US-201 | Einkaufsliste anzeigen (generiert aus den Vormerkungen) |
-| US-303 | Artikel abhaken (BoughtAt-Timestamp, verschiebt in "Zuletzt gekauft") |
+| US-303 | Artikel abhaken (Abhak-Zeitpunkt, verschiebt in "Abgehakt"; ADR-S164-1) |
 
 > Verschoben auf MVP: `PUT /api/ingredients/{id}` (Edit-UI)
 
@@ -55,4 +55,4 @@ Alle nicht-offensichtlichen Verhaltensdetails (Status-Codes, 409-Varianten, Sort
 2. Rezept anlegen (Titel + mind. 1 Zutat + 1 Schritt)
 3. Rezept vormerken
 4. Einkaufsliste generieren → zeigt "Tomaten Xg"
-5. Artikel abhaken → verschiebt in "Zuletzt gekauft"
+5. Artikel abhaken → verschiebt in "Abgehakt"

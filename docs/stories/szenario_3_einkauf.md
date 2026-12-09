@@ -36,13 +36,14 @@
         *   Reihenfolge der Tags ist global konfigurierbar (siehe US-907).
         *   Items ohne passenden Tag landen im Bereich "Nicht zugeordnet" am Ende der Liste.
 
-*   **US-303 (Artikel abhaken) [SKELETON]:** Als *eiliger Einkäufer* möchte ich Artikel, die ich in den Wagen gelegt habe, als "gekauft" markieren, damit die Liste übersichtlich bleibt.
+*   **US-303 (Artikel abhaken) [SKELETON]:** Als *eiliger Einkäufer* möchte ich Artikel, die ich in den Wagen gelegt habe, abhaken, damit die Liste übersichtlich bleibt.
     *   **Akzeptanzkriterien:**
-        *   Klick auf Artikel markiert ihn als "gekauft".
-        *   Gekaufte Artikel werden ans Ende der Liste in einen eigenen Bereich "Zuletzt gekauft" verschoben.
-        *   Gekaufte Artikel lassen sich einfach von noch nicht gekauften Artikeln unterscheiden
+        *   Klick auf Artikel hakt ihn ab.
+        *   Abgehakte Artikel werden ans Ende der Liste in einen eigenen Bereich "Abgehakt" verschoben.
+        *   Abgehakte Artikel lassen sich einfach von offenen Artikeln unterscheiden
+        *   Klick auf einen abgehakten Artikel holt ihn zurück (stellt ihn wieder auf "Offen"). Ohne Rückweg ließe sich ein Vertipper erst durch neues Übernehmen beheben.
     *   **Implementierungshinweis:** Teilt die Listenkomponente mit US-201. Beim Implementieren: Tests für den "im Laden"-Kontext schreiben.
-    *   **Für den Workshop:** Erneutes Übernehmen auf der Vorgemerkt-Seite (US-201) ersetzt die ganze Liste, auch Einträge in „Zuletzt gekauft" – entscheiden, ob das so bleibt (`features/shopping-lists.feature`).
+    *   **Spezifikation:** `features/shopping-lists-us-303.feature` („Abgehakt" statt „gekauft", weil auch der Vorrats-Check zuhause abhakt).
 
 *   **US-304 (Visuelle Darstellung & Varianten) [OBSOLET]:** Aufgelöst – drei Bedenken wurden getrennt behandelt:
     *   **Kachel-Design (Layout):** Designprinzip ab SKELETON – in `docs/history/adr.md` (Abschnitt "Einkaufsliste UX-Referenz: Bring!") dokumentiert.

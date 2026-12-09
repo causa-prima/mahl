@@ -18,8 +18,9 @@ Feature: Einkaufsliste aus den Vormerkungen
   # Scope SKELETON: Button „Auf die Einkaufsliste" auf der Vorgemerkt-Seite (Name für
   # Screenreader: „Zutaten aller vorgemerkten Rezepte auf die Einkaufsliste"), Seite
   # „Einkaufsliste" mit Eintrag in der Navigationsleiste (features/navigation.feature).
-  # Abhaken, Bereich „Zuletzt gekauft" und die Unterscheidbarkeit gekaufter Artikel sind US-303
-  # (eigene Feature-Datei); diese Datei spezifiziert nur das Erstellen und Anzeigen.
+  # Abhaken, Bereich „Abgehakt" und die Unterscheidbarkeit abgehakter Artikel sind US-303
+  # (features/shopping-lists-us-303.feature); diese Datei spezifiziert nur das Erstellen und
+  # Anzeigen.
   #
   # Regeln:
   #   - Übernehmen liest die Vormerkungen auf dem Server zum Zeitpunkt des Klicks und ERSETZT die
@@ -76,7 +77,8 @@ Feature: Einkaufsliste aus den Vormerkungen
   # Szenario dieser Story, weil es ihn nur auf einer Seite gibt.
   #
   # Bekannte Grenzen (SKELETON, vom User so entschieden):
-  #   - Erneutes Übernehmen verwirft auch abgehakte Artikel (US-303) ohne Rückfrage.
+  #   - Erneutes Übernehmen verwirft auch abgehakte Artikel ohne Rückfrage – Szenario „Erneutes
+  #     Übernehmen ersetzt auch abgehakte Einträge" in features/shopping-lists-us-303.feature.
   #   - Schlägt Übernehmen fehl (Netz, Server), bleibt man ohne Meldung auf der Vorgemerkt-Seite,
   #     der Button wird wieder frei. Den MVP-Workshop von features/resilience.feature erinnert
   #     dessen Kopf daran.
@@ -113,14 +115,17 @@ Feature: Einkaufsliste aus den Vormerkungen
   #     begrenzt, damit die Liste bedienbar bleibt (Wunsch des Users; im MVP oder V1).
   #   - Akzeptanzkriterium „außer Zutaten mit Flag ‚Immer vorrätig'" (US-906): Das
   #     Ausschluss-Szenario hier oder in US-906 entscheiden.
-  # Für den Workshop von US-303: Erneutes Übernehmen löscht auch Einträge in „Zuletzt gekauft" –
-  # ausdrücklich entscheiden, ob das so bleibt.
+  #   - Abgehakte Einträge (US-303) beim ergänzenden Übernehmen: Öffnet es eine abgehakte Zutat
+  #     wieder, mit welcher Menge – oder bleibt sie abgehakt? Dazu gehört der „Einkaufs-Zyklus"
+  #     aus den verworfenen Optionen von ADR-S154-2.
   #
   # Hinweise für die Step-Implementierung (kein Verhalten): „Given das Rezept X mit den Zutaten
   # … ist vorgemerkt" legt Zutaten und Rezept bei Bedarf an; keine dieser Zutaten ist „Immer
   # vorrätig". „zeigt die Einkaufsliste genau …" navigiert nicht selbst, liest je Eintrag Name
   # und Menge getrennt (Kachel-Layout) und schließt den Leerzustand aus; „–" als Menge (in der
-  # Tabelle wie im Parameter) heißt: keine Menge angezeigt. Klick auf „Auf die Einkaufsliste" und
+  # Tabelle wie im Parameter) heißt: keine Menge angezeigt. Beide Steps heißen zusätzlich: alle
+  # Einträge offen, kein Bereich „Abgehakt" (Spalte „Bereich":
+  # features/shopping-lists-us-303.feature). Klick auf „Auf die Einkaufsliste" und
   # die Prüfung, dass der Button fehlt, nutzen denselben Locator – sonst bestünde die Prüfung auf
   # Abwesenheit auch, wenn der Button da ist (Name für Screenreader siehe oben).
 

@@ -213,7 +213,8 @@ Eine Position auf der Einkaufsliste.
 *   **Typen:**
     *   *Zutat:* Referenziert eine *Zutat*. Menge ist die Summe aller Bedarfe aus den *Vormerkungen*.
     *   *Freitext:* Ein manueller Eintrag (siehe *Non-Food-Item*).
-*   **Zustand:** Offen / Gekauft.
+*   **Zustand:** Offen / Abgehakt. Neutral „abgehakt", nicht „gekauft": Beim Vorrats-Check zuhause hakt man auch ab, was noch vorrätig ist (US-201, US-303).
+*   **Abhaken / Zurückholen:** Ein Tipp auf den Eintrag wechselt zwischen Offen und Abgehakt; abgehakte Einträge stehen im Bereich „Abgehakt" unter den offenen.
 
 <a id="GLO-delta-menge"></a>
 ### Delta-Menge (Delta Quantity)
@@ -223,7 +224,7 @@ Eine manuelle Korrektur der Menge eines *Einkaufslisten-Eintrags*, die nicht aus
 <a id="GLO-fix-eintrag"></a>
 ### Fix-Eintrag (Pinned Item)
 Ein *Einkaufslisten-Eintrag*, der als "permanent" markiert ist.
-*   **Verhalten:** Erscheint nach dem "Kaufen" beim nächsten Einkaufs-Zyklus (Reset) automatisch wieder als "Offen".
+*   **Verhalten:** Erscheint nach dem Abhaken beim nächsten Einkaufs-Zyklus (Reset) automatisch wieder als "Offen".
 
 <a id="GLO-shop-kategorie"></a>
 ### Shop-Kategorie (Shop Category)

@@ -850,7 +850,7 @@ Jede fehlerhafte Zeile bekommt genau eine Meldung, die die Zeile zitiert (Texte:
 **Status:** Accepted
 **Tags:** scope:feature, resource:recipes, resource:ingredients, resource:planned-recipes, http:get, db:ef-core
 
-**Entscheidung:** `GET /api/recipes`, `GET /api/ingredients` und `GET /api/planned-recipes` (nach dem Rezepttitel) sortieren in der Abfrage per `EF.Functions.Collate(<titel|name>, "de-x-icu")` – deutsches Locale; die Schreibweise entscheidet nur bei sonst gleichem Wort, dann klein vor groß (S142 gemessen: `brot, Brot, BROT, Brötchen`); ein Umlaut zählt wie sein Grundbuchstabe (Szenarien „Mehrere Rezepte erscheinen alphabetisch sortiert" und „Zutaten mit Umlaut oder Kleinbuchstaben erscheinen alphabetisch einsortiert"). Der Collation-Name lebt als eine Konstante, die alle Endpoints nutzen. Die beiden Rezept-Listen (`/api/recipes`, `/api/planned-recipes`) teilen zudem eine Abfrage für Sortierung und Projektion, damit ein Test mit trennscharfen Titeln die Collation für beide festhält. Aus demselben Grund teilen `GET /api/ingredients` und `GET /api/shopping-list` die Sortierung nach dem Zutatennamen (`IngredientQueries.OrderedByName`); die Einkaufsliste sortiert damit nach dem Namen ihrer Zutat. Das Frontend zeigt die gelieferte Reihenfolge unverändert und sortiert nicht selbst.
+**Entscheidung:** `GET /api/recipes`, `GET /api/ingredients` und `GET /api/planned-recipes` (nach dem Rezepttitel) sortieren in der Abfrage per `EF.Functions.Collate(<titel|name>, "de-x-icu")` – deutsches Locale; die Schreibweise entscheidet nur bei sonst gleichem Wort, dann klein vor groß (S142 gemessen: `brot, Brot, BROT, Brötchen`); ein Umlaut zählt wie sein Grundbuchstabe (Szenarien „Mehrere Rezepte erscheinen alphabetisch sortiert" und „Zutaten mit Umlaut oder Kleinbuchstaben erscheinen alphabetisch einsortiert"). Der Collation-Name lebt als eine Konstante, die alle Endpoints nutzen. Die beiden Rezept-Listen (`/api/recipes`, `/api/planned-recipes`) teilen zudem eine Abfrage für Sortierung und Projektion, damit ein Test mit trennscharfen Titeln die Collation für beide festhält. Aus demselben Grund teilen `GET /api/ingredients` und `GET /api/shopping-list` die Sortierung nach dem Zutatennamen (`IngredientQueries.OrderedByName`); die Einkaufsliste sortiert damit nach dem Namen ihrer Zutat. Das Frontend zeigt die gelieferte Reihenfolge unverändert und sortiert nicht selbst. Ausnahme ohne Collation: Den Bereich „Abgehakt" der Einkaufsliste ordnet der Client nach dem Abhak-Zeitpunkt (ADR-S164-1).
 
 **Begründung:** Die DB-Default-Collation (`en_US.utf8`, Provider `libc`) sortiert auf dem musl-basierten `postgres:18-alpine` nach Bytes: `Brot, Zwiebelkuchen, apfelstrudel, Ölkuchen` (S142 an der Dev-DB per `psql` gemessen; mit `COLLATE "de-x-icu"` dort: `apfelstrudel, Brot, Ölkuchen, Zwiebelkuchen`). Der Testcontainer nutzt dasselbe Image (ADR-S105-1), die Collation verhält sich in Test und Prod gleich. Die Sortierung in der DB liefert zugleich die deterministische Reihenfolge, die der Collection-ETag voraussetzt (ADR-S084-1). Eine einzige Stelle sortiert – eine zweite Sortierung im Client könnte von der DB-Collation abweichen.
 
@@ -975,6 +975,30 @@ Jede fehlerhafte Zeile bekommt genau eine Meldung, die die Zeile zitiert (Texte:
 **Verworfen:**
 - **Tabellensperre** (`LOCK TABLE … IN EXCLUSIVE MODE`) – beide Übernehmen gelängen nacheinander, aber das Weglassen der Sperre deckt kein Test auf.
 - **Isolationsstufe SERIALIZABLE** – schlösse auch den Mischfall aus, ist aber eine weitere Einstellung, die kein Szenario prüft.
+
+### ADR-S164-1: Einkaufsliste: Abhaken wirkt sofort, der zuletzt getippte Zustand gewinnt
+
+**Status:** Accepted
+**Tags:** scope:feature, frontend:react, http:put, arch:error-handling
+
+**Entscheidung (SKELETON-Stufe von US-303, Szenarien in `features/shopping-lists-us-303.feature`):**
+- Ein *Einkaufslisten-Eintrag* ist **Offen** oder **Abgehakt** (Glossar). Abhaken und Zurückholen setzen einen Zielzustand, adressiert über die Zutat (Primärschlüssel nach ADR-S154-3) – wie Vormerken ohne `If-Match` (ADR-S153-1): Ein veralteter Stand ist hier der Fall, der gelingen soll.
+- **Optimistisch:** Die Kachel wandert sofort; der Client wartet nicht auf den Server, sperrt nichts und zeigt keinen Ladezustand. Eine Antwort lädt die Liste nicht so neu, dass eine noch ausstehende andere Änderung zurückspringt.
+- **Der zuletzt getippte Zustand gewinnt:** Jede Anfrage trägt den Zeitpunkt des Tipps (Uhr des Geräts). Der Server speichert je Eintrag Zustand, Abhak-Zeitpunkt und Zeitpunkt der letzten Änderung und übernimmt eine Anfrage nur, wenn sie nicht älter ist als diese Änderung. Eine ältere verwirft er still und antwortet wie bei Erfolg – das Gerät zeigt bereits den neueren Zustand; eine Ablehnung müsste der Client ausdrücklich als Erfolg werten (Begründung wie ADR-S153-1).
+- **Neuer Eintrag ohne Änderungszeitpunkt:** Übernehmen legt Einträge ohne Änderungszeitpunkt an; der erste Tipp gewinnt immer.
+- **Reihenfolge:** Nach Namen sortiert nur der Server (ADR-S142-1) – über alle Einträge, offene wie abgehakte. Der Client teilt in die Bereiche auf; ein zurückgeholter Eintrag kehrt an seine Stelle in dieser Reihenfolge zurück. Den Bereich „Abgehakt" ordnet der Client nach dem Abhak-Zeitpunkt, jüngster zuerst; bei gleichem Zeitpunkt in der Reihenfolge des Servers.
+- **Fehlschlag:** Scheitert eine Anfrage, bleibt das ohne Meldung und ohne Wiederholung; Neuladen zeigt den Stand des Servers.
+
+**Begründung:** Im Laden ist der Empfang oft schlecht; Warten auf den Server wäre irritierend (User, Workshop US-303). Zeitstempel statt Ankunftsreihenfolge, weil zwei schnelle Tipps auf dieselbe Kachel (Vertipper korrigiert) als parallele Anfragen vertauscht ankommen können – sonst bliebe ein zurückgeholter Eintrag auf dem Server abgehakt und würde nach dem Neuladen vergessen. Der Vergleich nach Tipp-Zeitpunkt ist das Verfahren, das der Offline-Sync ohnehin braucht (ADR-S000-13: Client-Timestamp, der jüngere gewinnt), wenn gesammelte Tipps später nachgereicht werden – er lebt dort weiter. Ohne Änderungszeitpunkt für neue Einträge, weil sonst der Server einen Tipp kurz nach dem Übernehmen verwürfe, sobald die Uhr des Geräts gegenüber dem Server nachgeht – genau beim Vorrats-Check direkt nach dem Übernehmen. Das Ordnen nach Zeit im Client ist eine bewusste Ausnahme von ADR-S142-1 („das Frontend sortiert nicht selbst"): Beim sofortigen Wandern muss der Client ohnehin platzieren, und ein Zeitvergleich braucht keine Collation – die zweite Wahrheit, die ADR-S142-1 vermeidet, entsteht nicht.
+
+**Grenzen (vom User hingenommen; Kopf der Feature-Datei):** Geht die Uhr eines Geräts nach, verliert sein später getippter Zustand gegen ein anderes Gerät. Ein Tipp, der noch läuft, während die Liste neu übernommen wird, kann den neuen Eintrag derselben Zutat abhaken.
+
+**Verworfen:**
+- **Erst mit der Antwort des Servers wandern** (wie der Umschalter in US-803) – irritierend im Laden, und ohne Empfang nicht bedienbar.
+- **Anfragen je Eintrag im Client nacheinander senden** – sichert die Reihenfolge ebenso, entfällt aber mit dem Offline-Sync; der Zeitstempel bleibt.
+- **Nicht bestätigte Anfragen merken und wiederholen** (Postausgang) – der Kern des Offline-Syncs, mit Fragen nach Auslöser und Speicher über ein Neuladen hinweg; gehört in den Workshop von US-306.
+- **Server-Zeit als Änderungszeitpunkt beim Übernehmen** – siehe Begründung (nachgehende Geräte-Uhr).
+- **Einsortieren nach Namen im Client** – zweite Sortierung neben der Collation des Servers (ADR-S142-1).
 
 ---
 

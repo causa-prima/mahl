@@ -372,3 +372,17 @@ Kombinationen, Anker und CM-Bezug.
   Was: Die Zusammenfassung vor dem Compact gab den Geschmacksanteil des Code-Quality-Auditors als 74 von 104 an – eine Zahl, die zu keiner Zählung der Tabelle passt und mit 73 % nicht aufgeht. Folge: keine; beim Nachzählen vor dem Eintrag in OBS-S155-3 aufgefallen, eingetragen ist 74 von 102.
   Warum: Fehlgriff SONSTIGES: Die Herkunft der 104 ließ sich am Log nicht klären; eine Verwechslung mit einer anderen Menge ist möglich, aber nicht belegt.
   Behandelt: Zahl vor dem Eintrag korrigiert; begründet keine: Ursache ungeklärt, und das Nachzählen an der Quelle vor dem Eintrag hat gegriffen
+
+## Session 164 – 2026-12-09
+
+- **LL-S164-1 – Zurückholen in US-303 aufgenommen, ohne US-401 und den Aufschub im Archiv zu prüfen**
+  Quelle: Orchestrator
+  Stufe: GEFANGEN
+  Gefunden durch: SELBST; durchgelassen von: gherkin-workshop, Story-Kern (Kontext laden)
+  Tätigkeit: AUSSAGE
+  Fehlgriff: UNVOLLSTÄNDIG
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: Session S164: Story-Kern K3 nannte Zurückholen 'nicht in den AK, aber der einzige Weg, einen Vertipper zu korrigieren', ohne Suche nach anderen Stories; US-401 und decisions-archive.md:67 ('Ermöglicht Undo (US-401, V1)') erst beim Umbenennen in szenario_4 per grep gefunden)
+  Was: Der Workshop erweiterte US-303 um Zurückholen – das einzige Akzeptanzkriterium von US-401 (V1) – und kehrte einen bewussten Aufschub aus dem Entscheidungsarchiv um, ohne beides dem User vorzulegen; der User entschied F1 ohne diese Information. Gefangen vor dem Commit; US-401 per User-Entscheid als OBSOLET in US-303 aufgelöst.
+  Warum: Beim Ergänzen einer Operation über die Akzeptanzkriterien hinaus wurden nur die Nachbar-Stories aus 'Tiefe je Regel' betrachtet, nicht alle Stories mit derselben Operation und nicht das Archiv. Der Workshop-Skill hat keinen Schritt 'verwandte Stories'.
+  Behandelt: Maßnahme CM-S164-1 (offen: Sichtung des Bestands, fachlicher Index, Workshop-Schritt); Rückfall an CM-S095-2
+  CM-Bezug: CM-S164-1

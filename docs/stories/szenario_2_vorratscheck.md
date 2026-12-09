@@ -19,7 +19,7 @@
 *   **US-201 (Pantry-Check) [SKELETON]:** Als *Feierabend-Planer* möchte ich vor dem Einkauf eine Liste aller benötigten Zutaten sehen und vorhandene Dinge abhaken, damit ich nichts Doppeltes kaufe.
     *   **Akzeptanzkriterien:**
         *   Liste zeigt alle Zutaten aus dem Plan (außer solche mit Flag "Immer vorrätig").
-        *   Abhaken markiert das Item als "gekauft" (setzt BoughtAt-Timestamp). Item wird nicht gelöscht, sondern in Bereich "Zuletzt gekauft" verschoben (siehe US-303).
+        *   Abhaken markiert das Item als "abgehakt". Item wird nicht gelöscht, sondern in den Bereich "Abgehakt" verschoben (siehe US-303).
     *   **Implementierungshinweis:** Teilt die Listenkomponente mit US-303. Beim Implementieren: Tests für den "zuhause vor dem Einkauf"-Kontext schreiben.
     *   **Stufen:** Im SKELETON übernimmt ein Button auf der Vorgemerkt-Seite die Zutaten und ersetzt die Liste; Abhaken spezifiziert US-303. Der Ausschluss von „Immer vorrätig" kommt mit US-906 (MVP). Spezifikation: `features/shopping-lists.feature`.
 

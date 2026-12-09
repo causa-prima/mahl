@@ -5,7 +5,7 @@
 ## Inhalt
 
 - Szenario-Narrativ (Undo, Live-Sync)
-- US-401 (Undo-Funktion) [V1]
+- US-401 (Undo-Funktion) [OBSOLET – aufgelöst in US-303]
 - US-402 (Live-Sync) [PARKING]
 
 ---
@@ -15,9 +15,8 @@
 
 **Abgeleitete User Stories:**
 
-*   **US-401 (Undo-Funktion) [V1]:** Als *Familien-Einkäufer* möchte ich versehentlich abgehakte Artikel einfach wiederherstellen können, damit Fehlbedienungen im Chaos kein Problem sind.
-    *   **Akzeptanzkriterien:**
-        *   Klick auf ein Item im Bereich "Zuletzt gekauft" stellt Item wieder auf "Offen".
+*   **US-401 (Undo-Funktion) [OBSOLET]:** Aufgelöst in US-303. Ursprünglich: Als *Familien-Einkäufer* möchte ich versehentlich abgehakte Artikel einfach wiederherstellen können, damit Fehlbedienungen im Chaos kein Problem sind – Akzeptanzkriterium „Klick auf ein Item im Bereich ‚Abgehakt' stellt Item wieder auf ‚Offen'".
+    *   **Verbleib:** Zurückholen ist Akzeptanzkriterium von US-303 (SKELETON), spezifiziert in `features/shopping-lists-us-303.feature`. Die Frage der Erzählung „Was wurde aus Versehen abgehakt?" beantwortet die Reihenfolge des Bereichs „Abgehakt" (zuletzt Abgehaktes zuerst).
 
 *   **US-402 (Live-Sync) [PARKING]:** Als *Familien-Einkäufer* möchte ich sehen, wenn mein Partner Artikel auf seinem Gerät abhakt ("Sahne schon geholt"), damit wir nichts doppelt kaufen oder suchen.
     *   **Akzeptanzkriterien:**
