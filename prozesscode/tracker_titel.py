@@ -10,7 +10,10 @@ Gelesen werden alle Tracker samt Archiven, denn auch erledigte Einträge werden 
 eine ID mehrfach vor (ein LL wandert mit jeder Retro in ein Archiv), gilt der aktuellste Ort:
 erst die laufende Datei, dann die Archive vom jüngsten zum ältesten.
 
-Grenzen: Nur die Formen `PRÄFIX-S<NNN>-<n>` werden erkannt, keine Kurzformen („S148-5"). Ein
+User Stories (`US-NNN`) gehören dazu; ihr Titel kommt aus der Inhaltsliste der Szenario-Dateien.
+
+Grenzen: Nur die Formen `PRÄFIX-S<NNN>-<n>` und `US-NNN` werden erkannt, keine Kurzformen
+(„S148-5"). Ein
 Titel gilt als schon genannt, wenn er irgendwo in derselben Zeile steht – eine andere
 Formulierung des Agenten bekommt den echten Titel dazu.
 """
@@ -21,12 +24,14 @@ from . import decisions, oq_entry, td_entry
 
 ROOT = Path(__file__).resolve().parents[1]
 
-ID_RE = re.compile(r"\b(?:(?:OBS|LL|CM|TD|OQ)-S\d{3}-\d+|ADR-S\d{3}-\d+(?:-(?:DEP|SUP))?)\b")
+ID_RE = re.compile(r"\b(?:(?:OBS|LL|CM|TD|OQ)-S\d{3}-\d+|ADR-S\d{3}-\d+(?:-(?:DEP|SUP))?|US-\d{3})\b")
 
 _OBS = re.compile(r"^## (OBS-S\d{3}-\d+) – (.+?)\s*$", re.M)
 _LL = re.compile(r"^\s*- \*\*(?:\[[^\]]+\] )*(LL-S\d{3}-\d+) – (.+?)\*\*\s*$", re.M)
 _CM = re.compile(r"^### (CM-S\d{3}-\d+) – (.+?)\s*$", re.M)
 _ADR = re.compile(decisions.ENTRY_HEADER_RE.pattern, re.M)
+# Inhaltsliste einer Szenario-Datei: `- US-303 (Artikel abhaken) [SKELETON]`
+_US = re.compile(r"^- (US-\d{3}) \((.+?)\) \[", re.M)
 
 # Reihenfolge = Vorrang: die laufende Datei vor ihrem Archiv; Archive jüngstes zuerst.
 QUELLEN = (
@@ -38,6 +43,7 @@ QUELLEN = (
     ("docs/tech-debt.md", td_entry.SPEC.kopf),
     ("docs/open-questions.md", oq_entry.SPEC.kopf),
     ("docs/history/adr.md", _ADR),
+    ("docs/stories/szenario_*.md", _US),
 )
 
 _ZAUN = re.compile(r"^\s*(```|~~~)")

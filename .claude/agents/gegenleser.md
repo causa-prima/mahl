@@ -40,7 +40,10 @@ Ist es erreicht, antworte mit dem, was du hast.
   des Users.
 - Keine Stil- oder Formulierungskritik.
 - „Nichts gefunden" ist der erwartete Normalfall und eine vollwertige Antwort.
-- Zum Schluss: Zahl der Aufrufe.
+- Zum Schluss: Zahl der Aufrufe und eine Zeile **Rückblick**
+  ([Rückblick am Arbeitsende](../../docs/kaizen/process.md#KPR-arbeitsende)): Welcher Teil deines
+  Laufs wäre auf anderem Weg effizienter gewesen, und wäre ein Fehler, den du selbst gefangen hast,
+  mit vertretbarem Aufwand mechanisch zu verhindern gewesen? Sonst „Rückblick: nichts".
 
 ---
 

@@ -113,3 +113,7 @@ Bewerte jeden Aspekt mit **✅ gut / ⚠️ verbesserungswürdig / ❌ Problem**
 **Was gut funktioniert:** 3-5 Dinge, die bewusst beibehalten werden sollten
 
 **Gesamtbewertung:** Kurzes Fazit (3-5 Sätze) – wie "flüssig" ist der Workflow wirklich?
+
+**Rückblick** ([Rückblick am Arbeitsende](../../docs/kaizen/process.md#KPR-arbeitsende)), eine Zeile:
+Welcher Teil deines Laufs wäre auf anderem Weg effizienter gewesen, und wäre ein Fehler, den du
+selbst gefangen hast, mit vertretbarem Aufwand mechanisch zu verhindern gewesen? Sonst „Rückblick: nichts".

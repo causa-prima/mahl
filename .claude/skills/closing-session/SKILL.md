@@ -12,15 +12,21 @@ user-invocable: true
 1. <a id="CLS-reflektieren"></a>Session intern reflektieren – **kein Output an User, kein Warten**:
    - Was war schwierig / hat nicht funktioniert – und warum?
    - **Welche falschen Ergebnisse entstanden** – falsche Aussage, fehlerhafter Code oder Test,
-     widersprüchlicher Text, auch in der eigenen Kette gefangene? Das sind die Defekte; jeder wird
-     erfasst ([Schnitt](../../../docs/kaizen/process.md#KPR-schnitt)). Steht für einen davon die
+     widersprüchlicher Text? Erfasst wird, was die eigene Arbeit verlassen hat oder eine Prüfung
+     außerhalb der eigenen Schleife fand ([Erfassungsgrenze](../../../docs/kaizen/process.md#KPR-erfassungsgrenze));
+     selbst vor der Weitergabe Bemerktes nicht – trifft es eine Maßnahme, nur der Rückfall-Vermerk.
+     Für jeden selbst bemerkten Fehler trotzdem fragen: **Wäre er mit vertretbarem Aufwand
+     mechanisch zu verhindern gewesen?** Wenn ja, eine Abweichung
+     ([Rückblick am Arbeitsende](../../../docs/kaizen/process.md#KPR-arbeitsende); die Rückblicke
+     der Subagenten dieser Session gehören dazu). Steht für einen davon die
      Maßnahme noch aus, die laut [Reaktions-Tabelle](../../../docs/kaizen/process.md#KPR-reaktion)
      bis Session-Ende stehen muss, wird sie jetzt umgesetzt oder als offene Maßnahme mit Termin
      angelegt (User informieren) – nicht auf die Retro verschoben.
    - Trat eine Situation ein, die eine bestehende Maßnahme verhindern soll – auch ohne Schaden? Dann
      ist das ein Rückfall und wird an der Maßnahme vermerkt.
    - **Umwege und Reibung fürs Backlog (`docs/kaizen/observations.md`)?** – Agenten tragen
-     proaktiv bei: eingetretene oder absehbare Verschwendung, wie das System besser wäre.
+     proaktiv bei: eingetretene oder absehbare Verschwendung, wie das System besser wäre. Leitfrage:
+     **Welcher Teil der Arbeit wäre auf anderem Weg effizienter gewesen?**
    Diese Punkte werden beim [Umsetzen der Doku-Änderungen](#CLS-doku-umsetzen) (Beobachtungen → `observations.md`, per `obs.py add`)
    und beim [Erfassen der Defekte](#CLS-lessons) (→ `lessons_learned.md`) dokumentiert.
 

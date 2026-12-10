@@ -44,4 +44,8 @@ Ausgabe – eine Markdown-Tabelle pro Tag-Kategorie (happy-path, error, edge-cas
 Gherkin-Konventionen: Fachliche Sprache gemäß docs/reference/glossary.md – keine HTTP-Codes, kein SQL.
 Technische Kürzel koppeln das Szenario an die Implementierungsschicht und brechen bei
 Refactorings, auch wenn das fachliche Verhalten unverändert bleibt.
+
+Zum Schluss eine Zeile „Rückblick:": Welcher Teil deines Laufs wäre auf anderem Weg effizienter
+gewesen, und wäre ein Fehler, den du selbst gefangen hast, mit vertretbarem Aufwand mechanisch zu
+verhindern gewesen? Sonst „Rückblick: nichts".
 ```

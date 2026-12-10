@@ -81,4 +81,8 @@ LOW (Hinweis):
 - Kategorien-Sortierreihenfolge nicht eingehalten (happy-path → error → edge-case)
 
 Ausgabe pro Finding: [SEVERITY] [Szenario-Titel oder "Global"] – [Problem] – [Vorschlag]
+
+Zum Schluss eine Zeile „Rückblick:": Welcher Teil deines Laufs wäre auf anderem Weg effizienter
+gewesen, und wäre ein Fehler, den du selbst gefangen hast, mit vertretbarem Aufwand mechanisch zu
+verhindern gewesen? Sonst „Rückblick: nichts".
 ```

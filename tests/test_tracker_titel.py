@@ -38,9 +38,21 @@ def echter_index():
     ("TD-S044-1", "STJ/Deserialisierung"),
     ("OQ-S094-1", "Client-seitige Validierung (Instant-Feedback) einführen?"),
     ("ADR-S041-1", "Hexagonal Architecture / Ports & Adapters"),
+    ("US-303", "Artikel abhaken"),
+    ("US-401", "Undo-Funktion"),                                         # obsolete Story
 ])
 def test_jeder_tracker_liefert_titel(echter_index, eid, titel):
     assert echter_index[eid] == titel
+
+
+def test_jede_story_der_inhaltslisten_hat_einen_titel(echter_index):
+    """Die Inhaltsliste jeder Szenario-Datei nennt ihre Stories als `- US-NNN (Titel) [Stufe]`;
+    jede davon muss im Index landen."""
+    zeile = re.compile(r"^- (US-\d{3}) \(", re.M)
+    stories = {m.group(1) for pfad in tt.ROOT.glob("docs/stories/szenario_*.md")
+               for m in zeile.finditer(pfad.read_text(encoding="utf-8"))}
+    assert len(stories) > 50
+    assert stories <= echter_index.keys()
 
 
 def test_jede_kopfzeile_im_bestand_hat_einen_titel(echter_index):
@@ -96,6 +108,21 @@ def test_eine_fehlende_quelle_scheitert_laut(tmp_path):
 def test_fliesstext_bekommt_den_titel():
     assert tt.anreichern("Siehe OBS-S160-1 und LL-S160-1.\n", INDEX, None) == (
         f"Siehe {OBS} und `LL-S160-1 «Takt-Urteil»`.\n", None)
+
+
+def test_eine_story_bekommt_ihren_titel():
+    index = {"US-303": "Artikel abhaken"}
+    assert tt.anreichern("Weiter mit US-303, nicht US-3031.\n", index, None) == (
+        "Weiter mit `US-303 «Artikel abhaken»`, nicht US-3031.\n", None)
+
+
+def test_der_titel_einer_story_kommt_aus_ihrer_inhaltszeile(tmp_path):
+    _volle_quellen(tmp_path, **{"docs/stories/szenario_4_x.md":
+        "# Szenario 4\n\n- US-401 (Undo-Funktion) [OBSOLET – aufgelöst in US-303]\n"
+        "- US-402 (Live-Sync) [PARKING]\n\n*   **US-402 (Live-Sync) [PARKING]:** Als …\n"})
+    index = tt.titel_index(tmp_path)
+    assert (index["US-401"], index["US-402"]) == ("Undo-Funktion", "Live-Sync")
+    assert "US-303" not in index
 
 
 def test_unbekannte_und_laengere_ids_bleiben_wie_sie_sind():

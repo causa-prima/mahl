@@ -349,8 +349,12 @@ gleich angepasst, und die nächste Retro prüft den neuen Wert.
 <a id="KZN-findings-praesentieren"></a>
 ## Vorlage und Freigabe
 
-Eine Vorlage, gegliedert wie der Ablauf. **Warte auf Freigabe**; sie kann teilweise erteilt werden,
-umgesetzt wird nur Freigegebenes.
+Eine Vorlage in zwei Teilen: zuerst die **Einordnung** – Kennzahlen und Befunde, die den Rahmen
+setzen und selten eine Entscheidung brauchen –, dann die **Entscheidungen**, die wichtigste zuletzt
+und damit frisch. Grund: Nach den Entscheidungen kommt die Einordnung zu spät – der User ist dann
+gedanklich schon in ihnen. Punkte, die ohne Widerspruch
+umgesetzt werden, stehen gesammelt am Ende als Liste. **Warte auf Freigabe**; sie kann teilweise
+erteilt werden, umgesetzt wird nur Freigegebenes.
 
 **Je Vorschlag:** **Problem**, **Warum jetzt**, **Vorschlag**, **Alternativen** (verworfen und
 warum) und die **Abwägung** (Gewicht, erwartete Wirksamkeit, Kosten). Jede Sachaussage mit
@@ -366,32 +370,32 @@ User einen Guard frei, dessen Prüfstelle der gemeinte Fall nie erreicht hätte.
 Befunden: [Für den Aufrufer](../../agents/gegenleser.md#GGL-aufruf).
 
 ```
-## Behandlung – Lücken je Defekt
-| Defekt | Lücke | Vorschlag |
-
-## Wirksamkeit der Maßnahmen
-| Maßnahme | Rückfall / Evidenz | Reaktion bzw. Statuswechsel | Begründung |
-Eskalierte Maßnahmen (nur wenn der Report welche ausweist): priorisieren oder verwerfen?
-
-## Quer-Blick – Gruppen und Vorschläge
-Leitkennzahl (Anteil „Gefunden durch: USER") dieser und der vorigen Perioden.
-| Gruppe | Fälle | Vorschlag | Abwägung | Alternativen (verworfen) |
-Gruppen ohne gemeinsame Maßnahme: je eine Zeile mit dem Grund.
-
+# Einordnung
+## Kennzahlen
+Defekte je Session und Leitkennzahl (Gefunden durch: USER) dieser und der vorigen Perioden, mit
+Intervall; Verteilung der Stufen.
+## Stichprobe der Einstufungen
+Alpha je Merkmal oder Einzelfälle, Erfasser gegen Bewerter, `seit ?`, Ursachen am Log, Modellversionen.
 ## Prozess-Code-Gesundheit
 - Guards ohne Auslösung: … (kaputt oder überflüssig? – Vorschlag je Guard)
 - Module mit Abdeckungslücke: …
-
-## Stichprobe der Einstufungen
-Alpha je Merkmal oder Einzelfälle, `seit ?`, Ursachen am Log, Modellversionen.
-
 ## Regelbestand
 Netto-Zuwachs je Bereich; Kandidaten zum Zusammenführen; Inventur der Scheibe: Regeln mit
 Änderungsvorschlag samt Prüfkarte, übrige als „behalten".
-
 ## Takt und Umfang
 Takt: zu früh | passend | zu spät – Beleg; Reihe der früheren Befunde; Änderungen am Ablauf.
 
+# Entscheidungen
+## Behandlung – Lücken je Defekt
+| Defekt | Lücke | Vorschlag |
+## Wirksamkeit der Maßnahmen
+| Maßnahme | Rückfall / Evidenz | Reaktion bzw. Statuswechsel | Begründung |
+Eskalierte Maßnahmen (nur wenn der Report welche ausweist): priorisieren oder verwerfen?
+## Quer-Blick – Gruppen und Vorschläge
+| Gruppe | Fälle | Vorschlag | Abwägung | Alternativen (verworfen) |
+Gruppen ohne gemeinsame Maßnahme: je eine Zeile mit dem Grund.
+
+Setze ich um, wenn du nicht widersprichst: Liste mit IDs.
 Neu erfasste oder ergänzte OBS: eine Zeile.
 ```
 

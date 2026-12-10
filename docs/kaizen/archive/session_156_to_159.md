@@ -70,30 +70,6 @@ Kombinationen, Anker und CM-Bezug.
   Behandelt: Poka-yoke in S156 – beide Stryker-Wrapper in Speichergruppe mit fester Parallelität, Gegenprobe parallel gelaufen; Rückfall an CM-S140-3 vermerkt.
   CM-Bezug: CM-S140-3
 
-- **LL-S156-3 – Aussage eines Skills über ein Werkzeug ungeprüft in einen anderen Skill übernommen**
-  Quelle: Orchestrator
-  Stufe: GEFANGEN
-  Gefunden durch: SELBST
-  Tätigkeit: DOKU
-  Fehlgriff: UNGEPRÜFT
-  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: Log c604b8e3 ohne Compact; Edit am Skill committing in c604b8e3.jsonl:2185, Nachprüfung am Code ab c604b8e3.jsonl:2199, vor dem Commit; Prinzipien im Kontext)
-  Was: Im Skill committing begründete ich, dass ein Nachtrag an einer Maßnahme die Fall-ID behält, mit 'die Zählung braucht sie' – übernommen aus dem Skill kaizen ('Ohne ihn zählt retro_report.py den Rückfall nicht'). retro_report.load_cm las von einer Maßnahme nur Kopf, Metadaten und Problem; vor dem Commit nachgeprüft und korrigiert.
-  Warum: Die Vorschrift eines Skills wurde als Beschreibung des Werkzeugs genommen (Eine Vorschrift beschreibt nicht die Praxis).
-  Behandelt: korrigiert; Rückfall an CM-S064-1 vermerkt; begründet keine: kein zuverlässiger Fix (gefangen) – ginge nur als Anweisung, und die steht schon im Prinzip.
-  CM-Bezug: CM-S064-1
-
-- **LL-S156-4 – Gegenproben gebaut, die nicht hätten anschlagen können**
-  Quelle: Orchestrator
-  Stufe: GEFANGEN
-  Gefunden durch: SELBST
-  Tätigkeit: PROZESSCODE
-  Fehlgriff: PRÜFUNG UNTAUGLICH
-  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: Log c604b8e3 ohne Compact; Assertion nach dem Schreiben selbst gestrichen, c604b8e3.jsonl:751; Live-Probe wiederholt ab c604b8e3.jsonl:1585; Prinzipien im Kontext; CGP-gegenprobe gilt nur für Guards, zwei der drei Fälle waren Tests)
-  Was: Drei Fälle in S156: Die erste Live-Probe der C#-Checks traf immutability nicht, weil der Check Zeilen mit new List<…> als lokale Instanziierung ausnimmt; ein Test las den Default-Parameter per inspect, unter mutmut aber sieht er die Original-Signatur; eine Assertion 2 * 8 < 22 konnte nie rot werden. Alle drei fielen beim Lesen der Ergebnisse auf und sind ersetzt (zweite Probe, Verhaltenstest mit Handgegenprobe, Assertion gestrichen).
-  Warum: Der Aufbau folgte dem angenommenen Verhalten des Prüflings, nicht seinem gelesenen Code (Die Gegenprobe: vor dem Messen); die Regel griff erst nach dem Lauf.
-  Behandelt: ersetzt; Rückfall an CM-S116-1 vermerkt; begründet keine: kein zuverlässiger Fix (gefangen) – ginge nur als Anweisung, und die steht schon im Prinzip.
-  CM-Bezug: CM-S116-1
-
 ## Session 158 – 2026-12-01
 
 - **LL-S158-1 – Pflicht-Eintrag je Session gestrichen, Suche nach Abhängigen konnte den Zählcode nicht treffen**
@@ -168,17 +144,6 @@ Kombinationen, Anker und CM-Bezug.
   Behandelt: korrigiert; Rückfall an CM-S064-1 vermerkt; Form der Reaktion entscheidet die Retro (im Kontext, nicht angewendet: weiterer Text ist keine Maßnahme).
   CM-Bezug: CM-S064-1
 
-- **LL-S158-7 – Falscher Bezug beim Erfassen einer Beobachtung gesetzt**
-  Quelle: Orchestrator
-  Stufe: GEFANGEN
-  Gefunden durch: SELBST
-  Tätigkeit: DOKU
-  Fehlgriff: AUSFÜHRUNG
-  Ursache: SONSTIGES (geprüft: Log 2263a3c7: obs add mit --bezug LL-S158-1, direkt danach in der Ausgabe von obs get bemerkt und entfernt; eine Regel für den Fall wäre sinnlos (Flüchtigkeit beim Zusammenstellen des Aufrufs), deshalb nicht LÜCKE)
-  Was: OBS-S158-1 (Mutationslauf bricht bei ä/ß in einer Testparameter-ID ab) bekam Bezug: LL-S158-1, einen Defekt ohne Zusammenhang. Vor dem Commit entfernt.
-  Warum: Beim Zusammenstellen des Aufrufs übernahm ich die zuletzt benutzte LL-ID, ohne zu fragen, ob ein Bezug besteht.
-  Behandelt: entfernt; begründet keine: kein zuverlässiger Fix (gefangen) – ob ein Bezug inhaltlich passt, kann kein Werkzeug prüfen.
-
 ## Session 159 – 2026-12-02
 
 - **LL-S159-1 – Bestandsscans lasen .venv – 21 falsche Gliederungsnummern in der Agenda**
@@ -239,76 +204,6 @@ Kombinationen, Anker und CM-Bezug.
   Warum: Der Wrapper nahm eine Wiederholung des Arguments hin, statt sie abzuweisen.
   Behandelt: anchors einzeln nachgemessen; behoben in 9cc427b (zweites --mutate bricht mit Hinweis ab, Test); Retro S160: gemeinsame Maßnahme CM-S160-1 („Eigene Werkzeuge nehmen unbedachte Eingaben still an")
   CM-Bezug: CM-S160-1
-
-- **LL-S159-6 – Zeilenzahl eines Heredocs geschätzt statt gezählt in OBS-S159-1**
-  Quelle: Orchestrator
-  Stufe: GEFANGEN
-  Gefunden durch: SELBST
-  Tätigkeit: DOKU
-  Fehlgriff: UNGEPRÜFT
-  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: „rund 200-zeilig“ eingetragen, wc -l auf den Log-Eintrag ergab 303 (geprüft: Session-Log); Prinzipien sind nach jedem Compact eingespielt)
-  Was: Der belegte Fall an OBS-S159-1 nannte zunächst eine geschätzte Zeilenzahl als Tatsache.
-  Warum: Die Zahl wirkte nebensächlich; der Selbst-Check springt beim Tracker-Schreiben nicht an (Tarnung „Redaktionsarbeit“).
-  Behandelt: vor dem Commit auf 303 korrigiert; begründet keine Maßnahme: kein zuverlässiger Fix möglich (nur als Anweisung), die Regel nennt die Tarnung schon
-  CM-Bezug: CM-S064-1
-
-- **LL-S159-7 – Herkunftsverweise auf S159 in Code und Doku geschrieben**
-  Quelle: Orchestrator
-  Stufe: GEFANGEN
-  Gefunden durch: SELBST; durchgelassen von: Schreiben während der Arbeit
-  Tätigkeit: DOKU
-  Fehlgriff: REGEL VERFEHLT
-  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-doku-referenzen (geprüft: Gesamtprüfung vor d3dcc25 fand S159-Verweise und „Node 26 wurde im Dezember … gefunden“ in hinzugefügten Zeilen (geprüft: Session-Log); Prinzipien eingespielt)
-  Was: Kommentare und Doku erzählten, woher eine Änderung kam, statt den heutigen Stand zu beschreiben.
-  Warum: Beim Schreiben während der Arbeit stand die Herkunft im Vordergrund; erst die Gesamtprüfung liest die hinzugefügten Zeilen auf Herkunftswörter.
-  Behandelt: vor dem Commit entfernt, Herkunft in die Commit-Nachricht; begründet keine Maßnahme: die Gesamtprüfung (CMT-gesamtpruefung) ist die vorgesehene Prüfung und hat gegriffen
-
-- **LL-S159-8 – Behebung von TD-S150-1 neu geschrieben – Belegsatz verloren, Reihenfolge widersprüchlich**
-  Quelle: Orchestrator
-  Stufe: GEFANGEN
-  Gefunden durch: SELBST
-  Tätigkeit: DOKU
-  Fehlgriff: SCHUTZ ENTFERNT
-  Ursache: LÜCKE (Retro S160: vorher IM KONTEXT, NICHT ANGEWENDET – CMT-gesamtpruefung; die Gesamtprüfung ist aber die Prüfung, die den Fehler fing, und nach dem Compact 3dc3580d:4232 war vom Skill committing nur die Beschreibung geladen (:4248); keine Regel verlangt, vor dem Neuformulieren eines Felds dessen normative Aussagen abzugleichen. geprüft: td set --behebung ersetzte das Feld; git diff --cached zeigte den fehlenden Satz „Beleg: dotnet-test und dotnet-stryker grün, 100 %“ und „zuerst Stryker … vorher klären …“ (geprüft: Session-Log); committing-Skill war in dieser Session geladen)
-  Was: Beim Zusammenführen der .NET-11-Priorität in TD-S150-1 fiel das Done-Kriterium aus der Behebung, und die übernommene Reihenfolge widersprach sich.
-  Warum: Das Feld wurde als Ganzes neu formuliert, ohne vorher die normativen Aussagen von alt und neu abzugleichen; der Widerspruch stammte unverändert aus der Priorität.
-  Behandelt: vor dem Commit 15a3d89 korrigiert; begründet keine Maßnahme: die Gesamtprüfung ist die vorgesehene Prüfung und hat gegriffen
-
-- **LL-S159-9 – Mod-Test nahm an, die Stand-Zeile sei das letzte Text-Element**
-  Quelle: Orchestrator
-  Stufe: GEFANGEN
-  Gefunden durch: AUTOMATIK
-  Tätigkeit: PROZESSCODE
-  Fehlgriff: UNGEPRÜFT
-  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: claude plugin test rot: findAll liefert verschachtelte Text-Elemente nach denen der obersten Ebene (geprüft: Testlauf))
-  Was: Der Test für das Band prüfte „Stand ist die letzte Zeile“ über die letzte Fundstelle von findAll und schlug fehl.
-  Warum: Die Reihenfolge von findAll wurde als Dokumentreihenfolge angenommen, nicht nachgesehen.
-  Behandelt: Test vergleicht die Reihenfolge per Index, Gegenprobe mit vertauschten Zeilen wird rot (9cc427b); begründet keine Maßnahme: der Testlauf ist die vorgesehene Prüfung und hat gegriffen
-  CM-Bezug: CM-S064-1
-
-- **LL-S159-10 – npm-cd-Regel kurz mit cd / als Repo-Root**
-  Quelle: Orchestrator
-  Stufe: GEFANGEN
-  Gefunden durch: AUTOMATIK
-  Tätigkeit: PROZESSCODE
-  Fehlgriff: UNVOLLSTÄNDIG
-  Ursache: SONSTIGES (geprüft: test_cd_vor_npm[cd /] rot nach der Änderung (geprüft: Testlauf))
-  Was: Beim Behandeln von cd '' (Rest von cd "<root>/") machte rstrip('/') auch aus cd / ein leeres Ziel, das als Repo-Root galt.
-  Warum: Zwei Normalisierungen (Quotes entfernen, Schrägstrich abschneiden) wurden zusammengezogen, ohne den Grenzfall / zu bedenken.
-  Behandelt: korrigiert (leer zählt nur, wenn das Ziel selbst leer ist), Grenzfälle cd '' und cd '/' als Tests; begründet keine Maßnahme: der bestehende Test hat gegriffen; Retro S160: gemeinsame Maßnahme CM-S160-1 („Eigene Werkzeuge nehmen unbedachte Eingaben still an")
-  CM-Bezug: CM-S160-1
-
-- **LL-S159-11 – Gegenprobe am Bash-Hook lief mit umgeschriebenem Probebefehl**
-  Quelle: Orchestrator
-  Stufe: GEFANGEN
-  Gefunden durch: SELBST
-  Tätigkeit: BETRIEB
-  Fehlgriff: PRÜFUNG UNTAUGLICH
-  Ursache: SONSTIGES (geprüft: Ausgabe „kein Hinweis“ für alle drei Fälle, dazu Hook-Hinweis „absoluter Repo-Pfad … normalisiert“ (geprüft: Session-Log))
-  Was: Die Gegenprobe zum Verzeichnis-Hinweis zeigte in allen drei Fällen „kein Hinweis“ – auch im Fall, der anschlagen sollte.
-  Warum: Der Bash-Hook kürzte den absoluten Repo-Pfad in der Variablenzuweisung des eigenen Probebefehls; die Probe prüfte damit einen relativen cwd.
-  Behandelt: sofort erkannt, Probe mit Pfad aus pwd wiederholt; begründet keine Maßnahme: das Unterscheidungskriterium der Gegenprobe (ein Fall muss anschlagen) hat gegriffen; Retro S160: Rückfall an CM-S116-1 vermerkt
-  CM-Bezug: CM-S116-1
 
 - **LL-S159-12 – Priorität „Migration auf .NET 11“ neben TD-S150-1 angelegt**
   Quelle: Orchestrator

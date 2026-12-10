@@ -43,7 +43,9 @@ Den Platzhalter füllt der Abschnitt `KPR-taetigkeit-fehlgriff` aus `docs/kaizen
 den Absatz „Verlässlichkeit" und die Bruchstellen – so gibt es die Definitionen nur einmal.
 
 Ausgabe der Bewerter, eine Zeile je Eintrag: `ID | Art | Stufe | seit | Gefunden durch | Tätigkeit |
-Fehlgriff | Begründung (ein Satz)`.
+Fehlgriff | Begründung (ein Satz)`. Danach eine Zeile **Rückblick**
+([Rückblick am Arbeitsende](../../../../docs/kaizen/process.md#KPR-arbeitsende)) über den eigenen
+Lauf, nicht über die Einträge.
 
 ## Krippendorffs Alpha, nominal, von Hand
 

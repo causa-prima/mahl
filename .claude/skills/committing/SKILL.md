@@ -63,6 +63,13 @@ Datei für Datei aus dem Gedächtnis. Vier Fragen, Befunde sofort beheben und ne
   sonst fehlt der Inhalt des ersetzten Commits). Jeder Treffer wird angesehen; die Suche findet
   Kandidaten, sie entscheidet nicht.
 
+<a id="CMT-restsuche"></a>**Etwas abgelöst → Restsuche in der Nachricht.** Entfernt der Commit eine Datei, ein Paket oder
+einen Begriff, trägt die Nachricht eine Zeile `Restsuche: <Muster> → <Treffer>`. Gesucht wird nach
+den Formen, in denen das Alte vorkommt – Member, Schreibweisen, Pfade, Abkürzungen –, nicht nur nach
+seinem Namen; ein Bestand wird gesichtet, nicht gefiltert
+([Doku & Referenzen](../../../docs/kaizen/principles.md#KPI-doku-referenzen)). Die Zeile ist der
+Beleg, den der User im Commit liest; die Treffer sind behoben oder begründet.
+
 **Prozess-Code geändert → Sperrklinke je Modul.** Für jedes Modul unter `prozesscode/`, das der
 Commit ändert (`git diff --cached --name-only -- prozesscode/`, Pfad als Modulname:
 `prozesscode/hooks/check-anchors.py` → `prozesscode.hooks.check-anchors`):

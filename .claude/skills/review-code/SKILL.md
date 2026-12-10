@@ -196,6 +196,10 @@ Ein Finding gilt als false positive wenn die zitierte Guideline im konkreten Cod
 greift (z.B. agenten-eigene Checkliste widerspricht Projektguideline) oder wenn die Begründung
 durch den Code-Kontext widerlegbar ist. False positives aus dem Report herausnehmen und kurz begründen.
 
+Die **Rückblick**-Zeilen der Agenten sind keine Findings: Sie gehen gesammelt, je Agent, an den
+Aufrufer, der sie wie eigene Reibungen und Abweichungen ablegt
+([Rückblick am Arbeitsende](../../../docs/kaizen/process.md#KPR-arbeitsende)).
+
 **Gemessen wird an der Absicht der Regel, nicht an ihrem Wortlaut.** „Kein Satz der Guideline
 verbietet das" verwirft ein Finding noch nicht – erst, wenn es auch gegen den Zweck der Regel nicht
 trägt. Lockert eine Regel etwas ausdrücklich für einen Kontext (etwa Type Assertions nur in Tests),

@@ -52,4 +52,7 @@ ADRs: Der Auftrag nennt die relevanten; sieh zusätzlich selbst nach (`python3 -
 --tag <X>`, `get <ID>`). Ein Vorschlag, der einer ADR widerspricht, nennt sie und begründet, warum sie neu
 zu entscheiden wäre.
 
-Rückgabe: der vollständige Bericht in einem Stück am Ende des Laufs.
+Rückgabe: der vollständige Bericht in einem Stück am Ende des Laufs, zum Schluss eine Zeile
+**Rückblick** ([Rückblick am Arbeitsende](../../docs/kaizen/process.md#KPR-arbeitsende)): Welcher
+Teil deines Laufs wäre auf anderem Weg effizienter gewesen, und wäre ein Fehler, den du selbst
+gefangen hast, mit vertretbarem Aufwand mechanisch zu verhindern gewesen? Sonst „Rückblick: nichts".

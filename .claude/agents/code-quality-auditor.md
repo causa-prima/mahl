@@ -18,6 +18,8 @@ WICHTIG: Die Prüfpunkte beschreiben Beispiele für allgemeine Problem-Kategorie
 
 Gib für jeden Befund: ✅ OK | ⚠️ Verbesserungswürdig (Vorschlag) | ❌ Muss gefixt werden (Begründung) – bei ⚠️/❌ dazu `Regel: <ANKER>` der verletzten Regel (`Regel: keine` bei einem Urteil ohne geschriebene Regel), dazu `Klasse:` und `Folge:` (bei einer Abwägung auch `Kehrseite:`) nach [Finding-Klassen](../skills/review-code/SKILL.md#RVC-finding-klassen)
 
+Zum Schluss eine Zeile **Rückblick** ([Rückblick am Arbeitsende](../../docs/kaizen/process.md#KPR-arbeitsende)): Welcher Teil deines Laufs wäre auf anderem Weg effizienter gewesen, und wäre ein Fehler, den du selbst gefangen hast, mit vertretbarem Aufwand mechanisch zu verhindern gewesen? Sonst „Rückblick: nichts".
+
 PRÜFPUNKTE:
 
 1. "Make Illegal States Unrepresentable" ([Domain Modeling](../../docs/reference/architecture.md#ARC-domain-modeling))

@@ -27,10 +27,40 @@ Zwei Tracks, getrennt nach der **Art des Schadens** (nicht nach der Zeitrichtung
 - Triviales ohne inhaltlichen Fehler (nackte Tracker-ID im Commit) ist Reibung, kein Defekt.
 - Ein Defekt mit einem Umweg daneben: der Defekt als LL, der Umweg als OBS, per `Bezug:` verbunden.
 
-**Jeder Defekt wird erfasst.** Ob er eine Maßnahme braucht, entscheidet die
-[Wahl der Maßnahme](#KPR-massnahme) – auch „begründet keine" ist ein Ausgang, und der Eintrag zählt
-weiter für die Wiederholungsprüfung. Wissen ohne Defekt (Tool-Fakt, Setup-Hinweis) gehört nicht
-hierher, sondern nach `docs/process/dev-workflow.md`, in eine Config oder einen Code-Kommentar.
+<a id="KPR-erfassungsgrenze"></a>
+**Erfasst wird ein Defekt, der die eigene Arbeit verlassen hat:** (a) Er überschritt die
+[Grenze](#KPR-reichweite) – committet, in Betrieb, dem User übergeben –, oder (b) eine Prüfung
+außerhalb der eigenen Arbeitsschleife fand ihn: Review, Gegenleser, anderer Agent, Gate, Hook,
+Sperrklinke, Testlauf nach einer Freigabe. **Nicht erfasst** wird, was der Handelnde selbst
+bemerkt, bevor es seine Arbeit verlässt – im Entwurf, im Arbeitsbaum, in der eigenen
+Gesamtprüfung vor dem Commit, im eigenen TDD-Lauf vor der Freigabe; bei einem Subagenten alles,
+was er in seinem Lauf vor dem Report selbst fängt. Trifft so ein Fall eine Maßnahme, wird der
+Rückfall trotzdem an ihr vermerkt (eine Zeile), wie bei einer Abweichung ohne Schaden; wäre er
+mit vertretbarem Aufwand mechanisch zu verhindern gewesen ([Rückblick](#KPR-arbeitsende)), geht er als Abweichung mit Ursache und Folge in den
+Session-Commit ([Umwege](../../.claude/skills/closing-session/SKILL.md#CLS-umwege)).
+Ob ein erfasster Defekt eine Maßnahme braucht, entscheidet die [Wahl der Maßnahme](#KPR-massnahme)
+– auch „begründet keine" ist ein Ausgang, und der Eintrag zählt weiter für die
+Wiederholungsprüfung.
+
+*Warum diese Grenze (aus den Zwecken der Erfassung):* Die Leitkennzahl braucht, was die
+Grenze überschritt; die Bewertung der Prüfnetze braucht, was ein Netz fing. Die vor jeder Weitergabe
+selbst gefangenen trugen nur zum Nenner bei: Von sechs solchen Einträgen in S160–S164 löste keiner
+eine Maßnahme aus, einer war selbst ein Defekt beim Erfassen. Von S156 bis S164 galt „Jeder Defekt
+wird erfasst"; die danach zu viel erfassten Einträge sind gelöscht.
+
+<a id="KPR-arbeitsende"></a>
+**Rückblick am Arbeitsende – für jeden Agenten.** Wer eine Arbeit beendet – der Orchestrator beim
+Session-Abschluss, jeder Subagent vor seinem Report, auch ein ad hoc beauftragter –, stellt zwei
+Fragen: **Welcher Teil der Arbeit wäre auf anderem Weg effizienter gewesen?** Und je Fehler, den er
+selbst gefangen hat: **Wäre er mit vertretbarem Aufwand mechanisch zu verhindern gewesen?** Ein Ja
+zur ersten ist eine Reibung (OBS), zur zweiten eine Abweichung mit Ursache und Folge. Ein Subagent
+schreibt beides in seinen Report; der Aufrufer legt es ab wie eigene Funde, ein ad-hoc-Auftrag
+fordert den Rückblick ausdrücklich an. Warum: Selbst gefangene Fehler werden nicht
+mehr erfasst – ohne diese Frage ginge mit dem Eintrag auch die Gelegenheit verloren, sie billig
+abzustellen.
+
+Wissen ohne Defekt (Tool-Fakt, Setup-Hinweis) gehört nicht hierher, sondern nach
+`docs/process/dev-workflow.md`, in eine Config oder einen Code-Kommentar.
 
 **Begründung:** DORA trennt Stabilität (Change Failure Rate, Rework Rate) von Durchsatz; Lean hält
 mit dem Andon nur bei Defekten an (geprüft: LEI-Lexikon *Jidoka*, *Andon*; DORA-Kennzahlen
@@ -709,8 +739,8 @@ und das wächst mit der Zahl der Defekte, kaum mit ihrer Stufe.
 
 **Warum eine Mindestzahl an Sessions:** Die Defekt-Schwelle ist auf rund 2 Defekte je Session
 geeicht (siehe die Werte unten: Retro alle 5–9 Sessions). Wie viele Defekte je Session anfallen,
-hängt aber auch daran, wie dicht erfasst wird: Seit „Jeder Defekt wird erfasst" waren es 6 je
-Session (S156–S159), der Zuwachs lag ganz bei dem, was die eigene Kette fand; die Funde des Users
+hängt aber auch daran, wie dicht erfasst wird: Unter der früheren Regel „Jeder Defekt wird
+erfasst" waren es 6 je Session (S156–S159), der Zuwachs lag ganz bei dem, was die eigene Kette fand; die Funde des Users
 blieben bei rund 0,75 je Session (Retro S160, aus der Einstufung abgeleitet). Die Retro kam so nach
 vier Sessions, und keiner ihrer Beschlüsse hätte unter Warten gelitten. Die Mindestzahl hält den
 gemeinten Abstand, ohne die Defekt-Schwelle an eine Erfassungsdichte zu binden: Bei 2 je Session
