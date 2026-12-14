@@ -66,10 +66,10 @@ class _Prozesse:
     """
 
     def __init__(self, pfade, *, stryker_exit=0, summary_exit=0, ausgabe=_ECHTE_AUSGABE,
-                 report=True):
+                 report=True, weitere=()):
         self.pfade = pfade
         self.stryker_exit, self.summary_exit = stryker_exit, summary_exit
-        self.ausgabe, self.report = ausgabe, report
+        self.ausgabe, self.report, self.weitere = ausgabe, report, weitere
         self.aufrufe: list[tuple[list[str], dict]] = []
         self.lock_im_lauf = self.sandbox_im_lauf = None
 
@@ -84,6 +84,8 @@ class _Prozesse:
             self.pfade.reports.mkdir(parents=True, exist_ok=True)
             (self.pfade.reports / "mutation.json").write_text('{"files": {}}', encoding="utf-8")
             (self.pfade.reports / "mutation.html").write_text("<html/>", encoding="utf-8")
+            for name in self.weitere:
+                (self.pfade.reports / name).write_text("x", encoding="utf-8")
         return subprocess.CompletedProcess(argumente, self.stryker_exit)
 
 
@@ -152,9 +154,7 @@ def test_reports_werden_umbenannt_in_den_zeitstempel_ordner_kopiert(monkeypatch,
 
 
 def test_weitere_dateien_im_report_ordner_kommen_unter_eigenem_namen_mit(monkeypatch, umgebung):
-    umgebung.reports.mkdir(parents=True)
-    (umgebung.reports / "mutation.js").write_text("x", encoding="utf-8")
-    _lauf(monkeypatch, umgebung)
+    _lauf(monkeypatch, umgebung, weitere=("mutation.js",))
     assert (umgebung.ziel / "mutation.js").read_text(encoding="utf-8") == "x"
 
 
@@ -245,3 +245,16 @@ def test_ohne_report_bricht_der_lauf_vor_der_auswertung_ab(
     assert len(prozesse.aufrufe) == 1  # stryker-summary läuft nicht
     assert capsys.readouterr().err == (
         f"\nStryker hat keinen Report erzeugt (Exit {stryker_exit}) – Lauf-Fehler.\n")
+
+
+def test_report_eines_frueheren_laufs_gilt_nicht_als_report_dieses_laufs(monkeypatch, capsys, umgebung):
+    # Given: Der Report des vorigen Laufs liegt noch im Report-Ordner; StrykerJS startet diesmal
+    # gar nicht (S166: systemd-User-Bus fehlte) und schreibt keinen neuen.
+    umgebung.reports.mkdir(parents=True)
+    (umgebung.reports / "mutation.json").write_text('{"files": {"alt": {}}}', encoding="utf-8")
+    # When
+    code, prozesse = _lauf(monkeypatch, umgebung, stryker_exit=1, report=False)
+    # Then: Lauf-Fehler statt des alten Scores, stryker-summary läuft nicht
+    assert code == 1
+    assert len(prozesse.aufrufe) == 1
+    assert capsys.readouterr().err == "\nStryker hat keinen Report erzeugt (Exit 1) – Lauf-Fehler.\n"

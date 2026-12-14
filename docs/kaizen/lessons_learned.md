@@ -103,3 +103,118 @@ Kombinationen, Anker und CM-Bezug.
   Was: Die Retro-Vorlage S165 schlug CM-S078-2 als BEWÄHRT vor, weil das Wirksamkeitskriterium erfüllt war. Der Problemtext der Maßnahme deckt aber genau die in S160 fünfmal aufgetretenen falsch zugeordneten Rückfälle ab. Mit BEWÄHRT wäre sie aus der Prüfung jeder Retro gefallen. Der Gegenleser fand es; die Maßnahme bleibt AKTIV.
   Warum: Geprüft wurde nur das Kriterium, nicht Problem und bekannte Grenzen derselben Maßnahme.
   Behandelt: begründet keine: Gewicht zu klein – erstmals, gefangen von der für Retro-Vorlagen fest eingeplanten Gegenlese; CM-S078-2 bleibt AKTIV
+
+## Session 166 – 2026-12-14
+
+- **LL-S166-1 – Empfehlungen zu rohem SQL und Infrastructure-Mutation ohne die bestehenden Regeln**
+  Quelle: Orchestrator
+  Stufe: DURCHGERUTSCHT seit S166 (an den User)
+  Gefunden durch: ANDERER AGENT
+  Tätigkeit: AUSSAGE
+  Fehlgriff: UNVOLLSTÄNDIG
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – IMP-abschluss (geprüft: regelquellen f6c1d6fd --bis 4433: IMP-abschluss geladen (Z. 3635, invoked_skills); ARC-tech-stack nicht geladen – die Pflicht ‚Bestehende Regelung zuerst' lag vor, gesucht wurde nicht)
+  Was: Zwei Empfehlungen an den User: Datenzugriff samt rohem SQL nur nach Server verschieben (architecture.md verbietet Raw SQL), und den nie mutierten Infrastructure-Code ‚vermerken' (DoD verlangt 100 % Mutation ohne Ausnahme). Der Gegenleser fing beides vor der Entscheidung.
+  Warum: Die Empfehlungen entstanden als Antwort auf Rückfragen des Users; die Suche nach bestehender Regelung (ADRs, Guideline, Konfiguration) unterblieb, weil die Frage nicht als Triage-Punkt wahrgenommen wurde.
+  Behandelt: Rückfall an CM-S163-1 vermerkt; Empfehlungen korrigiert vor der User-Entscheidung
+  CM-Bezug: CM-S163-1
+
+- **LL-S166-2 – Datenzugriff mit rohem SQL in Infrastructure, entgegen Tech-Stack- und Strukturregel**
+  Quelle: Subagent
+  Stufe: DURCHGERUTSCHT seit S153 (committet)
+  Gefunden durch: USER; durchgelassen von: Review-Loops S153 und S154
+  Tätigkeit: PRODUKTCODE
+  Fehlgriff: REGEL VERFEHLT
+  Ursache: NICHT IM KONTEXT – ARC-tech-stack (geprüft: regelquellen 0055227d --agent a35da4d8 --bis 180 und fd98f729 --agent a4847a9a --bis 74: ARC-tech-stack und ARC-projekt-struktur in beiden Backend-Subagenten nicht geladen (nur genannt im Anhang instructions))
+  Was: PlannedRecipeExtensions (ON CONFLICT, S153) und ShoppingListExtensions (INSERT … SELECT, S154) lagen mit rohem SQL in Infrastructure; ihr Kommentar berief sich auf ADR-S153-1 und ADR-S105-2, die zum Ort nichts sagen. Die Logik blieb dadurch ohne Mutationstest (siehe LL-S166-3).
+  Warum: Die Backend-Subagenten lesen die C#-Guidelines, aber nicht architecture.md; die Regeln ‚kein Raw SQL' und ‚Infrastructure nur Entities und DbContext' erreichten sie nicht, und die Reviews meldeten es nicht.
+  Behandelt: Behoben S166: Datenzugriff per LINQ nach Server (ADR-S166-2); qa-check --layer backend lässt in Infrastructure nur noch eine Allowlist zu (ADR-S166-3) – die Ablage ist damit mechanisch gesperrt; das Raw-SQL-Verbot bleibt Regel ohne Mechanismus, begründet: erster Fall
+
+- **LL-S166-3 – Infrastructure seit der Projektaufteilung nie mutiert, Aussage ‚100 % Mutation' falsch**
+  Quelle: Orchestrator
+  Stufe: DURCHGERUTSCHT seit S159 (committet)
+  Gefunden durch: SELBST
+  Tätigkeit: PRODUKTCODE
+  Fehlgriff: UNVOLLSTÄNDIG
+  Ursache: LÜCKE (geprüft: Kein Regelort verlangte, dass ein neues Projekt in den Mutationsumfang aufgenommen oder sein Ausschluss begründet wird (gesucht: nfr.md, dev-workflow.md DEV-mutation-testing, ADRs mit Tag mutation); d3dcc25 nannte den Ausschluss nur als Nachteil des Solution-Modus)
+  Was: Stryker lief nur über das Server-Projekt. Infrastructure bekam ab S159 fünf Dateien mit Logik (~150 Zeilen), darunter die Vergleichslogik des Abhakens; jede Übergabe meldete trotzdem 100 %.
+  Warum: Bei der Abspaltung enthielt Infrastructure nur ohnehin ausgeschlossene Dateien; dass später Logik dorthin wandern könnte, prüfte niemand, und die Grenze stand nirgends.
+  Behandelt: Behoben S166: Grenze als ADR-S166-3 festgeschrieben, qa-check --layer backend prüft eine Allowlist für Infrastructure (Gegenprobe und mutmut --ratchet), Logik nach Server verlegt und dort mutiert
+
+- **LL-S166-4 – Frontend-Stryker-Wrapper meldete bei Startfehler den Score eines alten Reports**
+  Quelle: Orchestrator
+  Stufe: DURCHGERUTSCHT seit ? (committet)
+  Gefunden durch: SELBST
+  Tätigkeit: PROZESSCODE
+  Fehlgriff: UNVOLLSTÄNDIG
+  Ursache: SONSTIGES (geprüft: Entstehung nicht am Log prüfbar: Die Prüfung ‚Report vorhanden' stammt spätestens aus S129 (c154690, Paketumzug, der Code bestand davor); welche Regeln damals geladen waren, ist ohne die ursprüngliche Session nicht zuzuordnen – seit ? aus demselben Grund)
+  Was: StrykerJS startete nicht (fehlender systemd-User-Bus); der Wrapper fand den Report des vorigen Laufs, zeigte dessen ‚100 %' und endete nur am Exit-Code mit 1. Subagenten rufen den Wrapper auch direkt auf; qa-check fängt es nur mit 120 s Toleranz.
+  Warum: Der Wrapper prüfte, ob ein Report da ist, nicht ob er aus diesem Lauf stammt; der Fall ‚Lauf startet gar nicht' war nie gebrochen worden.
+  Behandelt: Behoben S166: Report-Ordner vor dem Lauf leeren, Test über main(), Gegenprobe, mutmut --ratchet; Rückfall an CM-S116-1 vermerkt
+  CM-Bezug: CM-S116-1
+
+- **LL-S166-5 – Vier Tests, die im Fehlerfall nicht rot würden, durch das Test-Review gelassen**
+  Quelle: Orchestrator
+  Stufe: GEFANGEN
+  Gefunden durch: REVIEW; durchgelassen von: Test-Review (IMP-test-review) bzw. eigener E2E-Entwurf
+  Tätigkeit: PRODUKTCODE
+  Fehlgriff: PRÜFUNG UNTAUGLICH
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: regelquellen f6c1d6fd --bis 622: KPI-kommunikation geladen (Z. 7, SessionStart), IMP-test-review geladen (Z. 51, Skill); --bis 1441 nach dem Compact ebenso (Z. 1164, 1155))
+  Was: US-303 run-1: E2E-Wartebedingung und Navigationsschritt ohne Prüfung (beide eigene), toBeEnabled auf einem div und Server-Sortierung mit schon alphabetischen Testdaten (beide vom Subagenten, von mir freigegeben). Review-Runden 1–3 fanden sie; je eine weitere Runde und Subagenten-Fixes.
+  Warum: Beim Schreiben und Freigeben wurde nicht gefragt, wie der Test aussähe, wenn das Verhalten fehlt; die Gegenprobe kam erst über die Auditoren.
+  Behandelt: Alle vier im Review-Loop behoben; Rückfall an CM-S116-1 vermerkt
+  CM-Bezug: CM-S116-1
+
+- **LL-S166-6 – Doppelter Test-Helfer im Review als Geschmack eingestuft, obwohl Duplikate eine Regel sind**
+  Quelle: Orchestrator
+  Stufe: GEFANGEN
+  Gefunden durch: REVIEW; durchgelassen von: Zusammenführen der Findings in Review-Runde 1
+  Tätigkeit: PRÜFURTEIL
+  Fehlgriff: REGEL VERFEHLT
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – RVC-finding-klassen (geprüft: regelquellen f6c1d6fd --bis 1441: RVC-finding-klassen geladen (Z. 1313, Skill review-code))
+  Was: Das eigene Warte-Konstrukt im Komponententest neben dem vorhandenen gate() blieb in Runde 1 als Geschmack stehen; Runde 3 meldete es erneut, erst dann umgesetzt.
+  Warum: Eingestuft nach Wirkung (‚keine konkrete Folge') statt nach der Tabelle, die Duplikate ausdrücklich als Regel zählt.
+  Behandelt: Behoben in Runde 3 (gate() nach src/test/ gehoben); begründet keine Maßnahme: erster Fall seit Einführung der Finding-Klassen (lessons list --anker RVC-finding-klassen: keine Treffer)
+
+- **LL-S166-7 – Typfehler im Komponententest erst nach der Test-Freigabe bemerkt**
+  Quelle: Subagent
+  Stufe: GEFANGEN
+  Gefunden durch: AUTOMATIK; durchgelassen von: TEST-REVIEW-Signal des Frontend-Subagenten
+  Tätigkeit: PRODUKTCODE
+  Fehlgriff: UNGEPRÜFT
+  Ursache: LÜCKE (geprüft: frontend-layer-implementer.md verlangte vor TEST-REVIEW weder Typcheck noch ESLint der Testdateien (Diff dieser Session ergänzt den Schritt))
+  Was: Der Frontend-Subagent meldete TEST-REVIEW, bevor Typcheck und Lint der Testdatei liefen; die Typfehler fielen erst danach auf, die freigegebene Testdatei musste nachträglich geändert und neu freigegeben werden.
+  Warum: Die Agent-Definition sah die Prüfung erst nach GREEN vor.
+  Behandelt: Agent-Definition ergänzt: vor TEST-REVIEW Typcheck und ESLint der Testdateien (S166, Triage-Entscheid des Users)
+
+- **LL-S166-8 – Auftrag nannte git diff für eine ungetrackte Datei**
+  Quelle: Orchestrator
+  Stufe: GEFANGEN
+  Gefunden durch: ANDERER AGENT
+  Tätigkeit: AUFTRAG
+  Fehlgriff: UNVOLLSTÄNDIG
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – IMP-test-review (geprüft: regelquellen f6c1d6fd --bis 622: IMP-test-review geladen (Z. 51); der Abschnitt nennt für neue Dateien git diff --no-index /dev/null <datei>)
+  Was: Ein Auditor-Auftrag verwies für die neue E2E-Spec auf git diff; der zeigt ungetrackte Dateien nicht. Der Auditor meldete es und las die Datei direkt.
+  Warum: Den Auftrag aus der Liste geänderter Dateien geschrieben, ohne neue von geänderten zu trennen.
+  Behandelt: begründet keine: Gewicht zu klein, der Empfänger fing es ohne Folge
+
+- **LL-S166-9 – Tipp-Fläche der Einkaufslisten-Kachel deckte nicht die ganze Kachel**
+  Quelle: Subagent
+  Stufe: GEFANGEN
+  Gefunden durch: REVIEW
+  Tätigkeit: PRODUKTCODE
+  Fehlgriff: UNVOLLSTÄNDIG
+  Ursache: SONSTIGES (geprüft: nicht am Subagenten-Log untersucht – Gewicht zu klein; der freigegebene UI-Entwurf nannte die ganze Kachel als Tipp-Fläche)
+  Was: Der ListItemButton füllte die Kachel nicht aus; ein Tipp an den Rand hakte nicht ab. Ein Review-Auditor meldete es, ein Fix-Subagent behob es (`height: '100%'` am Button der Kachel, ShoppingListPage.tsx).
+  Warum: Die Komponententests prüfen per Rolle und Name, nicht die Ausdehnung; die Lücke war nur im Browser sichtbar.
+  Behandelt: begründet keine: Gewicht zu klein, im Review-Loop behoben
+
+- **LL-S166-10 – Übernehmen lud die Rezeptzutaten vor Beginn der Transaktion**
+  Quelle: Subagent
+  Stufe: GEFANGEN
+  Gefunden durch: REVIEW
+  Tätigkeit: PRODUKTCODE
+  Fehlgriff: UNVOLLSTÄNDIG
+  Ursache: SONSTIGES (geprüft: nicht am Subagenten-Log untersucht – Gewicht zu klein; der Auftrag nannte ‚in derselben Transaktion laden' (Auftragsvorlage im Scratchpad der Session))
+  Was: Beim Umbau des Datenzugriffs (ohne rohes SQL) lud der Backend-Subagent die benötigten Zutaten vor der Transaktion; ein gleichzeitiges Vormerken hätte zwischen Laden und Ersetzen eine veraltete Liste erzeugen können. Review-Runde 5 meldete es.
+  Warum: Laden und Schreiben wurden als getrennte Schritte gebaut; dass das Laden zur Konsistenz gehört, stand nur im Auftrag.
+  Behandelt: begründet keine: Gewicht zu klein, im Review-Loop behoben

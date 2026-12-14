@@ -21,6 +21,7 @@ const theme = createTheme({
     // Listensemantik bleibt (kein list-style: none).
     MuiFormHelperText: { styleOverrides: { root: { '&:is(ul)': { paddingInlineStart: '1.25em' } } } },
     MuiButton: { styleOverrides: { root: { minHeight: MIN_TOUCH_TARGET } } },
+    MuiListItemButton: { styleOverrides: { root: { minHeight: MIN_TOUCH_TARGET } } },
     MuiIconButton: { styleOverrides: { root: { minWidth: MIN_TOUCH_TARGET, minHeight: MIN_TOUCH_TARGET } } },
   },
 })

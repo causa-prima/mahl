@@ -130,7 +130,7 @@ Schnitt Defekt/Reibung, Impact-Skala, Gefahr/Kandidaten-Bewertung, Drain-Mechani
 - Quelle: Subagent
 - Status: NEU
 - Impact: GERING    Häufigkeit: gelegentlich
-- Beobachtung: In S154 (Umbau TD-S153-1) wollte der Frontend-Subagent eine versionierte Datei per git rm -q -f Client/src/hooks/useDeleteIngredientWithUndo.ts löschen; der Bash-Guard lehnte das Glied ab. Ein einfaches rm derselben Datei ist erlaubt und erzielt für den Arbeitsbaum dasselbe. Der Agent muss die Ablehnung erst erleben, um auf rm auszuweichen; ob git rm bewusst fehlt (etwa wegen -r/-f) oder nur nicht bedacht wurde, ist ungeprüft.
+- Beobachtung: In S154 (Umbau TD-S153-1) wollte der Frontend-Subagent eine versionierte Datei per git rm -q -f Client/src/hooks/useDeleteIngredientWithUndo.ts löschen; der Bash-Guard lehnte das Glied ab. Ein einfaches rm derselben Datei ist erlaubt und erzielt für den Arbeitsbaum dasselbe. Der Agent muss die Ablehnung erst erleben, um auf rm auszuweichen; ob git rm bewusst fehlt (etwa wegen -r/-f) oder nur nicht bedacht wurde, ist ungeprüft. Erneut S166 (US-303 run-1): Der Backend-Subagent des Datenzugriff-Umbaus wollte zwei Dateien per git rm entfernen; der Bash-Guard lehnte ab, er wich auf rm plus git add aus.
 - Zusammen-erledigen: OBS-S154-3
 - Aufschubgrund: User – in der Abschluss-Triage von US-803 run-5 (S154) als Beobachtung entschieden
 - Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
@@ -139,7 +139,7 @@ Schnitt Defekt/Reibung, Impact-Skala, Gefahr/Kandidaten-Bewertung, Drain-Mechani
 - Quelle: Subagent
 - Status: NEU
 - Impact: GERING    Häufigkeit: gelegentlich
-- Beobachtung: In S154 (US-803 run-5, Review-Fix-Subagent) wollte der Subagent vor einer Gegenprobe eine Sicherungskopie anlegen: cp Client/src/hooks/useDeleteWithUndo.ts ins Scratchpad, verkettet mit sha256sum. Der Bash-Guard lehnte das Glied sha256sum ab und damit den ganzen Befehl – auch das erlaubte cp lief nicht. Das bemerkte der Subagent erst nach der Gegenprobe, als diff „No such file“ meldete; ein Vergleich gegen das Original war nicht mehr möglich (die Rücksetzung prüfte der Orchestrator von Hand). Die Ablehnungsmeldung lautet „Die Glieder davor sind erlaubt, die danach ungeprüft – einzeln aufrufen“; ob der Subagent „erlaubt“ als „ausgeführt“ gelesen hat, ist ungeprüft.
+- Beobachtung: In S154 (US-803 run-5, Review-Fix-Subagent) wollte der Subagent vor einer Gegenprobe eine Sicherungskopie anlegen: cp Client/src/hooks/useDeleteWithUndo.ts ins Scratchpad, verkettet mit sha256sum. Der Bash-Guard lehnte das Glied sha256sum ab und damit den ganzen Befehl – auch das erlaubte cp lief nicht. Das bemerkte der Subagent erst nach der Gegenprobe, als diff „No such file“ meldete; ein Vergleich gegen das Original war nicht mehr möglich (die Rücksetzung prüfte der Orchestrator von Hand). Die Ablehnungsmeldung lautet „Die Glieder davor sind erlaubt, die danach ungeprüft – einzeln aufrufen“; ob der Subagent „erlaubt“ als „ausgeführt“ gelesen hat, ist ungeprüft. Erneut S166 (US-303 run-1): Der Frontend-Subagent der vierten Fix-Runde las die Hook-Meldung ‚Die Glieder davor sind erlaubt‘ so, als seien sie gelaufen; erst später fiel auf, dass die ganze Kette nicht ausgeführt wurde.
 - Zusammen-erledigen: OBS-S154-2
 - Aufschubgrund: User – in der Abschluss-Triage von US-803 run-5 (S154) als Beobachtung entschieden
 - Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
@@ -168,7 +168,7 @@ Schnitt Defekt/Reibung, Impact-Skala, Gefahr/Kandidaten-Bewertung, Drain-Mechani
 - Quelle: Subagent + Orchestrator
 - Status: NEU
 - Impact: GERING    Häufigkeit: gelegentlich
-- Beobachtung: US-201 run-2, Review-Fix-Subagent (2026-11-25 18:44): qa-check --layer frontend brach vor Stryker mit drei ESLint-Fehlern ab, alle functional/prefer-immutable-types („ReadonlyDeep gefordert, tatsächlich ReadonlyShallow“) an Parametern vom Typ RecipeFormValues (Client/src/domain/recipe.ts:24 und :86, Client/src/hooks/useRecipeCreation.ts:17). Keine dieser Zeilen und keine der beiden Typ-Definitionen stand im Diff. Fünf Minuten später waren eslint-run und qa-check --skip-stryker grün, ohne Änderung an diesen Stellen; der Subagent hatte nur PlannedRecipesPage.tsx geändert. Nachgeprüft und ausgeschlossen (geprüft in S154): ESLint-Cache (eslint läuft ohne --cache); Parallelität innerhalb von qa-check (tsc -b und ESLint laufen nacheinander, die umgekehrte Reihenfolge in der Ausgabe ist stdout-Pufferung); ein Eingriff des 3 s vorher gestarteten Backend-qa-check (schreibt nichts unter Client/); die Reihenfolge tsc -b → ESLint (tsc schreibt wegen noEmit nur .tsbuildinfo; npm run typecheck mit anschließendem eslint-run grün); dreimal eslint-run hintereinander grün. Auffällig, aber nicht als Ursache belegt: Der Subagent schickte Edit und qa-check im selben Zug ab, das Edit-Ergebnis kam 3 s nach dem qa-check-Start. Folge: ein verlorener qa-check-Lauf und eine Rückfrage des Subagenten.
+- Beobachtung: US-201 run-2, Review-Fix-Subagent (2026-11-25 18:44): qa-check --layer frontend brach vor Stryker mit drei ESLint-Fehlern ab, alle functional/prefer-immutable-types („ReadonlyDeep gefordert, tatsächlich ReadonlyShallow“) an Parametern vom Typ RecipeFormValues (Client/src/domain/recipe.ts:24 und :86, Client/src/hooks/useRecipeCreation.ts:17). Keine dieser Zeilen und keine der beiden Typ-Definitionen stand im Diff. Fünf Minuten später waren eslint-run und qa-check --skip-stryker grün, ohne Änderung an diesen Stellen; der Subagent hatte nur PlannedRecipesPage.tsx geändert. Nachgeprüft und ausgeschlossen (geprüft in S154): ESLint-Cache (eslint läuft ohne --cache); Parallelität innerhalb von qa-check (tsc -b und ESLint laufen nacheinander, die umgekehrte Reihenfolge in der Ausgabe ist stdout-Pufferung); ein Eingriff des 3 s vorher gestarteten Backend-qa-check (schreibt nichts unter Client/); die Reihenfolge tsc -b → ESLint (tsc schreibt wegen noEmit nur .tsbuildinfo; npm run typecheck mit anschließendem eslint-run grün); dreimal eslint-run hintereinander grün. Auffällig, aber nicht als Ursache belegt: Der Subagent schickte Edit und qa-check im selben Zug ab, das Edit-Ergebnis kam 3 s nach dem qa-check-Start. Folge: ein verlorener qa-check-Lauf und eine Rückfrage des Subagenten. Erneut S166 (US-303 run-1): qa-check Frontend brach beim Subagenten der dritten Fix-Runde mit drei prefer-immutable-types-Fehlern in unveränderten Dateien ab (domain/recipe.ts, hooks/useRecipeCreation.ts); im nächsten Lauf waren sie weg. Zweites Auftreten, Ursache weiter ungeklärt.
 - Zusammen-erledigen: keiner
 - Aufschubgrund: Recherche – die Ursache blieb nach fünf Prüfungen offen; ohne zweiten Fall gibt es nichts mehr zu vergleichen
 - Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
@@ -266,3 +266,59 @@ Schnitt Defekt/Reibung, Impact-Skala, Gefahr/Kandidaten-Bewertung, Drain-Mechani
 - Zusammen-erledigen: keiner
 - Aufschubgrund: User – Umfang: Änderung an session-agenda.py mit TDD und Mutations-Sperrklinke, nicht am Session-Ende
 - Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
+
+## OBS-S166-1 – EF-Migrationsgenerator erzeugt Klassennamen mit führendem Unterstrich, Analyzer brechen den Build ab
+- Quelle: Subagent
+- Status: NEU
+- Impact: MITTEL    Häufigkeit: gelegentlich
+- Beobachtung: S166, US-303 run-1: Der Backend-Subagent erzeugte die Migration neu (Drop+Recreate-Ablauf). dotnet ef migrations add legte die Klasse _20261211091304_InitialCreate an; die Analyzer (CA1707/S101) brachen den Build ab, der Subagent benannte die Klasse von Hand um. Warum der Generator einen Namen mit führendem Unterstrich und Zeitstempel erzeugte – ob am übergebenen Namen, an der EF-Version oder am Ablauf –, ist ungeklärt; die Doku zum Drop+Recreate-Ablauf erwähnt den Fall nicht. Folge: jeder Schema-Lauf kann denselben Umweg nehmen.
+- Zusammen-erledigen: keiner
+- Aufschubgrund: User – S166-Triage: als Beobachtung vermerken; Ursache zu klären braucht eigene Messungen (Recherche)
+- Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
+
+## OBS-S166-2 – Prüfpause meldet Zwischenstände eines Mehrfach-Edits als blocking error und hält ESLint bis qa-check zurück
+- Quelle: Subagent
+- Status: NEU
+- Impact: MITTEL    Häufigkeit: häufig
+- Beobachtung: S166, US-303 run-1: Zwei Frontend-Subagenten (Fix-Runden 1 und 2) berichteten, dass der PostToolUse-Hook der Prüfpause nach einem einzelnen Edit mitten in einer zusammengehörigen Änderung (mehrere Edits an einer Datei) einen Fehler als ‚blocking error‘ meldet, obwohl der Zwischenstand erwartbar unfertig ist. Danach hält er ESLint-Meldungen zurück, sodass sie erst im qa-check-Lauf auftauchen. Beide Subagenten werteten die Meldung zunächst als echten Fehler und verloren Zeit.
+- Zusammen-erledigen: keiner
+- Aufschubgrund: User – S166-Triage: als Beobachtung vermerken, gebündelt im OBS-Drain
+- Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
+
+## OBS-S166-3 – Subagent kann auf einen Hintergrundlauf nicht warten, ohne seinen einzigen Bericht zu verbrauchen
+- Quelle: Subagent
+- Status: NEU
+- Impact: MITTEL    Häufigkeit: gelegentlich
+- Beobachtung: S166, US-303 run-1: Ein Backend-Fix-Subagent versuchte auf einen Hintergrund-qa-check mit sleep zu warten; der Bash-Guard lehnte ab, der Auftrag sagte nicht, wie gewartet wird. Ein zweiter Backend-Subagent (Datenzugriff-Umbau) gab beim Warten einen Zwischenbericht ab; der Harness nimmt je Ergebnis nur einen Bericht an, der Abschlussbericht ging nicht durch und musste per Nachricht neu angefordert werden.
+- Zusammen-erledigen: keiner
+- Aufschubgrund: User – S166-Triage: als Beobachtung vermerken, gebündelt im OBS-Drain
+- Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
+- Bezug: OBS-S153-4
+
+## OBS-S166-4 – Auditor-Auftrag nennt den aktuellen Stryker-Bericht nicht; Lauf-Diff sprengt die Bash-Ausgabe
+- Quelle: Subagent
+- Status: NEU
+- Impact: GERING    Häufigkeit: gelegentlich
+- Beobachtung: S166, US-303 run-1: Der Test-Qualitäts-Auditor der Backend-Runde vermisste im Auftrag den Pfad zum aktuellen Stryker-Bericht und musste die Überlebenden selbst suchen. Code- und Test-Qualitäts-Auditor in Runde 1: git diff des ganzen Laufs war so groß, dass Claude Code die Ausgabe in eine Datei auslagerte und nur eine Vorschau zeigte; beide mussten die Datei nachlesen.
+- Zusammen-erledigen: keiner
+- Aufschubgrund: User – S166-Triage: als Beobachtung vermerken, gebündelt im OBS-Drain
+- Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
+
+## OBS-S166-5 – Agenten greifen zu Ad-hoc-Wegen, wo ein Werkzeug fehlt oder unbekannt ist (Archivsuche, Stryker-Auswertung, Python-Heredoc)
+- Quelle: Subagent
+- Status: NEU
+- Impact: GERING    Häufigkeit: gelegentlich
+- Beobachtung: S166, US-303 run-1, Rückblicke: (a) Ein Gegenleser durchsuchte docs/kaizen per grep und musste das Archiv eigens einbeziehen; ein Suchweg über Bestand und Archiv fehlte ihm. (b) Ein Gegenleser wertete den Stryker-Report mit Ad-hoc-Python aus und nannte danach stryker-summary --verbose als den besseren Weg – er kannte ihn vorher nicht. (c) Ein Frontend-Subagent versuchte ein Python-Heredoc; der Bash-Guard lehnte es als indirekte Ausführung ab.
+- Zusammen-erledigen: keiner
+- Aufschubgrund: User – S166-Triage: als Beobachtung vermerken, gebündelt im OBS-Drain
+- Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
+
+## OBS-S166-6 – Stryker-Timeouts nur von Hand nachzufahren; parallele Mutationsläufe erzeugen Timeouts
+- Quelle: Subagent + Orchestrator
+- Status: NEU
+- Impact: MITTEL    Häufigkeit: gelegentlich
+- Beobachtung: S166, US-303 run-1: qa-check weist Timeouts in geänderten Dateien aus und gibt dann kein Verdikt; ob ein Timeout ein echter Endlos-Mutant oder Last war, klärt nur ein manueller Einzellauf (dotnet-stryker --mutate <datei>). qa-check kennt kein --verbose. Gemessen: Liefen Backend- und Frontend-Mutation parallel, gab es 3 Timeouts in ShoppingListEndpoints.cs; im Einzellauf 0 (12/12 getötet). Der Backend-Subagent schlug einen automatischen Nachlauf vor.
+- Zusammen-erledigen: keiner
+- Aufschubgrund: User – S166-Triage: als Beobachtung vermerken, gebündelt im OBS-Drain
+- Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
+- Bezug: OBS-S153-3

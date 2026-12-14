@@ -36,6 +36,7 @@ import time
 from itertools import batched
 from pathlib import Path
 
+from . import repo_kontext
 from ._cli import Parser
 from ._run_lock import LOCK_BUSY_EXIT_CODE
 from ._test_struktur import PROBE_RE, fehlende_gwt
@@ -424,6 +425,44 @@ def probe_fast_fail() -> str | None:
     return PROBE_KOPF + "".join(f"  {p}\n" for p in probes) + PROBE_AUSWEG
 
 
+INFRA_KOPF = "[qa-check] ❌ Datei in Infrastructure außerhalb der Allowlist – Abbruch, kein Übergabe-Hash:\n"
+INFRA_AUSWEG = ("   Infrastructure wird nicht mutiert und hält nur Modell, Modellkonfiguration und Test-/Migrations-"
+                "Plumbing (ADR-S166-3). Logik gehört ins Server-Projekt – als `file static class` in die "
+                "Endpoint-Datei, die sie nutzt (ADR-S166-2). Ist die Datei reines Plumbing: in "
+                "`_INFRASTRUCTURE_ERLAUBT` (prozesscode/qa-check.py) aufnehmen, mit Grund am Eintrag. "
+                "Dann qa-check neu starten.")
+
+_INFRASTRUCTURE = "Infrastructure/"
+# Ordner, deren Inhalt Modell ist: Entity-Typen und von EF erzeugte Migrationen (ADR-S166-3).
+_INFRASTRUCTURE_MODELL = ("Infrastructure/DatabaseTypes/", "Infrastructure/Migrations/")
+# Einzeldateien außerhalb davon – je Eintrag, warum sie nicht ins Server-Projekt gehört.
+_INFRASTRUCTURE_ERLAUBT = frozenset({
+    "Infrastructure/MahlDbContext.cs",            # das Modell selbst
+    # Modellkonfiguration der Versionsspalte; dazu die EF-Zugriffe auf die Shadow-Property, damit Name
+    # und Cast an einer Stelle stehen (ADR-S106-1) – reine Zuweisung, keine Fachregel, kein Zweig.
+    "Infrastructure/XminExtensions.cs",
+    "Infrastructure/DatabaseResetExtensions.cs",  # Plumbing: Tabellen leeren für Backend-Tests und E2E-Reset
+    "Infrastructure/UniqueIndexNames.cs",         # Index-Namen: die Migration legt sie an, Endpoints erkennen sie
+})
+
+
+def infrastructure_fast_fail() -> str | None:
+    """Meldung, wenn in Infrastructure eine C#-Datei außerhalb der Allowlist liegt – sonst None.
+
+    Stryker mutiert nur das Server-Projekt (ADR-S166-3); Logik in Infrastructure bliebe ungemessen, und
+    die Strukturregel allein hat das einmal nicht verhindert. Der Bestand kommt aus git statt aus dem
+    Dateisystem: `obj/` enthält generierte .cs-Dateien, und `.gitignore` nimmt sie aus.
+    """
+    fremde = sorted(
+        pfad for pfad in repo_kontext.dateien(_REPO_ROOT)
+        if pfad.startswith(_INFRASTRUCTURE) and pfad.endswith(".cs")
+        and not pfad.startswith(_INFRASTRUCTURE_MODELL) and pfad not in _INFRASTRUCTURE_ERLAUBT
+    )
+    if not fremde:
+        return None
+    return INFRA_KOPF + "".join(f"  {p}\n" for p in fremde) + INFRA_AUSWEG
+
+
 # ── Test-Freigabe-Audit ──────────────────────────────────────────────────────
 
 def audit_approved_tests(layer: str, approved: dict[str, str]) -> tuple[int, list[str]]:
@@ -645,6 +684,15 @@ def main() -> None:
 
     # verify impliziert keinen frischen Stryker-Lauf (reine Verifikation des bestehenden Reports)
     run_stryker_now = not (args.skip_stryker or args.verify)
+
+    # ── Infrastructure-Allowlist (Backend, in jedem Modus) ────────────────────
+    # Auch bei --verify: Der Übergabe-Hash deckt Infrastructure nicht ab, eine später angelegte Datei
+    # fiele sonst durch.
+    if args.layer == "backend":
+        message = infrastructure_fast_fail()
+        if message:
+            print(message, file=sys.stderr)
+            sys.exit(1)
 
     # ── tsc-Gate (Frontend, Fast-Fail vor Stryker) ────────────────────────────
     if run_stryker_now and args.layer == "frontend":

@@ -965,7 +965,7 @@ Jede fehlerhafte Zeile bekommt genau eine Meldung, die die Zeile zitiert (Texte:
 - **Übernehmen** ist `POST /api/shopping-list/generate` ohne Body und antwortet `204`. Der Client lädt danach die Einkaufsliste neu und öffnet sie.
 - **`GET /api/shopping-list`** liefert je Eintrag `{ name, quantity, unit }` – `quantity` und `unit` beide `null` ohne Menge (ADR-S020-1) –, sortiert in der Abfrage nach dem Namen der Zutat mit der Collation-Konstante aus ADR-S142-1.
 - **Speicherung:** eine Tabelle der Einträge mit der Zutat-Id als Primärschlüssel (zugleich Fremdschlüssel) und der Gesamtmenge als `numeric(8,3)` (`NULL` = ohne Menge, ADR-S154-2). Name und Einheit kommen beim Lesen aus der Zutat.
-- **Gesamtmenge in der Datenbank:** Übernehmen summiert per `SUM` über `numeric` in einem `INSERT … SELECT … GROUP BY`. `SUM` überspringt `NULL` und liefert `NULL`, wenn alle Vorkommen `NULL` sind – genau die Regel von ADR-S020-1, ohne eigenen Zweig.
+- **Gesamtmenge in der Datenbank** *(abgelöst durch ADR-S166-2: Summe in C#, Einfügen über das EF-Modell)***:** Übernehmen summiert per `SUM` über `numeric` in einem `INSERT … SELECT … GROUP BY`. `SUM` überspringt `NULL` und liefert `NULL`, wenn alle Vorkommen `NULL` sind – genau die Regel von ADR-S020-1, ohne eigenen Zweig.
 - **Ersetzen** (alle Einträge löschen, die neuen einfügen) läuft in **einer Transaktion**. Gleichzeitiges Übernehmen von zwei Geräten sichert der Primärschlüssel ab: Fügt das zweite eine Zutat ein, die das erste schon eingefügt hat, scheitert es am Primärschlüssel, wird zurückgerollt, und die Liste des ersten bleibt. Kein Anwendungszweig behandelt diesen Fall (ADR-S105-2).
 
 **Begründung:** Die Route steht so in `docs/reference/skeleton-spec.md`. `204` statt der neuen Liste im Body: Die Einkaufsliste-Seite lädt ohnehin per `GET` mit Conditional Request (ADR-S084-3); eine zweite Darstellung der Liste in der POST-Antwort wäre eine zweite Quelle. Bei READ COMMITTED löscht eine zweite, gleichzeitige Transaktion die frisch eingefügten Zeilen der ersten nicht – ohne Eindeutigkeit in der DB stünde eine Zutat doppelt da. Der Primärschlüssel macht „ein Eintrag je Zutat" zur DB-Invariante, ohne Zweig, den nur ein Wettlauf erreicht.
@@ -999,6 +999,57 @@ Jede fehlerhafte Zeile bekommt genau eine Meldung, die die Zeile zitiert (Texte:
 - **Nicht bestätigte Anfragen merken und wiederholen** (Postausgang) – der Kern des Offline-Syncs, mit Fragen nach Auslöser und Speicher über ein Neuladen hinweg; gehört in den Workshop von US-306.
 - **Server-Zeit als Änderungszeitpunkt beim Übernehmen** – siehe Begründung (nachgehende Geräte-Uhr).
 - **Einsortieren nach Namen im Client** – zweite Sortierung neben der Collation des Servers (ADR-S142-1).
+
+### ADR-S166-1: Einkaufsliste: Vertrag des Abhakens – `PUT …/items/{ingredientId}/check` mit Tipp-Zeitpunkt, immer `204`
+
+**Status:** Accepted
+**Tags:** scope:feature, http:put, http:204, http:get
+
+**Entscheidung (Umsetzung von ADR-S164-1):**
+- **Abhaken** ist `PUT /api/shopping-list/items/{ingredientId}/check` mit dem Body `{ "tappedAt": "<ISO-8601 mit Zeitzone>" }` – dem Zeitpunkt des Tipps nach der Uhr des Geräts. Die Route steht so in `docs/reference/skeleton-spec.md`; adressiert wird über die Zutat-Id, den Primärschlüssel des Eintrags (ADR-S154-3).
+- **Antwort immer `204`:** übernommen, als älter verworfen (ADR-S164-1) oder ohne Eintrag zu dieser Zutat. Der Server unterscheidet die drei Fälle nicht – der Client wertet die Antwort nicht aus, und einen inzwischen durch Übernehmen ersetzten Eintrag führt die Feature-Datei als Grenze ohne spezifiziertes Verhalten.
+- **Fehlt `tappedAt` im Body, antwortet der Server `400` und ändert nichts.** Ohne diese Prüfung bände das Model Binding den Default-Wert (Jahr 1) und hakte den Eintrag still mit einem falschen Zeitpunkt ab – ein Fehler des Aufrufers fiele nicht auf.
+- **Speicherung:** Spalte `CheckedAt` (`timestamptz`, `NULL` = offen) – Zustand und Abhak-Zeitpunkt in einer Spalte wie `DeletedAt` (ADR-S000-6). Übernommen wird, wenn `CheckedAt` `NULL` ist oder nicht jünger als `tappedAt` (ein neuer Eintrag hat keinen Zeitpunkt, der erste Tipp gewinnt). Solange Abhaken die einzige Änderung eines Eintrags ist, ist `CheckedAt` zugleich der Zeitpunkt der letzten Änderung, gegen den ADR-S164-1 vergleicht.
+- **`GET /api/shopping-list`** liefert je Eintrag `{ ingredientId, name, quantity, unit, checkedAt }` – `checkedAt` `null` für offene Einträge –, alle Einträge in der Reihenfolge von ADR-S142-1.
+
+**Begründung:** Ein Zielzustand je Route (`check`/`uncheck`) statt eines Bodys mit Zustand, weil die Skeleton-Spec die Routen so festlegt. Der Tipp-Zeitpunkt reist im Body, weil der Server ihn speichert und vergleicht. Eine Existenzprüfung bräuchte eine zweite Abfrage und einen Zweig, dessen Ergebnis niemand liest.
+
+**Verworfen:**
+- **`404` bei unbekannter Zutat** (wie `DELETE /api/ingredients/{id}`, ADR-S000-5) – zweite Abfrage, und der Client würde den Fehler ohnehin verwerfen (ADR-S164-1, Fehlschlag ohne Meldung).
+- **Eigene Spalte `IsChecked` neben dem Zeitpunkt** – zwei Spalten für eine Information, die auseinanderlaufen können.
+
+### ADR-S166-2: Vormerken und Übernehmen über EF Core LINQ statt rohem SQL, Datenzugriff im Server
+
+**Status:** Accepted
+**Tags:** scope:cross-cutting, db:ef-core, db:constraint, arch:hexagonal
+
+**Entscheidung:**
+- **Vormerken** (`PUT /api/planned-recipes/{recipeId}`, ADR-S153-1) prüft, ob das Rezept schon vorgemerkt ist, und fügt sonst ein – per LINQ, ohne Fehlerbehandlung für den Wettlauf. Treffen zwei Vormerkungen desselben Rezepts im selben Moment ein, scheitert die zweite am Primärschlüssel und antwortet `500`; das Rezept ist trotzdem vorgemerkt.
+- **Übernehmen** (ADR-S154-3) lädt in seiner Transaktion die Zutaten der vorgemerkten Rezepte per LINQ, summiert je Zutat in C# (ADR-S020-1: „ohne Menge“ zählt als 0, nur wenn alle Vorkommen ohne Menge sind, bleibt der Eintrag ohne Menge) und fügt die Einträge über das EF-Modell ein. Löst den Punkt „Gesamtmenge in der Datenbank“ von ADR-S154-3 ab; dessen übrige Punkte (Transaktion, Primärschlüssel je Zutat, Grenze aus ADR-S154-2 beim Einfügen) gelten weiter.
+- **Ablage:** Dieser Datenzugriff liegt im Server-Projekt als `file static class` in der Endpoint-Datei, die ihn nutzt (Dependency Rule der C#-Guideline: nicht zwischen Endpoints geteilt), nicht in `mahl.Infrastructure` – dort stehen nach `architecture.md` (Projekt-Struktur) nur EF-Entities, `DbContext` und was Migrationen oder Tests von außen brauchen.
+
+**Begründung:** `architecture.md` (Tech Stack, Datenbank) verlangt Queries über EF Core LINQ und keine PostgreSQL-spezifischen Features; `INSERT … ON CONFLICT` und `INSERT … SELECT … GROUP BY` verletzten beides, ohne dass eine ADR die Abweichung nannte. Die Anwendung hat wenige gleichzeitige Nutzer: Der Wettlauf beim Vormerken ist selten, und sein Verlierer schadet den Daten nicht – dasselbe Muster wie beim gleichzeitigen Übernehmen (ADR-S154-3, kein Anwendungszweig, der Primärschlüssel sichert ab). ADR-S105-2 regelt den „Verstoß ablehnen“-Fall mit `422`; idempotentes Vormerken mit `204` fällt nicht darunter. Die Summenregel wird sichtbarer C#-Code und damit vom Mutationstest erfasst, der nur das Server-Projekt mutiert.
+
+**Verworfen:**
+- **Einfügen und die Primärschlüssel-Verletzung fangen** (Muster aus ADR-S105-2) – brächte `PostgresException` und einen Postgres-Fehlercode in einen weiteren Endpoint, also Provider-Wissen in den Server.
+- **Transaktion mit Sperre** (`SELECT … FOR UPDATE`) – die zweite Vormerkung würde warten statt scheitern, aber EF-LINQ kennt keine Zeilensperre; das bräuchte wieder rohes SQL. Eine Tabellensperre hat ADR-S154-3 schon verworfen.
+- **Rohes SQL in `mahl.Infrastructure` behalten** – verletzt die Regel aus `architecture.md` und bleibt ohne Mutationstest.
+
+### ADR-S166-3: Mutationstest umfasst das Server-Projekt; Infrastructure hält nur Modell und Plumbing
+
+**Status:** Accepted
+**Tags:** scope:cross-cutting, testing:stryker, arch:hexagonal
+
+**Entscheidung:**
+- Stryker mutiert nur `mahl.Server` (Projektmodus, Start in `Server.Tests/`). `mahl.Infrastructure` wird nicht mutiert, ebenso wenig wie die schon ausgeschlossenen Dateien `MahlDbContext.cs` und `*DbType.cs`.
+- Dafür enthält `mahl.Infrastructure` nur: EF-Entities (`DatabaseTypes/`), Migrationen (`Migrations/`), den `DbContext`, dessen Modellkonfiguration und Plumbing, das Migration, Backend-Tests oder E2E-Reset von außen brauchen. Logik, die Endpoints ausführen, gehört ins Server-Projekt (ADR-S166-2).
+- Durchgesetzt mechanisch: `qa-check --layer backend` bricht ab, sobald in `Infrastructure/` eine `.cs`-Datei außerhalb von `DatabaseTypes/`, `Migrations/` und einer Allowlist liegt. Die Allowlist steht in `prozesscode/qa-check.py` und trägt den Grund je Datei.
+
+**Begründung:** Ein Probelauf im Solution-Modus (S166) mutierte beide Projekte: In `Infrastructure` wurden 7 Mutanten getötet, 8 überlebten und einer blieb ohne Abdeckung – entfernte `ThrowIfNull`-Guards, äquivalente Mutanten (`ConfigureAwait(false)` → `true`, ein Schema-Zweig) und zwei Mutanten in der xmin-Modellkonfiguration. Für Letztere ist die Erklärung plausibel, aber ungeprüft: EF baut das Modell einmal je Prozess, und die Migration legt den Spaltentyp fest, sodass ein zur Laufzeit aktivierter Mutant nicht mehr wirkt. Keiner der Überlebenden zeigte eine Testlücke. Dem standen die doppelte Laufzeit (6:45 statt wenigen Minuten, die Suite läuft je Projekt einmal), neue Timeouts im Server-Code und ein Umbau von Wrapper und `qa-check` gegenüber. Der Mutationstest misst damit genau den Code mit Logik; ADR-S041-8 (Ziel 100 %) gilt für diesen Umfang. Die Strukturregel allein hatte schon einmal nicht gehalten – Datenzugriff mit Logik lag monatelang ungemessen in `Infrastructure` –, deshalb die mechanische Prüfung.
+
+**Verworfen:**
+- **Solution-Modus, beide Projekte mutieren** – siehe Probelauf: Kosten ohne gefundene Lücke; die Überlebenden wären per Suppression oder Ausschluss zu behandeln.
+- **Nur die Grenze dokumentieren** – so kam die Logik nach `Infrastructure`; aufgefallen ist es erst nach Monaten.
 
 ---
 

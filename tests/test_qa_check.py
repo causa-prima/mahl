@@ -8,6 +8,7 @@ import json
 import os
 import subprocess
 import time
+from pathlib import Path
 from importlib import import_module
 
 import pytest
@@ -695,13 +696,95 @@ def test_probe_fast_fail_is_silent_without_probe(tmp_path, monkeypatch):
     assert qa.probe_fast_fail() is None
 
 
+_INFRA_ERLAUBT = ("Infrastructure/MahlDbContext.cs", "Infrastructure/XminExtensions.cs",
+                  "Infrastructure/DatabaseResetExtensions.cs", "Infrastructure/UniqueIndexNames.cs",
+                  "Infrastructure/Migrations/20261211091304_InitialCreate.cs",
+                  "Infrastructure/DatabaseTypes/ShoppingListItemDbType.cs")
+
+
+def _infra_repo(tmp_path, monkeypatch, *weitere: str) -> None:
+    """Git-Repo in der Form des Bestands: die erlaubten Infrastructure-Dateien committet, `bin/`
+    und `obj/` ignoriert wie in der echten `.gitignore`, dazu `weitere` ungetrackt."""
+    g = _init_repo(tmp_path)
+    _write(tmp_path, ".gitignore", "[Bb]in/\n[Oo]bj/\n")
+    _dateien(tmp_path, *_INFRA_ERLAUBT, "Infrastructure/mahl.Infrastructure.csproj")
+    g("add", "-A")
+    g("commit", "-qm", "init")
+    _dateien(tmp_path, *weitere)
+    monkeypatch.setattr(qa, "_REPO_ROOT", tmp_path)
+
+
+def test_infrastructure_fast_fail_reports_files_outside_the_allowlist(tmp_path, monkeypatch):
+    # // Given neben den erlaubten Dateien liegen in Infrastructure: eine Logik-Datei (ungetrackt, wie
+    #    frisch angelegt), eine in einem Unterordner und eine, deren Name nur mit „Migrations" beginnt.
+    #    Nicht zählen: der Build-Ordner obj/ (generierte .cs, ignoriert), Dateien ohne .cs und Server-Code.
+    _infra_repo(tmp_path, monkeypatch,
+                "Infrastructure/ShoppingListExtensions.cs", "Infrastructure/Queries/Find.cs",
+                "Infrastructure/MigrationsHelper.cs", "Infrastructure/obj/Debug/Gen.AssemblyInfo.cs",
+                "Infrastructure/README.md", "Server/Endpoints/Foo.cs")
+    # // When der Fast-Fail prüft
+    message = qa.infrastructure_fast_fail()
+    # // Then nennt die Meldung genau die Dateien außerhalb der Allowlist, sortiert, je Zeile eine
+    assert message == (qa.INFRA_KOPF
+                       + "  Infrastructure/MigrationsHelper.cs\n  Infrastructure/Queries/Find.cs\n"
+                       + "  Infrastructure/ShoppingListExtensions.cs\n"
+                       + qa.INFRA_AUSWEG)
+
+
+def test_infrastructure_fast_fail_is_silent_for_the_allowlist(tmp_path, monkeypatch):
+    # // Given / When / Then: nur Allowlist, Migrationen und Datenbanktypen – kein Abbruch
+    _infra_repo(tmp_path, monkeypatch, "Infrastructure/Migrations/20261212000000_Next.cs",
+                "Infrastructure/DatabaseTypes/NewDbType.cs")
+    assert qa.infrastructure_fast_fail() is None
+
+
+def test_every_infrastructure_allowlist_entry_exists_in_the_repo():
+    # // Given die Allowlist im Werkzeug, // When gegen das echte Repo geprüft – über git, nicht über
+    #    _REPO_ROOT: mutmut lässt die Tests in einer Teilkopie des Repos laufen, ohne Infrastructure/
+    repo = Path(qa.repo_kontext.git(qa._REPO_ROOT, "rev-parse", "--show-toplevel").strip())
+    fehlend = sorted(p for p in qa._INFRASTRUCTURE_ERLAUBT if not (repo / p).is_file())
+    # // Then steht kein Eintrag für eine Datei, die es nicht mehr gibt – er wäre ein stiller Freibrief,
+    #    sie später mit Logik wieder anzulegen
+    assert fehlend == []
+
+
+@pytest.mark.parametrize("modus", [[], ["--verify", "abc"]], ids=["uebergabe", "verify"])
+def test_main_stops_a_backend_run_with_logic_in_infrastructure(tmp_path, monkeypatch, capsys, modus):
+    # // Given ein Backend-Lauf – Übergabe oder Verifikation –, in Infrastructure liegt eine Datei außerhalb
+    #    der Allowlist; sie würde nie mutiert (ADR-S166-3)
+    stryker_calls, _ = _main_mit_lint_fehler(monkeypatch)
+    monkeypatch.setattr(qa.sys, "argv", ["qa-check", "--layer", "backend", *modus])
+    _infra_repo(tmp_path, monkeypatch, "Infrastructure/ShoppingListExtensions.cs")
+    # // When qa-check über seinen Einstieg läuft
+    with pytest.raises(SystemExit) as stop:
+        qa.main()
+    # // Then bricht es ohne Stryker ab und nennt die Datei
+    assert stop.value.code == 1
+    assert stryker_calls == []
+    assert "Infrastructure/ShoppingListExtensions.cs" in capsys.readouterr().err
+
+
+def test_main_skips_the_infrastructure_check_for_frontend(tmp_path, monkeypatch, capsys):
+    # // Given ein Frontend-Übergabelauf mit ESLint-Fehler, in Infrastructure liegt eine Datei außerhalb
+    #    der Allowlist – das Backend übergibt hier nicht
+    _main_mit_lint_fehler(monkeypatch)
+    _infra_repo(tmp_path, monkeypatch, "Infrastructure/ShoppingListExtensions.cs")
+    # // When qa-check über seinen Einstieg läuft
+    with pytest.raises(SystemExit):
+        qa.main()
+    # // Then endet es am ESLint-Befund, die Infrastructure-Datei nennt es nicht
+    err = capsys.readouterr().err
+    assert "Client/src/hooks/useX.ts:5:3" in err
+    assert "Infrastructure/ShoppingListExtensions.cs" not in err
+
+
 def test_main_stops_a_backend_run_too_when_a_probe_is_left(tmp_path, monkeypatch, capsys):
     # // Given ein Backend-Übergabelauf, im Frontend liegt eine E2E-Probe – sie liefe in jedem vollen
-    #    Playwright-Lauf mit, unabhängig davon, welche Schicht gerade übergibt
+    #    Playwright-Lauf mit, unabhängig davon, welche Schicht gerade übergibt. Infrastructure hält nur die
+    #    Allowlist, deren Prüfung (git-Bestand) vorher läuft.
     stryker_calls, _ = _main_mit_lint_fehler(monkeypatch)
     monkeypatch.setattr(qa.sys, "argv", ["qa-check", "--layer", "backend"])
-    monkeypatch.setattr(qa, "_REPO_ROOT", tmp_path)
-    _dateien(tmp_path, "Client/e2e/zz.probe.spec.ts")
+    _infra_repo(tmp_path, monkeypatch, "Client/e2e/zz.probe.spec.ts")
     # // When qa-check über seinen Einstieg läuft
     with pytest.raises(SystemExit) as stop:
         qa.main()

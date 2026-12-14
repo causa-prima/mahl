@@ -234,7 +234,7 @@ der Festlegungen unten. Braucht eine Komponente einen Wert, den beides nicht her
 ergänzt – nicht als Einzelwert in der Komponente gesetzt.
 
 - **Bedienelemente** messen mindestens 44×44px (`docs/process/nfr.md`, Accessibility) – als
-  Komponenten-Default im Theme, bisher für Button und IconButton. Ein neuer Bedienelement-Typ
+  Komponenten-Default im Theme, bisher für Button, IconButton und ListItemButton. Ein neuer Bedienelement-Typ
   bekommt dort seinen Default; `Client/e2e/accessibility.spec.ts` meldet ihn, solange er fehlt.
 - **Seitenrumpf:** `Container component="main" maxWidth="sm"`. Den seitlichen Rand gibt der
   Container, den oberen und unteren das Theme (`theme.spacing(2)`). Listenzeilen tragen
@@ -286,7 +286,12 @@ ergänzt – nicht als Einzelwert in der Komponente gesetzt.
   `repeat(3, minmax(0, 1fr))` und `gap: 1`. Jede Kachel ist ein `ListItem disablePadding` mit Rahmen
   (`border: 1`, `borderColor: 'divider'`, `borderRadius: 1`) und Innenabstand `p: 1`. Oben steht der Name
   (`body1`), darunter die Menge (`body2`, `text.secondary`). Ohne Menge steht nur der Name. Anders als die
-  Bring!-Kachel in ADR-S067-1 hat sie kein Icon und ist nicht anklickbar (UI-Entwurf mit dem User). Lange Wörter
+  Bring!-Kachel in ADR-S067-1 hat sie kein Icon (UI-Entwurf mit dem User). Eine **offene** Kachel ist antippbar:
+  Die ganze Fläche ist ein `ListItemButton` (Innenabstand `p: 1` dort statt am `ListItem`, `borderRadius: 'inherit'`,
+  damit Hover und Ripple die runden Ecken halten); die Mindesthöhe von 44px gibt der Theme-Default. Eine
+  **abgehakte** Kachel steht im Bereich „Abgehakt" unter einer Abschnittsüberschrift, ist gedämpft – Name und
+  Menge `text.secondary` auf `action.hover`, rechnerisch etwa 5,3:1 (nicht gemessen) – und trägt den Zustand
+  über ihren Bereich, die Farbe nur zusätzlich. Lange Wörter
   brechen per `hyphens: 'auto'` und notfalls per `overflowWrap: 'anywhere'` um, `minmax(0, …)` hält die Spalten
   gleich breit. Bei 375 px bleiben so etwa 90 px Text je Kachel (gerechnet, nicht gemessen).
 - **Hauptaktion unter einer Liste** (Vorgemerkt-Seite, „Auf die Einkaufsliste"): `contained`, `fullWidth`,

@@ -3,8 +3,9 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { delay, http, HttpResponse } from 'msw'
 import { server } from '../mocks/server'
 import { renderApp } from '../test/renderApp'
-import { listedItems } from '../test/shoppingListItems'
+import { aShoppingListItem, listedItems } from '../test/shoppingListItems'
 import { nbsp } from '../test/nbsp'
+import { gate } from '../test/gate'
 
 const hint = 'Noch keine Rezepte vorgemerkt.'
 const potatoSoup = { id: '3f2b8c1e-0000-4000-8000-000000000503', title: 'Kartoffelsuppe' }
@@ -47,16 +48,6 @@ function plannedServer(initial: readonly { id: string; title: string }[], delete
 
 // „Auf die Einkaufsliste“ – gesucht über den Namen für Screenreader (Kopf von features/shopping-lists.feature).
 const generateButton = () => screen.getByRole('button', { name: 'Zutaten aller vorgemerkten Rezepte auf die Einkaufsliste' })
-
-// Tor: `opened` löst auf, sobald `open` gerufen wird (kein Promise.withResolvers: lib ES2022). Das Lauschen
-// beginnt beim Anlegen – `open` vor dem Warten geht nicht verloren.
-const gate = () => {
-  const target = new EventTarget()
-  return {
-    opened: new Promise<void>((resolve) => { target.addEventListener('open', () => { resolve() }, { once: true }) }),
-    open: () => { target.dispatchEvent(new Event('open')) },
-  }
-}
 
 const titlesShown = () => within(screen.getByRole('list', { name: 'Vorgemerkt' }))
   .getAllByRole('listitem').map((item) => item.textContent)
@@ -295,11 +286,11 @@ describe('Vorgemerkt-Seite: Auf die Einkaufsliste', () => {
     server.use(
       http.get('/api/planned-recipes', () => HttpResponse.json([potatoSoup, pancakes])),
       http.get('/api/shopping-list', () => HttpResponse.json(posted.mock.calls.length > 0 ? [
-        { name: 'Eier', quantity: 3, unit: 'Stück' },
-        { name: 'Kartoffeln', quantity: 1000, unit: 'g' },
-        { name: 'Mehl', quantity: 250, unit: 'g' },
-        { name: 'Milch', quantity: 0.5, unit: 'l' },
-        { name: 'Salz', quantity: null, unit: null },
+        aShoppingListItem({ name: 'Eier', quantity: 3, unit: 'Stück' }),
+        aShoppingListItem({ name: 'Kartoffeln', quantity: 1000, unit: 'g' }),
+        aShoppingListItem({ name: 'Mehl', quantity: 250, unit: 'g' }),
+        aShoppingListItem({ name: 'Milch', quantity: 0.5, unit: 'l' }),
+        aShoppingListItem({ name: 'Salz' }),
       ] : [])),
       http.post('/api/shopping-list/generate', async ({ request }) => {
         posted(await request.text())
@@ -328,7 +319,7 @@ describe('Vorgemerkt-Seite: Auf die Einkaufsliste', () => {
     const postGate = gate()
     server.use(
       http.get('/api/planned-recipes', () => HttpResponse.json([pancakes])),
-      http.get('/api/shopping-list', () => HttpResponse.json([{ name: 'Mehl', quantity: 250, unit: 'g' }])),
+      http.get('/api/shopping-list', () => HttpResponse.json([aShoppingListItem({ name: 'Mehl', quantity: 250, unit: 'g' })])),
       http.post('/api/shopping-list/generate', async () => {
         await postGate.opened
         return new HttpResponse(null, { status: 204 })
@@ -361,17 +352,17 @@ describe('Vorgemerkt-Seite: Auf die Einkaufsliste', () => {
       http.get('/api/shopping-list', async () => {
         if (generatePosted.mock.calls.length === 0) {
           return HttpResponse.json([
-            { name: 'Kartoffeln', quantity: 1000, unit: 'g' },
-            { name: 'Mehl', quantity: 250, unit: 'g' },
-            { name: 'Milch', quantity: 0.5, unit: 'l' },
-            { name: 'Salz', quantity: null, unit: null },
+            aShoppingListItem({ name: 'Kartoffeln', quantity: 1000, unit: 'g' }),
+            aShoppingListItem({ name: 'Mehl', quantity: 250, unit: 'g' }),
+            aShoppingListItem({ name: 'Milch', quantity: 0.5, unit: 'l' }),
+            aShoppingListItem({ name: 'Salz' }),
           ])
         }
         await afterGenerateGate.opened
         return HttpResponse.json([
-          { name: 'Linsen', quantity: 200, unit: 'g' },
-          { name: 'Mehl', quantity: 250, unit: 'g' },
-          { name: 'Milch', quantity: 0.5, unit: 'l' },
+          aShoppingListItem({ name: 'Linsen', quantity: 200, unit: 'g' }),
+          aShoppingListItem({ name: 'Mehl', quantity: 250, unit: 'g' }),
+          aShoppingListItem({ name: 'Milch', quantity: 0.5, unit: 'l' }),
         ])
       }),
       http.post('/api/shopping-list/generate', () => {
@@ -414,7 +405,7 @@ describe('Vorgemerkt-Seite: Auf die Einkaufsliste', () => {
         await (generatePosted.mock.calls.length > 0 ? plannedRefetchGate.opened : Promise.resolve())
         return HttpResponse.json([pancakes])
       }),
-      http.get('/api/shopping-list', () => HttpResponse.json([{ name: 'Mehl', quantity: 250, unit: 'g' }])),
+      http.get('/api/shopping-list', () => HttpResponse.json([aShoppingListItem({ name: 'Mehl', quantity: 250, unit: 'g' })])),
       http.post('/api/shopping-list/generate', () => {
         generatePosted()
         return new HttpResponse(null, { status: 204 })

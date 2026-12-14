@@ -185,7 +185,9 @@ app.MapRecipesEndpoints();
 ```
 Infrastructure/                   EF Core – public (eigenes Projekt)
   DatabaseTypes/                  *DbType-Klassen (EF Core Entities, public)
+  Migrations/                     EF-Migrationen (erzeugt)
   MahlDbContext.cs                DbContext (public)
+  XminExtensions.cs, …            Modellkonfiguration und Plumbing – Allowlist in qa-check (ADR-S166-3)
 
 Server/                           Server-Logik – vollständig internal
   Domain/                         Domain-Typen (internal by default)
@@ -197,7 +199,7 @@ Server.Tests/                     Integration-Tests (kein InternalsVisibleTo)
 ```
 
 **Strict separation:**
-- `Infrastructure`: Nur EF Core Entities und DbContext – keine Domain-Typen, keine Endpoints
+- `Infrastructure`: Nur EF Core Entities, Migrationen, DbContext mit Modellkonfiguration und Plumbing für Migration und Tests – keine Domain-Typen, keine Endpoints, keine Logik, die Endpoints ausführen. Es wird nicht mutiert; `qa-check --layer backend` bricht bei jeder anderen Datei ab (ADR-S166-3)
 - `Server`: Referenziert `Infrastructure` für DbContext; alle eigenen Typen sind `internal`
 - `Server.Tests`: Greift nur auf HTTP-Ports und `MahlDbContext` zu – nie direkt auf `internal`-Typen
 

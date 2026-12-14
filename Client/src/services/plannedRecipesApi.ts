@@ -2,7 +2,7 @@ import type { ResultAsync } from 'neverthrow'
 import type { ApiError } from '../types/apiError'
 import type { RecipeId, RecipeSummary } from '../domain/recipe'
 import { conditionalGetJson } from './conditionalGet'
-import { sendWithoutBody } from './sendWithoutBody'
+import { sendRequest } from './sendRequest'
 
 // ADR-S153-1: Die vorgemerkten Rezepte liegen unter /api/planned-recipes, je Eintrag { id, title } wie /api/recipes.
 export function fetchPlannedRecipes(): ResultAsync<readonly RecipeSummary[], ApiError> {
@@ -17,4 +17,4 @@ export const planRecipe = (id: RecipeId): ResultAsync<Response, ApiError> => sen
 export const unplanRecipe = (id: RecipeId): ResultAsync<Response, ApiError> => sendToPlannedRecipe('DELETE', id)
 
 const sendToPlannedRecipe = (method: 'PUT' | 'DELETE', id: RecipeId): ResultAsync<Response, ApiError> =>
-  sendWithoutBody(method, `/api/planned-recipes/${encodeURIComponent(id)}`)
+  sendRequest(method, `/api/planned-recipes/${encodeURIComponent(id)}`)

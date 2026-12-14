@@ -83,7 +83,10 @@ export function register(on) {
     if (!befund) return next(e)
     if (befund.fehler) return { deny: ABGEWIESEN + befund.fehler }
     offen.set(e.tool_use_id, befund)
-    await $.ui.open({ id: PANE, title: 'Tracker-Änderung' })
+    // Ungefragt geöffnet zeichnet Claude Code das Pane erst ab einer Mindestbreite des Terminals;
+    // darunter wartet es unsichtbar. Ohne den Toast bliebe die Diff-Ansicht still aus (S166).
+    const geoeffnet = await $.ui.open({ id: PANE, title: 'Tracker-Änderung' })
+    if (!geoeffnet.isPlaced) $.ui.toast('Tracker-Diff nicht angezeigt: ' + geoeffnet.reason)
     $.ui.invalidate('ui.render')
     try {
       // Das Warten auf next zählt nicht gegen das Zeitlimit des Hooks: Prompt und Ausführung laufen darin.

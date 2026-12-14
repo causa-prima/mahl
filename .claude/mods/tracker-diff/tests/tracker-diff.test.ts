@@ -28,8 +28,9 @@ const ERLEDIGT = { result: { stdout: '', stderr: '', interrupted: false } }
 type Aufruf = { argv?: readonly string[], stdin?: string, geoeffnet?: string, geschlossen?: string }
 
 // Steht für die Engine: das Diff-Werkzeug antwortet mit `befund` (oder scheitert selbst mit
-// `exitCode`), das Pane wird platziert.
-function engine(on: On, befund: object, aufrufe: Aufruf[], exitCode = 0) {
+// `exitCode`), das Pane wird platziert – oder wartet ungezeichnet, wie `geoeffnet` es sagt.
+function engine(on: On, befund: object, aufrufe: Aufruf[], exitCode = 0,
+                geoeffnet: { isPlaced: true } | { isPlaced: false, reason: string } = { isPlaced: true }) {
   on('session.root', async () => ({ value: '/repo' }))
   on('process.run', async (_$, e) => {
     aufrufe.push({ argv: e.argv, stdin: e.init?.stdin })
@@ -37,7 +38,7 @@ function engine(on: On, befund: object, aufrufe: Aufruf[], exitCode = 0) {
                       stderr: exitCode === 0 ? '' : 'Traceback: kaputt',
                       isStdoutTruncated: false, isStderrTruncated: false } }
   })
-  on('ui.open', async (_$, e) => { aufrufe.push({ geoeffnet: e.id }); return { value: { isPlaced: true } } })
+  on('ui.open', async (_$, e) => { aufrufe.push({ geoeffnet: e.id }); return { value: geoeffnet } })
   on('ui.close', async (_$, e) => { aufrufe.push({ geschlossen: e.id }); return { value: undefined } })
 }
 
@@ -139,6 +140,21 @@ test('lässt den Befehl durch, wenn das Diff-Werkzeug selbst scheitert', async (
   const ergebnis = await $.tool.call({ tool: 'Bash', command: BEFEHL, tool_use_id: 'toolu_5' })
 
   expect(gezeichnet).toBeDefined()
+  expect(ergebnis).toEqual(ERLEDIGT)
+})
+
+test('sagt per Toast, warum das Pane nicht zu sehen ist, und lässt den Befehl durch', async ($, on) => {
+  // Ein Pane, das der Mod ungefragt öffnet, zeichnet Claude Code erst ab einer Mindestbreite;
+  // darunter bliebe die Diff-Ansicht ohne jeden Hinweis aus (S166).
+  const grund = 'unasked panes need 144 columns, the terminal has 120'
+  engine(on, BEFUND, [], 0, { isPlaced: false, reason: grund })
+  const toasts: string[] = []
+  on('ui.toast', async (_$, e) => { toasts.push(e.text); return { value: undefined } })
+  on('tool.call', async () => ERLEDIGT)
+
+  const ergebnis = await $.tool.call({ tool: 'Bash', command: BEFEHL, tool_use_id: 'toolu_7' })
+
+  expect(toasts).toEqual([`Tracker-Diff nicht angezeigt: ${grund}`])
   expect(ergebnis).toEqual(ERLEDIGT)
 })
 

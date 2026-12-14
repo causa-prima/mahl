@@ -459,3 +459,27 @@ Keine der vier Lücken ist heute durch ein Szenario beobachtbar: Das treibende S
 **Problem:** Server/Cancellation.cs begründet die zentrale Konstante Cancellation.None mit „Sonar S8949 verlangt die explizite Wahl". SonarAnalyzer.CSharp 10.37 ist im Build (GlobalPackageReference in Directory.Packages.props) und enthält S8949; aktiv sind aber nur die Standardregeln und S3776/S138/S104 aus .editorconfig. Probe S163: SaveChangesAsync() ohne Token in RecipesEndpoints.cs (Methode ohne Token im Kontext) baut grün – auch mit dotnet_diagnostic.S8949.severity = warning im Abschnitt [*.cs]. Ungeprüft, was S8949 auslöst; meldet sie nur, wo ein Token verfügbar ist, schlägt sie im Backend (reicht Abbruch nirgends durch) womöglich nie an, und der Kommentar wäre falsch statt nur unbelegt.
 **Behebung:** Regelbeschreibung von S8949 lesen und an einer passenden Stelle (mit Token im Kontext) proben. Dann gleichrangig: entweder den Kommentar korrigieren (Begründung ohne Sonar-Berufung oder mit dem tatsächlichen Auslöser), oder die Regel in .editorconfig einschalten und mit einer Probe belegen, dass der Build sie prüft.
 **Aufschubgrund:** User – im Drain S163 als TD entschieden; die Regel zu klären braucht ihre Beschreibung und Proben an Stellen mit Token
+
+---
+
+## TD-S166-1 — Design-Review US-303 (SKELETON)
+**Fällig:** Szenario:„Ist alles abgehakt, erscheint ein Hinweis" – letzter Lauf der Stufe, dann Design-Review über alle Läufe
+**Problem:** Nicht umgesetzte Geschmacks-Funde der Lauf-Reviews (Lesbarkeit, ohne konkrete Folge), gesammelt für das Design-Review am Ende der Stufe. run-1: (1) alte Varianten des Test-Warte-Helfers statt gate() in Client/src/pages/PlanRecipe.test.tsx (~185) und RecipesPage.test.tsx (~887); (2) Fixture-Duplikat ingredientId/checkedAt inline in PlannedRecipesPage.test.tsx; (3) Content-Type-Test baut seinen Handler selbst; (4) Tests bündeln bis zu fünf Aussagen; (5) Backend-Test mit voll qualifizierten Namen statt using; (6) Name splitByCheckedAt verschweigt, dass er auch sortiert; (7) Ort der JSON-Header-Konstante; (8) Kommentare um Pragmas; (9) RegExp ohne Escape in tap() des Page-Objects; (10) Survivor-Jargon in Testnamen; (11) await im Array-Initialisierer; (12) Reihenfolge der TileList-Props; (13) UX-Guideline-Satz zu height 100 % der Kachel-Schaltfläche; (14) Backend-Test „neuerer Tipp überschreibt": erster PUT ohne eigene Prüfung (Lesbarkeit, Test unterscheidet nachweislich); (15) Testname nennt „kein Neuladen" nicht; (16) serveShoppingList(readonly object[]) statt typisierter Einträge.
+**Behebung:** Mit dem letzten Lauf der Stufe den design-auditor über den Gesamt-Diff der US-303-Läufe laufen lassen (implementing-scenario, Design-Review), je Vorschlag User-Entscheidung; danach Eintrag entfernen. Spätere Läufe ergänzen ihre Funde per td set.
+**Aufschubgrund:** User – S166: Geschmacks-Funde werden am Stufenende gesammelt geprüft, nicht je Lauf (Finding-Klassen); Anlegen vom User freigegeben
+
+---
+
+## TD-S166-2 — Einkaufsliste: Abhaken im Wettlauf mit Neuladen und vertauschten Antworten
+**Fällig:** Szenario:„Abhaken wartet nicht auf den Server" – der Lauf baut den Cache-Pfad des Abhakens ohnehin um
+**Problem:** Client/src/hooks/useShoppingList.ts setzt den Cache nach einem Tipp erst, wenn der Server geantwortet hat (setQueryData in onSuccess). (b) Läuft währenddessen ein Hintergrund-Neuladen, kann ein gerade abgehakter Eintrag kurz in die offene Liste zurückspringen. (c) Werden zwei Kacheln schnell getippt und kommen die Antworten vertauscht an, steht die Reihenfolge im Bereich „Abgehakt" kurz falsch, bis die Liste neu geladen wird. Beides Review-Funde aus US-303 run-1, nicht nachgestellt (ungeprüft, wie oft es auftritt).
+**Behebung:** Im Lauf „Abhaken·Sofort" prüfen, ob der optimistische Umbau (z. B. cancelQueries vor dem Setzen, Cache aus dem Tipp statt aus der Antwort) beide Fälle mit abdeckt; wenn nicht, mit dem User klären, ob ein Szenario dafür in diese Phase gehört.
+**Aufschubgrund:** User – S166: Robustheit in Randfällen ist kein SKELETON-Durchstich; an run-3 gehängt, weil der Code dort ohnehin umgebaut wird
+
+---
+
+## TD-S166-3 — Einkaufsliste: Tipp-Zeitpunkt aus der Zukunft sperrt den Eintrag
+**Fällig:** Phase:MVP – Robustheit gegen falsche Uhren und fremde Clients, zusammen mit Anmeldung/Absicherung
+**Problem:** PUT /api/shopping-list/items/{ingredientId}/check nimmt jeden tappedAt an, auch einen in der Zukunft. Weil ein Tipp nur ältere Zeitpunkte überschreibt (ADR-S164-1, ADR-S166-1), sperrt ein Zukunftswert – Gerät mit falsch gehender Uhr oder, ohne Anmeldung, jeder im Netz – den Eintrag gegen alle späteren echten Tipps bis zum nächsten Übernehmen; mit dem Zurückholen (run-4) auch dieses.
+**Behebung:** Szenario mit dem User klären (ablehnen mit 422 oder auf Serverzeit kappen), dann per TDD im Endpoint umsetzen.
+**Aufschubgrund:** User – S166: kein SKELETON-Scope (minimaler Durchstich), Robustheit gehört ins MVP

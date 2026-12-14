@@ -86,6 +86,9 @@ def main() -> None:
         # weg; ein Rest poisont den nächsten Lauf (ENOENT beim copyfile) und verfälscht ESLint.
         # Im Lock ausgeführt → kein Wettlauf mit einem Parallellauf (den weist der Lock ohnehin ab).
         shutil.rmtree(_STRYKER_TMP, ignore_errors=True)
+        # Ebenso den Report des vorigen Laufs: Startet StrykerJS nicht, fände die Prüfung unten
+        # sonst ihn und zeigte seinen Score als Ergebnis dieses Laufs (S166, fehlender User-Bus).
+        shutil.rmtree(_STRYKER_SRC, ignore_errors=True)
         result = subprocess.run(begrenzt(stryker_args), cwd=str(_CLIENT_DIR), stdout=out,
                                 stderr=subprocess.STDOUT)
 

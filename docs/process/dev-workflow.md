@@ -472,6 +472,8 @@ dotnet ef database update --project Infrastructure --startup-project Server
 **Startverzeichnis ist `Server.Tests/`, nicht der Root.** Stryker.NET ab 5.0 erkennt eine
 einzelne `.sln`/`.slnx` im Startverzeichnis selbst und wechselt in den Solution-Modus. Im Root
 läge `mahl.slnx`, und der Solution-Modus mutierte alle Projekte, also auch `Infrastructure`.
+Das ist nicht gewollt: Infrastructure hält nur Modell und Plumbing und bleibt ungemessen; dass dort
+keine Logik landet, prüft `qa-check --layer backend` (ADR-S166-3, mit dem Probelauf als Beleg).
 Ab 5.1 bricht er außerdem ab, sobald `project` oder `test-projects` gesetzt ist; laut
 Maintainern ist das Absicht (Issue #3795). Der dokumentierte Weg in den Projektmodus ist der
 Start im Testprojekt. Der Wrapper startet deshalb dort und übergibt die Config mit

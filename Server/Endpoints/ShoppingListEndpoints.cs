@@ -1,4 +1,5 @@
 using mahl.Infrastructure;
+using mahl.Infrastructure.DatabaseTypes;
 using mahl.Server.Dtos;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,8 +25,19 @@ internal static class ShoppingListEndpoints
                         ingredient => ingredient.Id,
                         item => item.IngredientId,
                         (ingredient, item) => new ShoppingListItemDto(
-                            ingredient.Name, item.Quantity, item.Quantity == null ? null : ingredient.BaseUnit))
+                            ingredient.Id, ingredient.Name, item.Quantity,
+                            item.Quantity == null ? null : ingredient.BaseUnit, item.CheckedAt))
                     .ToListAsync(ct)));
+
+        // ADR-S166-1: Abhaken setzt einen Zielzustand mit dem Tipp-Zeitpunkt; immer 204 (übernommen, als älter
+        // verworfen oder ohne Eintrag), ohne Existenzprüfung.
+        group.MapPut(
+            "items/{ingredientId:guid}/check",
+            async (Guid ingredientId, CheckShoppingListItemRequest request, MahlDbContext db, CancellationToken ct) =>
+            {
+                await db.CheckShoppingListItemAsync(ingredientId, request.TappedAt, ct);
+                return Results.NoContent();
+            });
 
         // ADR-S154-2/-3: Übernehmen liest die Vormerkungen auf dem Server und ersetzt die Liste; 204 ohne Body.
         group.MapPost(
@@ -35,5 +47,55 @@ internal static class ShoppingListEndpoints
                 await db.ReplaceShoppingListFromPlannedRecipesAsync(ct);
                 return Results.NoContent();
             });
+    }
+}
+
+// ADR-S166-2: Schreibender Datenzugriff der Einkaufsliste, per EF Core LINQ, nur von diesen Endpoints genutzt.
+file static class ShoppingListCommands
+{
+    // ADR-S164-1 / ADR-S166-1: Der zuletzt getippte Zustand gewinnt. Eine Anweisung entscheidet, kein Check-then-Update:
+    // übernommen wird bei offenem Eintrag (der erste Tipp gewinnt immer) oder wenn der Tipp nicht älter ist als der
+    // gespeicherte. Ein älterer Tipp oder eine unbekannte Zutat ändert nichts – der Aufrufer unterscheidet das nicht.
+    internal static async Task CheckShoppingListItemAsync(
+        this MahlDbContext db, Guid ingredientId, DateTimeOffset tappedAt, CancellationToken ct)
+    {
+        // Npgsql schreibt timestamptz nur mit Offset 0.
+        var tappedAtUtc = tappedAt.ToUniversalTime();
+        await db.ShoppingListItems
+            .Where(i => i.IngredientId == ingredientId && (i.CheckedAt == null ||
+                // Die Suppression trifft beide Equality-Mutanten dieses Vergleichs: `<` ist äquivalent, `>` wäre tötbar
+                // (im Volllauf vor der Suppression getötet) – Stryker.NET unterdrückt nur je Knoten und Kategorie.
+                // Stryker disable once Equality : gleich alter Tipp schreibt denselben Wert, `<` ist davon nicht unterscheidbar – äquivalent (Einzelfall, vom User freigegeben S166)
+                i.CheckedAt <= tappedAtUtc))
+            .ExecuteUpdateAsync(s => s.SetProperty(i => i.CheckedAt, tappedAtUtc), ct);
+    }
+
+    // ADR-S154-3 / ADR-S166-2: Übernehmen liest und ersetzt die Einkaufsliste in einer Transaktion. Gleichzeitiges
+    // Übernehmen sichert der Primärschlüssel ab (kein Anwendungszweig); die Grenze numeric(8,3) prüft die Datenbank
+    // beim Einfügen (ADR-S154-2) – scheitert sie, bleibt die bisherige Liste.
+    internal static async Task ReplaceShoppingListFromPlannedRecipesAsync(this MahlDbContext db, CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var needs = await db.PlannedRecipes
+            .Join(db.RecipeIngredients, p => p.RecipeId, ri => ri.RecipeId, (_, ri) => new { ri.IngredientId, ri.Quantity })
+            .ToListAsync(ct);
+
+        await db.ShoppingListItems.ExecuteDeleteAsync(ct);
+        db.ShoppingListItems.AddRange(needs
+            .GroupBy(n => n.IngredientId)
+            .Select(g => new ShoppingListItemDbType
+            {
+                IngredientId = g.Key,
+                Quantity = TotalQuantity(g.Select(n => n.Quantity)),
+            }));
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+    }
+
+    // ADR-S020-1: „ohne Menge" (null) zählt als 0; nur wenn alle Vorkommen ohne Menge sind, bleibt die Summe ohne Menge.
+    private static decimal? TotalQuantity(IEnumerable<decimal?> quantities)
+    {
+        var all = quantities.ToList();
+        return all.Any(q => q is not null) ? all.Sum(q => q ?? 0) : null;
     }
 }

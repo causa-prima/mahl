@@ -263,9 +263,10 @@ Naive String-Operationen lösen kulturbezogene Analyzer aus – und weil Warnung
 - **Der Analyzer irrt** – der Ausdruck wird gar nicht in .NET ausgeführt, sondern übersetzt: `.ToLower()` **in einem EF-Core-LINQ-Prädikat** → **CA1304/CA1311/CA1862/MA0011**. Die Analyzer nehmen `CurrentCulture` zur Laufzeit an, obwohl EF daraus SQL `LOWER()` macht. Hier ist eine Suppression richtig: `#pragma warning disable/restore` **an der Zeile**, mit Begründung – nie ein `disable` ohne `restore` am Dateianfang (das sieht lokal aus, wirkt aber bis Dateiende).
 
 <a id="CGC-analyzer-grenzen"></a>
-### Drei Analyzer-Stellen, die sonst erst der Build-Abbruch erklärt
+### Analyzer-Stellen, die sonst erst der Build-Abbruch erklärt
 
-Alle drei in S157 per Probe-Build nachgestellt (eine Wegwerf-Datei, danach gelöscht):
+MA0051, CA1859 und S1144 in S157 per Probe-Build nachgestellt (eine Wegwerf-Datei, danach gelöscht);
+CA1812 aus dem Bestand übernommen, nicht nachgestellt:
 
 - **MA0051 (Methode zu lang) schlägt ab 61 Zeilen an** – Standard von Meziantou, im Projekt nicht
   umkonfiguriert. Das ist der Backstop, nicht das Ziel: Die Richtgröße bleibt ~20 Zeilen
@@ -281,6 +282,10 @@ Alle drei in S157 per Probe-Build nachgestellt (eine Wegwerf-Datei, danach gelö
   über die Dekonstruktions-Syntax (`var (a, b) = x;`) aufgerufen wird – der Analyzer sieht den
   impliziten Aufruf nicht. Wie beim irrenden String-Analyzer oben: Suppression an der Zeile, mit
   Begründung.
+- **CA1812 (interne Klasse nie instanziiert) irrt bei Request-DTOs** – ASP.NET Core erzeugt sie
+  per Reflection beim Model Binding. Muster aus dem Bestand: `#pragma warning disable CA1812 //
+  instantiated by ASP.NET Core model binding via reflection` vor der Klasse, `restore` danach
+  (z. B. `Server/Dtos/CreateRecipeDto.cs`).
 
 <a id="CGC-dependency-rule"></a>
 ### Dependency Rule

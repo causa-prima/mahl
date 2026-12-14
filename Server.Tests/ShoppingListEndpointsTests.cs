@@ -85,11 +85,11 @@ public class ShoppingListEndpointsTests(PostgresContainerFixture postgres) : End
         Db.PlannedRecipes.Add(new PlannedRecipeDbType { RecipeId = lentils.Id });
         await Db.SaveChangesAsync(TestContext.Current.CancellationToken);
         // Vorbedingung (erster Then-Schritt des Szenarios): bis zum erneuten Übernehmen zeigt die Liste die Momentaufnahme
-        (await GetShoppingListAsync()).Should().Equal(
-            new ShoppingListItemResponse(Name: "Kartoffeln", Quantity: 1000m, Unit: "g"),
-            new ShoppingListItemResponse(Name: "Mehl", Quantity: 250m, Unit: "g"),
-            new ShoppingListItemResponse(Name: "Milch", Quantity: 0.5m, Unit: "l"),
-            new ShoppingListItemResponse(Name: "Salz", Quantity: null, Unit: null));
+        await AssertShoppingListAsync(
+            ("Kartoffeln", 1000m, "g"),
+            ("Mehl", 250m, "g"),
+            ("Milch", 0.5m, "l"),
+            ("Salz", null, null));
 
         // When
         var response = await GenerateAsync();
@@ -242,6 +242,181 @@ public class ShoppingListEndpointsTests(PostgresContainerFixture postgres) : End
             ("Zwiebel", 1m, "Stück"));
     }
 
+    // Szenario: Einen Eintrag abhaken
+    [Fact]
+    public async Task US303_HappyPath_PutCheck_OpenItem_Returns204AndListsItWithCheckedAt()
+    {
+        // Given: Pfannkuchen vorgemerkt und übernommen – alle Einträge offen
+        await SeedGeneratedPancakesAsync();
+        var tappedAt = At("2026-03-01T10:00:00.000Z");
+
+        // When
+        var response = await PutCheckAsync("Mehl", tappedAt);
+
+        // Then: 204, nur Mehl trägt den Zeitpunkt, die Reihenfolge nach Namen bleibt
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await AssertPancakesListAsync(flourCheckedAt: tappedAt);
+    }
+
+    // Szenario: Zuletzt Abgehaktes steht im Bereich „Abgehakt" zuerst
+    [Fact]
+    public async Task US303_HappyPath_PutCheck_SeveralItems_ListsEachWithItsOwnCheckedAt()
+    {
+        // Given
+        await SeedGeneratedPancakesAsync();
+        var eggsAt = At("2026-03-01T10:00:00.000Z");
+        var saltAt = At("2026-03-01T10:00:01.000Z");
+        var flourAt = At("2026-03-01T10:00:02.000Z");
+
+        // When
+        var responses = new[]
+        {
+            await PutCheckAsync("Eier", eggsAt), await PutCheckAsync("Salz", saltAt), await PutCheckAsync("Mehl", flourAt),
+        };
+
+        // Then
+        responses.Select(r => r.StatusCode).Should().AllBeEquivalentTo(HttpStatusCode.NoContent);
+        await AssertPancakesListAsync(eggsCheckedAt: eggsAt, flourCheckedAt: flourAt, saltCheckedAt: saltAt);
+    }
+
+    // Kategorie „Vertrag aus dem Feature-Kopf", kein US-Tag: features/shopping-lists-us-303.feature:
+    // „Der zuletzt getippte Zustand eines Eintrags gewinnt … Eine ältere verwirft er still und antwortet wie bei Erfolg"
+    // (ADR-S164-1, ADR-S166-1).
+    // ADR-S106-3
+    [Fact]
+    public async Task PutCheck_OlderTappedAtThanStored_Returns204AndKeepsStoredCheckedAt()
+    {
+        // Given: Mehl ist zum späteren Zeitpunkt abgehakt
+        await SeedGeneratedPancakesAsync();
+        var later = At("2026-03-01T10:00:05.000Z");
+        await PutCheckAsync("Mehl", later);
+
+        // When: der ältere Tipp trifft danach ein
+        var response = await PutCheckAsync("Mehl", At("2026-03-01T10:00:04.000Z"));
+
+        // Then
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await AssertPancakesListAsync(flourCheckedAt: later);
+    }
+
+    // Kategorie „Vertrag aus dem Feature-Kopf", kein US-Tag: features/shopping-lists-us-303.feature, gleiche Regel,
+    // Gegenprobe: ein jüngerer Tipp wird übernommen.
+    // ADR-S106-3
+    [Fact]
+    public async Task PutCheck_NewerTappedAtThanStored_Returns204AndStoresNewerCheckedAt()
+    {
+        // Given
+        await SeedGeneratedPancakesAsync();
+        await PutCheckAsync("Mehl", At("2026-03-01T10:00:04.000Z"));
+        var newer = At("2026-03-01T10:00:05.000Z");
+
+        // When
+        var response = await PutCheckAsync("Mehl", newer);
+
+        // Then
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await AssertPancakesListAsync(flourCheckedAt: newer);
+    }
+
+    // Kategorie „Vertrag aus dem Feature-Kopf", kein US-Tag: features/shopping-lists-us-303.feature: „Ein durch
+    // Übernehmen neu angelegter Eintrag hat noch keinen Änderungszeitpunkt; der erste Tipp gewinnt immer" – auch einer,
+    // der weit vor „jetzt" liegt (Geräte-Uhr geht nach).
+    // ADR-S106-3
+    [Fact]
+    public async Task PutCheck_FreshItemAndTappedAtFarInThePast_StoresIt()
+    {
+        // Given: eben übernommen, Eintrag ohne Zeitpunkt
+        await SeedGeneratedPancakesAsync();
+        var past = At("2000-01-01T00:00:00.000Z");
+
+        // When
+        var response = await PutCheckAsync("Salz", past);
+
+        // Then
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await AssertPancakesListAsync(saltCheckedAt: past);
+    }
+
+    // ADR-S166-1 (kein US-Tag, technische API-Entscheidung; ADR-S106-3 „Protokoll-/Infrastruktur-Mechanik"):
+    // Der Tipp-Zeitpunkt ist „ISO-8601 mit Zeitzone" – derselbe Augenblick in anderer Schreibweise ist derselbe Zeitpunkt.
+    [Fact]
+    public async Task PutCheck_TappedAtWithUtcOffset_StoresSameInstant()
+    {
+        // Given
+        await SeedGeneratedPancakesAsync();
+
+        // When: 12:00 bei +02:00 ist 10:00 UTC
+        var response = await PutCheckAsync("Mehl", At("2026-03-01T12:00:00.000+02:00"));
+
+        // Then
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await AssertPancakesListAsync(flourCheckedAt: At("2026-03-01T10:00:00.000Z"));
+    }
+
+    // ADR-S166-1 (kein US-Tag, technische API-Entscheidung; ADR-S106-3 „Protokoll-/Infrastruktur-Mechanik"):
+    // „Antwort immer 204 … ohne Eintrag zu dieser Zutat" – Existenz wird nicht unterschieden.
+    [Fact]
+    public async Task PutCheck_IngredientNotOnShoppingList_Returns204AndChangesNothing()
+    {
+        // Given: eine übernommene Liste; die Zutat Linsen steht nicht darauf
+        await SeedGeneratedPancakesAsync();
+        var lentils = AnIngredient("Linsen");
+        Db.Ingredients.Add(lentils);
+        await Db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // When
+        var response = await PutCheckAsync(lentils.Id, At("2026-03-01T10:00:00.000Z"));
+
+        // Then
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await AssertPancakesListAsync();
+    }
+
+    // ADR-S166-1 (kein US-Tag, technische API-Entscheidung; ADR-S106-3 „Protokoll-/Infrastruktur-Mechanik"):
+    // Fehlt `tappedAt` im Body, antwortet der Server 400 und ändert nichts – statt mit dem Default-Wert (Jahr 1) abzuhaken.
+    [Fact]
+    public async Task PutCheck_TappedAtMissingInBody_Returns400AndChangesNothing()
+    {
+        // Given
+        await SeedGeneratedPancakesAsync();
+        var ingredientId = await IngredientIdAsync("Mehl");
+
+        // When
+        using var body = new StringContent("{}", System.Text.Encoding.UTF8, "application/json");
+        var response = await Client.PutAsync(
+            $"/api/shopping-list/items/{ingredientId}/check", body, TestContext.Current.CancellationToken);
+
+        // Then
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        await AssertPancakesListAsync();
+    }
+
+    private async Task SeedGeneratedPancakesAsync()
+    {
+        await SeedRecipeAsync("Pfannkuchen", planned: true,
+            ("Eier", "Stück", 3m), ("Mehl", "g", 250m), ("Milch", "l", 0.5m), ("Salz", "g", null));
+        await GenerateAsync();
+    }
+
+    // Full State der übernommenen Pfannkuchen-Liste (GET und DB); je Zutat nur der abweichende Abhak-Zeitpunkt.
+    private Task AssertPancakesListAsync(
+        DateTimeOffset? eggsCheckedAt = null, DateTimeOffset? flourCheckedAt = null,
+        DateTimeOffset? milkCheckedAt = null, DateTimeOffset? saltCheckedAt = null) =>
+        AssertShoppingListWithCheckedAtAsync(
+            ("Eier", 3m, "Stück", eggsCheckedAt),
+            ("Mehl", 250m, "g", flourCheckedAt),
+            ("Milch", 0.5m, "l", milkCheckedAt),
+            ("Salz", null, null, saltCheckedAt));
+
+    private static DateTimeOffset At(string iso8601) => DateTimeOffset.Parse(iso8601, System.Globalization.CultureInfo.InvariantCulture);
+
+    private async Task<HttpResponseMessage> PutCheckAsync(string ingredientName, DateTimeOffset tappedAt) =>
+        await PutCheckAsync(await IngredientIdAsync(ingredientName), tappedAt);
+
+    private Task<HttpResponseMessage> PutCheckAsync(Guid ingredientId, DateTimeOffset tappedAt) =>
+        Client.PutAsJsonAsync(
+            $"/api/shopping-list/items/{ingredientId}/check", new { tappedAt }, TestContext.Current.CancellationToken);
+
     private Task<HttpResponseMessage> GenerateAsync() =>
         Client.PostAsync("/api/shopping-list/generate", null, TestContext.Current.CancellationToken);
 
@@ -290,15 +465,22 @@ public class ShoppingListEndpointsTests(PostgresContainerFixture postgres) : End
     }
 
     // Prüft GET (in dieser Reihenfolge) und DB (Full State, ohne Reihenfolge) aus einer Erwartungsliste.
-    private async Task AssertShoppingListAsync(params (string Name, decimal? Quantity, string? Unit)[] expected)
+    private Task AssertShoppingListAsync(params (string Name, decimal? Quantity, string? Unit)[] expected) =>
+        AssertShoppingListWithCheckedAtAsync(expected.Select(e => (e.Name, e.Quantity, e.Unit, (DateTimeOffset?)null)).ToArray());
+
+    private async Task AssertShoppingListWithCheckedAtAsync(
+        params (string Name, decimal? Quantity, string? Unit, DateTimeOffset? CheckedAt)[] expected)
     {
-        (await GetShoppingListAsync()).Should().Equal(
-            expected.Select(e => new ShoppingListItemResponse(Name: e.Name, Quantity: e.Quantity, Unit: e.Unit)));
+        var expectedResponse = new List<ShoppingListItemResponse>();
         var expectedDb = new List<ShoppingListItemDbType>();
-        foreach (var (name, quantity, _) in expected)
+        foreach (var (name, quantity, unit, checkedAt) in expected)
         {
-            expectedDb.Add(new ShoppingListItemDbType { IngredientId = await IngredientIdAsync(name), Quantity = quantity });
+            var ingredientId = await IngredientIdAsync(name);
+            expectedResponse.Add(new ShoppingListItemResponse(
+                IngredientId: ingredientId, Name: name, Quantity: quantity, Unit: unit, CheckedAt: checkedAt));
+            expectedDb.Add(new ShoppingListItemDbType { IngredientId = ingredientId, Quantity = quantity, CheckedAt = checkedAt });
         }
+        (await GetShoppingListAsync()).Should().Equal(expectedResponse);
         (await GetShoppingListItemsFromDbAsync()).Should().BeEquivalentTo(expectedDb);
     }
 
@@ -312,5 +494,6 @@ public class ShoppingListEndpointsTests(PostgresContainerFixture postgres) : End
     private Task<Guid> IngredientIdAsync(string name) =>
         Db.Ingredients.Where(i => i.Name == name).Select(i => i.Id).SingleAsync(TestContext.Current.CancellationToken);
 
-    private sealed record ShoppingListItemResponse(string Name, decimal? Quantity, string? Unit);
+    private sealed record ShoppingListItemResponse(
+        Guid IngredientId, string Name, decimal? Quantity, string? Unit, DateTimeOffset? CheckedAt);
 }

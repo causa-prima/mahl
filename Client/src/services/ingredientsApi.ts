@@ -4,6 +4,7 @@ import { toUnexpectedError } from '../types/apiError'
 import type { ApiError } from '../types/apiError'
 import type { ETag, Ingredient, IngredientId, IngredientName, NewIngredient, Unit } from '../domain/ingredient'
 import { conditionalGetJson } from './conditionalGet'
+import { jsonHeaders } from './sendRequest'
 
 // ADR-S004-1: 409-Body von POST /api/ingredients bei soft-deleted-Duplikat. Nur `id` wird
 // konsumiert (der `code` ist der einzig mögliche POST-409-Grund, kein zusätzlicher Zweig nötig).
@@ -43,7 +44,7 @@ export function createIngredient(ingredient: NewIngredient): ResultAsync<CreateI
   return ResultAsync.fromPromise(
     fetch('/api/ingredients', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: jsonHeaders,
       body: JSON.stringify(ingredient),
     }),
     toUnexpectedError,
@@ -69,7 +70,7 @@ export function restoreIngredient(id: IngredientId, name: IngredientName, baseUn
   return ResultAsync.fromPromise(
     fetch(`/api/ingredients/${id}/restore`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: jsonHeaders,
       body: JSON.stringify({ name, baseUnit }),
     }),
     toUnexpectedError,

@@ -4,6 +4,7 @@ import type { ApiError } from '../types/apiError'
 import type { NewRecipe, Recipe, RecipeSummary } from '../domain/recipe'
 import { conditionalGetJson } from './conditionalGet'
 import { toFieldErrors } from './fieldErrors'
+import { jsonHeaders } from './sendRequest'
 
 export function fetchRecipes(): ResultAsync<readonly RecipeSummary[], ApiError> {
   // ADR-S084-3: GET nutzt HTTP-Conditional-Requests (If-None-Match / 304).
@@ -27,7 +28,7 @@ export function createRecipe(recipe: Readonly<NewRecipe>): ResultAsync<Recipe, A
   return ResultAsync.fromPromise(
     fetch('/api/recipes', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: jsonHeaders,
       body: JSON.stringify(recipe),
     }),
     toUnexpectedError,
