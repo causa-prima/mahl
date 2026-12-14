@@ -28,14 +28,13 @@ function givenServer(options: Readonly<{ writeGate?: Promise<void>; recipes?: re
       writes('PUT')
       await options.writeGate
       const recipe = recipes.find((r) => r.id === params.id)
-      // eslint-disable-next-line functional/immutable-data, functional/no-conditional-statements -- Server-Zustand des Tests
+      // eslint-disable-next-line functional/no-conditional-statements -- Server-Zustand des Tests
       if (recipe && !state.planned.some((p) => p.id === recipe.id)) state.planned.push(recipe)
       return new HttpResponse(null, { status: 204 })
     }),
     http.delete('/api/planned-recipes/:id', async ({ params }) => {
       writes('DELETE')
       await options.writeGate
-      // eslint-disable-next-line functional/immutable-data -- Server-Zustand des Tests
       state.planned = state.planned.filter((p) => p.id !== params.id)
       return new HttpResponse(null, { status: 204 })
     }),
@@ -43,7 +42,6 @@ function givenServer(options: Readonly<{ writeGate?: Promise<void>; recipes?: re
   return {
     writes,
     planElsewhere: (recipe: Summary) => {
-      // eslint-disable-next-line functional/immutable-data -- anderes Gerät ändert den Server-Zustand
       state.planned.push(recipe)
     },
   }
@@ -183,7 +181,6 @@ describe('Rezepte vormerken', () => {
   ] as const)('PlanningToggle_ResponsePending_ShowsOldStateUntilServerAnswers ($richtung)', async ({ method, planned, before, after }) => {
     // Given: der Server hält die Antwort auf das Vormerken bzw. Aufheben offen, bis der Test sie freigibt
     const gate: { release: () => void } = { release: () => undefined }
-    // eslint-disable-next-line functional/immutable-data -- Deferred: der Test gibt die Antwort frei
     const writeGate = new Promise<void>((resolve) => { gate.release = resolve })
     const { writes } = givenServer({ writeGate, planned })
     renderApp('/recipes')

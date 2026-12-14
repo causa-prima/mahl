@@ -15,9 +15,12 @@ import type { Result, ResultAsync } from 'neverthrow'
 export function useResultMutation<TData, TError, TVariables>(
   fn: (variables: TVariables) => ResultAsync<TData, TError>,
   onSuccess: (data: TData) => void,
+  // Mit Schlüssel lassen sich die laufenden Mutationen dieser Art von außen lesen (useMutationState).
+  mutationKey?: readonly unknown[],
 ): readonly [(variables: TVariables) => void, TError | undefined, boolean, () => void] {
   const [error, setError] = useState<TError | undefined>(undefined)
   const mutation = useMutation<Result<TData, TError>, Error, TVariables>({
+    mutationKey,
     // Promise.resolve flacht die ResultAsync (thenable) zu Promise<Result> ab –
     // React Query erwartet ein echtes Promise, nicht das ResultAsync selbst.
     mutationFn: (variables: TVariables) => Promise.resolve(fn(variables)),

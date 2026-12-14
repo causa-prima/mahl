@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect, vi } from 'vitest'
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { delay, http, HttpResponse } from 'msw'
 import { server } from '../mocks/server'
 import { renderApp } from '../test/renderApp'
@@ -158,29 +158,36 @@ const eierItem = aShoppingListItem({ name: 'Eier', quantity: 3, unit: 'Stück' }
 const mehlItem = aShoppingListItem({ name: 'Mehl', quantity: 250, unit: 'g' })
 const milchItem = aShoppingListItem({ name: 'Milch', quantity: 0.5, unit: 'l' })
 const salzItem = aShoppingListItem({ name: 'Salz' })
-const pancakeItems = [eierItem, mehlItem, milchItem, salzItem]
-const eier = ['Eier', `3${nbsp}Stück`]
-const mehl = ['Mehl', `250${nbsp}g`]
-const milch = ['Milch', `0,5${nbsp}l`]
-const salz = ['Salz']
-
+const pancakeItems = [eierItem, mehlItem, milchItem, salzItem] as const
+const threeItems = [eierItem, mehlItem, milchItem] as const
+const eier = ['Eier', `3${nbsp}Stück`] as const
+const mehl = ['Mehl', `250${nbsp}g`] as const
+const milch = ['Milch', `0,5${nbsp}l`] as const
+const salz = ['Salz'] as const
 type CheckRequest = { readonly ingredientId: string; readonly tappedAt: string }
 
-// Der Server liefert die Einträge in dieser Reihenfolge und nimmt das Abhaken mit 204 an. Die Abrufe der Liste und
-// die Anfragen zum Abhaken stehen zur Prüfung bereit.
-function serveShoppingList(items: readonly object[], answerCheck: () => Promise<void> = () => Promise.resolve()) {
+// Der Server liefert die Einträge in dieser Reihenfolge und nimmt das Abhaken mit 204 an. Ein Eintrag, dessen Abhaken
+// der Server beantwortet hat, steht in jeder weiteren Liste mit dem Tipp-Zeitpunkt abgehakt; ein Tipp, den er noch
+// nicht beantwortet hat, ist ihm unbekannt. Die Abrufe der Liste und die Anfragen zum Abhaken stehen zur Prüfung bereit.
+function serveShoppingList(items: readonly object[], answerCheck: (ingredientId: string) => Promise<void> = () => Promise.resolve()) {
   const checkRequests = vi.fn<(request: CheckRequest) => void>()
   const checks = () => checkRequests.mock.calls.map(([request]) => request)
   const listRequests = vi.fn()
+  const answeredRequests = vi.fn<(request: CheckRequest) => void>()
   server.use(
     http.get('/api/shopping-list', () => {
       listRequests()
-      return HttpResponse.json(items)
+      return HttpResponse.json(items.map((item) => {
+        const answer = answeredRequests.mock.calls.find(([request]) => request.ingredientId === (item as CheckRequest).ingredientId)
+        return answer === undefined ? item : { ...item, checkedAt: answer[0].tappedAt }
+      }))
     }),
     http.put('/api/shopping-list/items/:ingredientId/check', async ({ params, request }) => {
       const { tappedAt } = (await request.json()) as { tappedAt: string }
-      checkRequests({ ingredientId: String(params.ingredientId), tappedAt })
-      await answerCheck()
+      const checkRequest = { ingredientId: String(params.ingredientId), tappedAt }
+      checkRequests(checkRequest)
+      await answerCheck(checkRequest.ingredientId)
+      answeredRequests(checkRequest)
       return new HttpResponse(null, { status: 204 })
     }),
   )
@@ -248,6 +255,70 @@ describe('Einkaufsliste-Seite: Abhaken', () => {
     ])
   })
 
+  // Szenario: Abhaken wartet nicht auf den Server
+  it('US303_HappyPath_ShoppingListPage_TapWhileResponsePending_MovesImmediatelyAndOtherTilesStayTappable', async () => {
+    // Given: die Einkaufsliste zeigt Eier, Mehl und Milch, alle offen; der Server beantwortet "Eier" erst, wenn der
+    //   Test es freigibt; die Uhr des Geräts läuft zwischen den Tipps
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-03-01T10:00:00Z'))
+    const eierGate = gate()
+    const { checks, listRequests } = serveShoppingList(threeItems, (id) => (id === eierId ? eierGate.opened : Promise.resolve()))
+    const { queryClient } = renderApp('/shopping-list')
+
+    // When: ich auf den offenen Eintrag "Eier" klicke
+    await tap('Eier')
+    // And: ich auf den offenen Eintrag "Mehl" klicke, solange die Antwort für "Eier" aussteht
+    vi.setSystemTime(new Date('2026-03-01T10:00:05Z'))
+    await tap('Mehl')
+
+    // Then: solange die Antwort für "Eier" aussteht, steht offen nur Milch, "Abgehakt" zeigt Mehl, dann Eier
+    await waitFor(() => { expect(checks()).toHaveLength(2) })
+    expect(listedItems()).toEqual([milch])
+    expect(listedItems('Abgehakt')).toEqual([mehl, eier])
+    // MUI markiert eine gesperrte Kachel (div, kein Formular-Element) mit aria-disabled; toBeEnabled sähe das nicht
+    expect(screen.getByRole('button', { name: /^Milch/ })).not.toHaveAttribute('aria-disabled', 'true')
+
+    // And: nach der Antwort für "Eier" bleibt der Stand, und die Liste wurde nicht neu geladen
+    eierGate.open()
+    // Der Stand gilt schon vor der Antwort (Überlagerung); geprüft wird erst, wenn die Antwort verarbeitet ist und
+    //   kein Abruf mehr läuft – sonst wäre die Prüfung auch bei einem Neuladen nach der Antwort grün
+    await waitFor(() => { expect([queryClient.isMutating(), queryClient.isFetching()]).toEqual([0, 0]) })
+    expect(listedItems('Abgehakt')).toEqual([mehl, eier])
+    expect(listedItems()).toEqual([milch])
+    // ADR-S164-1: Eine Antwort lädt die Liste nicht neu – der Server kennt "Eier" erst jetzt, eine neu geladene Liste
+    //   könnte eine andere noch ausstehende Änderung zurückspringen lassen
+    expect(listRequests).toHaveBeenCalledTimes(1)
+  })
+
+  // ADR-S106-3
+  // Vertrag aus dem Kopf von features/shopping-lists-us-303.feature, Abschnitt „Regeln“: „Trifft die Antwort einer
+  // Anfrage ein, während eine andere noch aussteht, bleibt deren Kachel, wo sie ist – auch wenn die Liste dabei neu
+  // geladen wird und der Server den anderen Tipp noch nicht kennt“ (ADR-S164-1). Kein Szenario treibt den Test.
+  it('ShoppingListPage_ResponseArrivesWhileOtherPending_ListReload_KeepsPendingTileInPlace', async () => {
+    // Given: der Server beantwortet "Eier" nicht und "Mehl" sofort; seine Liste führt nur "Mehl" als abgehakt
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-03-01T10:00:00Z'))
+    const eierGate = gate()
+    const { listRequests } = serveShoppingList(threeItems, (id) => (id === eierId ? eierGate.opened : Promise.resolve()))
+    const { queryClient } = renderApp('/shopping-list')
+    await tap('Eier')
+    vi.setSystemTime(new Date('2026-03-01T10:00:05Z'))
+    await tap('Mehl')
+    // Die Antwort für "Mehl" ist beim Client verarbeitet, nur die für "Eier" steht aus
+    await waitFor(() => { expect(queryClient.isMutating()).toBe(1) })
+
+    // When: die Liste wird neu geladen, während "Eier" aussteht
+    await act(() => queryClient.refetchQueries())
+
+    // Then: die Liste wurde neu geladen, und "Eier" bleibt abgehakt, wo es war
+    expect(listRequests).toHaveBeenCalledTimes(2)
+    expect(listedItems('Abgehakt')).toEqual([mehl, eier])
+    expect(listedItems()).toEqual([milch])
+    // Aufräumen: die zurückgehaltene Antwort freigeben und abwarten, damit sie nicht in den nächsten Test läuft
+    eierGate.open()
+    await waitFor(() => { expect(queryClient.isMutating()).toBe(0) })
+  })
+
   // ADR-S106-3
   // Vertrag aus dem Kopf von features/shopping-lists-us-303.feature, Abschnitt „Regeln“: „Nach Namen sortiert nur der
   // Server“ (ADR-S142-1) – das Gerät teilt die Einträge nur auf die beiden Bereiche auf. Kein Szenario treibt den
@@ -300,10 +371,9 @@ describe('Einkaufsliste-Seite: Abhaken', () => {
     // When: ich auf den offenen Eintrag "Mehl" klicke
     await tap('Mehl')
 
-    // Then: bei ausstehender Antwort ist die Kachel weder gesperrt noch gibt es Spinner oder Meldung
+    // Then: bei ausstehender Antwort steht Mehl schon im Bereich "Abgehakt"; es gibt weder Spinner noch Meldung
     await waitFor(() => { expect(checks()).toHaveLength(1) })
-    // MUI markiert eine gesperrte Kachel (div, kein Formular-Element) mit aria-disabled; toBeEnabled sähe das nicht
-    expect(screen.getByRole('button', { name: /^Mehl/ })).not.toHaveAttribute('aria-disabled', 'true')
+    expect(listedItems('Abgehakt')).toEqual([mehl])
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(screen.queryByRole('status')).not.toBeInTheDocument()

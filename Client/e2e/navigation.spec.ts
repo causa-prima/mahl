@@ -16,7 +16,7 @@ const pages = {
 } as const
 
 type PageName = keyof typeof pages
-const pageNames = Object.keys(pages) as PageName[]
+const pageNames = Object.keys(pages) as readonly PageName[]
 
 async function gotoPage(page: Readonly<Page>, name: PageName): Promise<void> {
   await page.goto(pages[name])

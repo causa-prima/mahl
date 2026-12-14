@@ -18,7 +18,6 @@ describe('deleteIngredient', () => {
     const capture: { current: { id: string; ifMatch: string | null } | undefined } = { current: undefined }
     server.use(
       http.delete('/api/ingredients/:id', ({ params, request }) => {
-        // eslint-disable-next-line functional/immutable-data -- Capture: Request für Then-Block festhalten
         capture.current = { id: String(params.id), ifMatch: request.headers.get('If-Match') }
         return new HttpResponse(null, { status: 204 })
       }),

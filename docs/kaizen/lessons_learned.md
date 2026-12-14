@@ -218,3 +218,29 @@ Kombinationen, Anker und CM-Bezug.
   Was: Beim Umbau des Datenzugriffs (ohne rohes SQL) lud der Backend-Subagent die benötigten Zutaten vor der Transaktion; ein gleichzeitiges Vormerken hätte zwischen Laden und Ersetzen eine veraltete Liste erzeugen können. Review-Runde 5 meldete es.
   Warum: Laden und Schreiben wurden als getrennte Schritte gebaut; dass das Laden zur Konsistenz gehört, stand nur im Auftrag.
   Behandelt: begründet keine: Gewicht zu klein, im Review-Loop behoben
+
+## Session 167 – 2026-12-14
+
+- **LL-S167-1 – Fixtures als readonly typisiert behauptet, ohne die Typen anzusehen**
+  Quelle: Orchestrator
+  Stufe: DURCHGERUTSCHT seit S167 (an den User)
+  Gefunden durch: ANDERER AGENT; durchgelassen von: Abwägung auf Nachfrage des Users (kein Gegenlesen vorgesehen)
+  Tätigkeit: AUSSAGE
+  Fehlgriff: UNGEPRÜFT
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: regelquellen 91b0503b --bis 1828: KPI-kommunikation geladen (Z. 8, SessionStart))
+  Was: In der Abwägung zu immutable-data in Tests stand, die geteilten Testdaten seien readonly typisiert und der Compiler schütze sie; dazu 7 statt 5 betroffene Dateien. Der User entschied darauf. Tatsächlich hatten 8 Modul-Fixtures abgeleitete, veränderliche Typen; ohne die Regel wäre ihre Mutation unbemerkt geblieben.
+  Warum: Die Prämisse wurde aus der Erwartung abgeleitet, nicht an den Fixtures nachgesehen; die Kennzeichnung „abgeleitet, nicht als Experiment geprüft“ verdeckte, dass gar nichts angesehen war.
+  Behandelt: Vor der Umsetzung korrigiert, User entschied neu (Regel für Modul-Variablen, Fixtures readonly, per Probe und tsc-Gegenprobe belegt); Rückfall an CM-S163-1 vermerkt
+  CM-Bezug: CM-S163-1
+
+- **LL-S167-2 – Test-Review gab einen Warte-Schritt frei, der schon vor der Antwort erfüllt war**
+  Quelle: Orchestrator
+  Stufe: GEFANGEN
+  Gefunden durch: REVIEW; durchgelassen von: Test-Review (IMP-test-review)
+  Tätigkeit: PRÜFURTEIL
+  Fehlgriff: PRÜFUNG UNTAUGLICH
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: regelquellen 91b0503b --bis 1360 (Freigabe-Anker run-3): KPI-kommunikation geladen (Z. 8, SessionStart), IMP-test-review geladen (Z. 1097, Skill))
+  Was: US-303 run-3: Freigegebener Komponententest prüfte nach eierGate.open() sofort, dass die Liste nicht neu geladen wurde – erfüllt, bevor die Antwort wirken konnte; ein Neuladen nach der letzten Antwort wäre durchgerutscht. Zwei Review-Auditoren fanden es unabhängig; behoben mit Warten auf isMutating/isFetching 0.
+  Warum: Die Freigabe prüfte Deckung, Full-State und Testdaten je Punkt, fragte aber nicht, ob der Schritt ohne das Verhalten anders ausgefallen wäre. Wiederholung von LL-S166-5.
+  Behandelt: Im Review-Loop behoben; Rückfall an CM-S116-1, CM-S101-1 und CM-S070-1 vermerkt; User-Entscheid: Retro wählt die Form (entworfener Prüfpunkt vom Gegenleser verworfen, Material an CM-S116-1)
+  CM-Bezug: CM-S116-1

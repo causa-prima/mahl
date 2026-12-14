@@ -27,6 +27,19 @@ export function toShoppingListButton(page: Readonly<Page>) {
   return page.getByRole('button', { name: 'Zutaten aller vorgemerkten Rezepte auf die Einkaufsliste', exact: true })
 }
 
+// „ich auf "Auf die Einkaufsliste" klicke“ – der Locator nutzt den Namen für Screenreader, deshalb wird der sichtbare
+// Text eigens geprüft.
+export async function clickToShoppingList(page: Readonly<Page>): Promise<void> {
+  await expect(toShoppingListButton(page)).toHaveText('Auf die Einkaufsliste')
+  await toShoppingListButton(page).click()
+}
+
+// „ich zur Vorgemerkt-Seite navigiere“ / „ich auf "Auf die Einkaufsliste" klicke“
+export async function transferFromPlannedPage(page: Readonly<Page>): Promise<void> {
+  await page.goto('/planned')
+  await clickToShoppingList(page)
+}
+
 // Der Leerzustand-Hinweis der Vorgemerkt-Seite.
 export function noPlannedRecipesHint(page: Readonly<Page>) {
   return page.getByText('Noch keine Rezepte vorgemerkt.')

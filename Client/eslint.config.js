@@ -6,9 +6,22 @@ import tseslint from 'typescript-eslint'
 import functional from 'eslint-plugin-functional'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
+// Schaltet den prozessweiten Cache von is-immutable-type ab (functional/prefer-immutable-types). eslint-plugin-
+// functional 10.0.1 nutzt ihn immer, außer bei NODE_ENV=test, und liest die Variable bei jeder Prüfung – das Setzen
+// hier wirkt also für jeden Aufrufweg, der diese Datei lädt. Der Cache-Schlüssel (getRecursionIdentity) ist für alle
+// readonly-Arrays derselbe; weil ESLint die Dateien in der Reihenfolge prüft, in der ihr Lesen fertig wird, meldete
+// die Regel sporadisch ReadonlyShallow an durchgehend readonly Code. Ohne den globalen Cache ist das Ergebnis stabil;
+// innerhalb eines Typs mit zwei readonly-Arrays kann die Regel weiterhin einen Verstoß übersehen (TD in
+// docs/tech-debt.md, „prefer-immutable-types übersieht …“). Nebenwirkung: typescript-estree zeigt dann Warnungen zu
+// veralteten AST-Eigenschaften an; Laufzeit ~4 s mehr je vollem Lauf.
+process.env.NODE_ENV = 'test'
+
 // Meldung des Snackbar-Import-Guards (Block unten) – eine Quelle für alle gesperrten Importformen.
 const SNACKBAR_GUARD_MESSAGE =
   'Snackbar nur unter src/components/ importieren. Für „Rückgängig"-Toasts die geteilte Komponente src/components/UndoToast.tsx nutzen (ADR-S112-5).'
+
+// Test-Override „Veränderlicher Zustand in Tests" (unten): Variablen auf Modulebene durchgehend unveränderlich.
+const TEST_MODULE_VARIABLES = { enforcement: 'ReadonlyDeep', ignoreInFunctions: true, ignoreInferredTypes: false }
 
 export default defineConfig([
   globalIgnores(['dist', '.stryker-tmp']),
@@ -113,6 +126,34 @@ export default defineConfig([
     rules: {
       'max-lines-per-function': 'off',
       'max-lines': 'off',
+    },
+  },
+
+  // --- Veränderlicher Zustand in Tests: erlaubt im Test, verboten auf Modulebene ---
+  // Ein Test-Setup ist absichtlich veränderlich: MSW-Handler schalten per `let` um, Capture-Objekte
+  // halten Requests für den Then-Block, Deferreds geben Antworten frei. immutable-data und no-let
+  // brachten hier nur stereotype Suppressionen und Umwege (vi.fn als Liste). Was in Tests
+  // wirklich schadet, sind geteilte Daten auf Modulebene, die ein Test für alle folgenden verändert –
+  // dafür verlangt prefer-immutable-types dort einen durchgehend unveränderlichen Typ, auch wenn er
+  // abgeleitet ist; danach blockt der Compiler jede Mutation. Lücken: Daten auf describe-Ebene (der
+  // Rumpf gilt der Regel als Funktion); per Spread aus readonly-Feldern kopierte Objekte (die Regel hält
+  // sie für unveränderlich, TypeScript nicht – Builder deshalb mit readonly-Rückgabetyp); TD
+  // „prefer-immutable-types übersieht …" (docs/tech-debt.md). Guideline: CGT-test-code.
+  // Die Optionen außer `variables` wiederholen die aus functional.configs.recommended (Stand 10.0.1);
+  // eine Regel-Angabe ersetzt die Optionen, statt sie zu ergänzen.
+  {
+    files: ['**/*.{test,spec}.{ts,tsx}'],
+    rules: {
+      'functional/immutable-data': 'off',
+      'functional/no-let': 'off',
+      'functional/prefer-immutable-types': ['error', {
+        enforcement: 'None',
+        variables: TEST_MODULE_VARIABLES,
+        overrides: [
+          { specifiers: [{ from: 'lib' }, { from: 'package' }], options: { ignoreInferredTypes: true, parameters: { enforcement: 'ReadonlyShallow' }, variables: TEST_MODULE_VARIABLES } },
+          { specifiers: { from: 'file' }, options: { ignoreInferredTypes: true, parameters: { enforcement: 'ReadonlyDeep' }, variables: TEST_MODULE_VARIABLES } },
+        ],
+      }],
     },
   },
 

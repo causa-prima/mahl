@@ -8,8 +8,8 @@ import { nbsp } from '../test/nbsp'
 import { gate } from '../test/gate'
 
 const hint = 'Noch keine Rezepte vorgemerkt.'
-const potatoSoup = { id: '3f2b8c1e-0000-4000-8000-000000000503', title: 'Kartoffelsuppe' }
-const pancakes = { id: '3f2b8c1e-0000-4000-8000-000000000501', title: 'Pfannkuchen' }
+const potatoSoup = { id: '3f2b8c1e-0000-4000-8000-000000000503', title: 'Kartoffelsuppe' } as const
+const pancakes = { id: '3f2b8c1e-0000-4000-8000-000000000501', title: 'Pfannkuchen' } as const
 
 // Zustandsbehafteter Server (ADR-S153-1: idempotentes PUT/DELETE auf die Rezept-ID, 204). GET liefert
 // wie der echte Server alphabetisch (ADR-S142-1). `planned` hält die IDs der Vormerkungen; die
@@ -18,9 +18,7 @@ const pancakes = { id: '3f2b8c1e-0000-4000-8000-000000000501', title: 'Pfannkuch
 // `deleteGate`: Das DELETE antwortet (und ändert den Serverzustand) erst, wenn das Tor aufgeht.
 function plannedServer(initial: readonly { id: string; title: string }[], deleteGate: Promise<void> = Promise.resolve()) {
   const all = [potatoSoup, pancakes]
-  // eslint-disable-next-line functional/no-let -- MSW-Handler-Zustand: GET vor/nach Entfernen/Vormerken
   let planned: readonly string[] = initial.map((r) => r.id)
-  // eslint-disable-next-line functional/no-let -- MSW-Handler-Zustand: IDs, deren DELETE abgeschlossen ist
   let finishedDeletes: readonly string[] = []
   const deleted = vi.fn<(id: string) => void>()
   const put = vi.fn<(id: string) => void>()

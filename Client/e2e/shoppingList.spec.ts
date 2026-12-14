@@ -1,4 +1,4 @@
-import type { APIRequestContext, Page } from '@playwright/test'
+import type { APIRequestContext } from '@playwright/test'
 import { test, expect } from './fixtures'
 import { holdNextRequest } from './holdRequest'
 import { planRecipeViaApi, unplanRecipeViaApi } from './api/plannedRecipesApi'
@@ -6,22 +6,11 @@ import { seedRecipesWithIngredientsViaApi, seedRecipesWithSaltViaApi } from './a
 import { generateShoppingListViaApi } from './api/shoppingListApi'
 import { exactly } from './exactText'
 import { navEntry } from './pages/navigation'
-import { noPlannedRecipesHint, plannedEntries, toRecipeListLink, toShoppingListButton } from './pages/plannedRecipesPage'
+import {
+  clickToShoppingList, noPlannedRecipesHint, plannedEntries, toRecipeListLink, toShoppingListButton, transferFromPlannedPage,
+} from './pages/plannedRecipesPage'
 import { emptyShoppingListHint, expectShoppingList, expectShoppingListPage, toPlannedRecipesLink } from './pages/shoppingListPage'
 import type { ShoppingListRow } from './pages/shoppingListPage'
-
-// And: ich auf "Auf die Einkaufsliste" klicke – der Locator nutzt den Namen für Screenreader, deshalb wird der
-// sichtbare Text eigens geprüft.
-async function clickToShoppingList(page: Readonly<Page>): Promise<void> {
-  await expect(toShoppingListButton(page)).toHaveText('Auf die Einkaufsliste')
-  await toShoppingListButton(page).click()
-}
-
-// When: ich zur Vorgemerkt-Seite navigiere / And: ich auf "Auf die Einkaufsliste" klicke
-async function transferFromPlannedPage(page: Readonly<Page>): Promise<void> {
-  await page.goto('/planned')
-  await clickToShoppingList(page)
-}
 
 // Given: das Rezept "Pfannkuchen" mit der Zutat "<Zeile Pfannkuchen>" ist vorgemerkt / And: das Rezept "Waffeln" mit
 // der Zutat "<Zeile Waffeln>" ist vorgemerkt – die gemeinsame Vorbedingung der beiden Grundrisse.

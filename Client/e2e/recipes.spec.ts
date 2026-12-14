@@ -11,7 +11,7 @@ import { navEntry } from './pages/navigation'
 import { escapeRegExp, exactly } from './exactText'
 
 // Then „sehe ich die Detailansicht des neuen Rezepts": die eigene Adresse mit der Kennung (ADR-S135-5).
-const RECIPE_DETAIL_URL = /\/recipes\/[0-9a-f-]{36}$/
+const RECIPE_DETAIL_URL: Readonly<RegExp> = /\/recipes\/[0-9a-f-]{36}$/
 
 // @US-602-happy-path
 test.describe('US602_HappyPath: Rezepte erfassen', () => {

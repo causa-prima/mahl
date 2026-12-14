@@ -75,13 +75,11 @@ type CapturedPost = {
 // `captured` undefined und der Then-Block schlägt sichtbar fehl (statt stiller
 // In-Handler-Assertion / unhandled rejection).
 function useCreateTomatenHandlers(): { current: CapturedPost | undefined } {
-  // eslint-disable-next-line functional/no-let -- MSW-Handler-Umschaltung: GET vor/nach POST
   let created = false
   const capture: { current: CapturedPost | undefined } = { current: undefined }
   server.use(
     http.get('/api/ingredients', () => HttpResponse.json(created ? [tomaten] : [])),
     http.post('/api/ingredients', async ({ request }) => {
-      // eslint-disable-next-line functional/immutable-data -- Capture: Request für Then-Block festhalten
       capture.current = {
         body: await request.json(),
         contentType: request.headers.get('Content-Type'),
@@ -270,7 +268,6 @@ describe('IngredientsPage – Zutat anlegen', () => {
   // öffnen/befüllen/Speichern-Klick. Liefert `resolvePost`, damit jeder Test den POST selbst
   // zum gewünschten Zeitpunkt abschließt (Cleanup).
   async function renderWithPendingSave(): Promise<{ resolvePost: () => void }> {
-    // eslint-disable-next-line functional/no-let -- Resolver wird im POST-Handler befuellt
     let resolvePost: () => void = () => {}
     const postPending = new Promise<void>((resolve) => { resolvePost = resolve })
     server.use(
@@ -664,7 +661,6 @@ describe('IngredientsPage – Reopen nach fehlgeschlagenem Speichern', () => {
 // ADR-S108-2, Pflicht-Body auch für den Undo-Fall) und hält den gesendeten Body fest – Grundlage
 // für den Undo-Protokolltest weiter unten (kein eigenes Gherkin-Szenario, strukturell erzwungen).
 function useDeleteRestoreMehlHandlers(): { restoreRequestBody: { current: unknown } } {
-  // eslint-disable-next-line functional/no-let -- MSW-Handler-Zustand: GET vor/nach Löschen/Restore
   let isDeleted = false
   const restoreRequestBody: { current: unknown } = { current: undefined }
   server.use(
@@ -677,7 +673,6 @@ function useDeleteRestoreMehlHandlers(): { restoreRequestBody: { current: unknow
     http.post('/api/ingredients/:id/restore', async ({ params, request }) => {
       if (params.id !== mehl.id) return new HttpResponse(null, { status: 404 })
       isDeleted = false
-      // eslint-disable-next-line functional/immutable-data -- Capture: Restore-Body für Then-Block festhalten
       restoreRequestBody.current = await request.json()
       return HttpResponse.json(mehl, { status: 200 })
     }),
@@ -690,7 +685,6 @@ function useDeleteRestoreMehlHandlers(): { restoreRequestBody: { current: unknow
 // Blocks). Gleiches Umschalt-Prinzip wie useDeleteRestoreMehlHandlers, nur über eine Menge
 // gelöschter ids statt eines einzelnen Flags.
 function useDeleteRestoreMehlAndZuckerHandlers(): void {
-  // eslint-disable-next-line functional/no-let -- MSW-Handler-Zustand: GET vor/nach Löschen/Restore je Zutat
   let deletedIds: readonly string[] = []
   const allIngredients = [mehl, zucker]
   server.use(
@@ -894,10 +888,8 @@ describe('IngredientsPage – Undo-Toast-Verlässlichkeit', () => {
 // Refetch nach dem aufgelösten DELETE echt auf die leere Liste umschaltet – sonst könnte das
 // Cleanup unten (Warten auf verschwundene Liste) nie zutreffen.
 async function renderWithPendingDelete(): Promise<{ resolveDelete: () => void }> {
-  // eslint-disable-next-line functional/no-let -- Resolver wird im DELETE-Handler befuellt
   let resolveDelete: () => void = () => {}
   const deletePending = new Promise<void>((resolve) => { resolveDelete = resolve })
-  // eslint-disable-next-line functional/no-let -- MSW-Handler-Zustand: GET vor/nach dem DELETE
   let isDeleted = false
   server.use(
     http.get('/api/ingredients', () => HttpResponse.json(isDeleted ? [] : [mehl])),
@@ -979,9 +971,7 @@ function useReactivateSoftDeletedHandlers(
     http.post('/api/ingredients', () =>
       HttpResponse.json({ code: 'ingredient_soft_deleted', id }, { status: 409 })),
     http.post(`/api/ingredients/${id}/restore`, async ({ request }) => {
-      // eslint-disable-next-line functional/immutable-data -- Capture: Restore-Body/-Header für Then-Block/GET-Echo festhalten
       restoreRequestBody.current = await request.json()
-      // eslint-disable-next-line functional/immutable-data -- Capture: s.o.
       restoreContentType.current = request.headers.get('Content-Type')
       return HttpResponse.json(
         { id, ...(restoreRequestBody.current as { name: string; baseUnit: string }), etag: '"00000001"' },
@@ -1110,7 +1100,6 @@ describe('IngredientsPage – Zutat reaktivieren', () => {
   // Zeile über den transparenten 409-soft-deleted-Restore-Umweg (ADR-S051-4) – kombiniert GET/DELETE
   // mit dem für diesen Fall bislang fehlenden POST-/api/ingredients-Pfad (409) + Restore (200).
   function useDeleteThenRecreateMehlHandlers(): void {
-    // eslint-disable-next-line functional/no-let -- MSW-Handler-Zustand: GET/POST vor/nach Löschen/Restore
     let isDeleted = false
     server.use(
       http.get('/api/ingredients', () => HttpResponse.json(isDeleted ? [] : [mehl])),
@@ -1166,7 +1155,6 @@ describe('IngredientsPage – Zutat reaktivieren', () => {
 // Restore-Aufruf den bereits aktiven FREMDEN Stand ("Koriander"/"Töpfchen") – unabhängig von der
 // eigenen Eingabe ("Bund"), weil der Client den fremden Schreibvorgang nicht überschreiben darf.
 function useReactivationConflictHandlers(id: string): void {
-  // eslint-disable-next-line functional/no-let -- MSW-Handler-Zustand: GET vor/nach dem Restore-Konflikt
   let isResolved = false
   const activeIngredient = { id, name: 'Koriander', baseUnit: 'Töpfchen', etag: '"00000002"' } as const
   server.use(
@@ -1276,9 +1264,7 @@ describe('IngredientsPage – Reaktivierungs-Konflikt', () => {
   // (Code-Kommentar dort, tragende Entscheidung ADR-S111-3): räumt einen noch sichtbaren
   // Hinweis weg, wenn danach ein normales Anlegen gelingt.
   function useReactivationConflictThenPlainCreateHandlers(id: string): void {
-    // eslint-disable-next-line functional/no-let -- MSW-Handler-Zustand: GET vor/nach Konflikt/Erfolg
     let isResolved = false
-    // eslint-disable-next-line functional/no-let -- MSW-Handler-Zustand: s.o.
     let created = false
     const activeIngredient = { id, name: 'Koriander', baseUnit: 'Töpfchen', etag: '"00000002"' } as const
     const zwiebel = { id: 'zwiebel-id', name: 'Zwiebel', baseUnit: 'Stück', etag: '"00000003"' } as const

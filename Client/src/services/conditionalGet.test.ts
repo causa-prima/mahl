@@ -28,7 +28,6 @@ describe('conditionalGetJson', () => {
     const body: readonly Item[] = [{ id: '1', name: 'Tomaten' }]
     server.use(
       http.get(URL, ({ request }) => {
-        // eslint-disable-next-line functional/immutable-data -- Capture: Request-Header für Then-Block festhalten
         capture.current = request.headers.get('If-None-Match')
         return HttpResponse.json(body, { headers: { ETag: ETAG_1 } })
       }),
@@ -48,7 +47,6 @@ describe('conditionalGetJson', () => {
     const capture: { current: string | null | undefined } = { current: undefined }
     server.use(
       http.get(URL, ({ request }) => {
-        // eslint-disable-next-line functional/immutable-data -- Capture: Request-Header für Then-Block festhalten
         capture.current = request.headers.get('If-None-Match')
         return HttpResponse.json([{ id: '1', name: 'Tomaten' }], { headers: { ETag: ETAG_1 } })
       }),
@@ -67,7 +65,6 @@ describe('conditionalGetJson – Cache & 304', () => {
   it('liefert bei 304 den gecachten Body aus der vorherigen 200-Antwort', async () => {
     // Given: erster GET liefert 200 mit Body + ETag; danach antwortet der Server 304
     const cachedBody: readonly Item[] = [{ id: '1', name: 'Tomaten' }]
-    // eslint-disable-next-line functional/no-let -- MSW-Handler-Umschaltung: 200 beim ersten, 304 beim zweiten GET
     let firstCall = true
     server.use(
       http.get(URL, () => {
@@ -92,11 +89,9 @@ describe('conditionalGetJson – Cache & 304', () => {
     // Given: erster GET liefert ETAG_1, zweiter GET liefert 200 mit neuem ETAG_2
     const captures: string[] = []
     const etagsPerCall = [ETAG_1, ETAG_2] as const
-    // eslint-disable-next-line functional/no-let -- MSW-Handler-Umschaltung: ETag pro Aufruf wechseln
     let call = 0
     server.use(
       http.get(URL, ({ request }) => {
-        // eslint-disable-next-line functional/immutable-data -- Capture: gesendete If-None-Match-Header sammeln
         captures.push(request.headers.get('If-None-Match') ?? '<none>')
         const etag = etagsPerCall[call] ?? ETAG_2
         call += 1

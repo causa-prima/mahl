@@ -64,13 +64,15 @@ const updatedItem = { ...item, name: 'Tomaten' };
 const updatedList = [...list, newItem];
 ```
 
-**Bekannte Falle – Immutability-Fehler ohne Codeursache.** `functional/prefer-immutable-types`
-meldete zweimal (S148, S151) auf unverändertem Code „Parameter should have an immutability of at
-least ReadonlyDeep (actual: ReadonlyShallow)" an `Client/e2e/api/recipesApi.ts:29:78`, jeweils
-im ersten ESLint-Lauf nach Edits an anderen Dateien; ein zweiter Lauf war sauber. Meldet die
-Regel an einer Datei, die du nicht geändert hast und deren Typ durchgehend `readonly` ist, erst
-erneut laufen lassen, bevor du suchst. Ursache unbekannt; vermutet, ungeprüft: Das Plugin speichert
-Typ-Immutabilität dateiübergreifend zwischen, und das Ergebnis hängt von der Lint-Reihenfolge ab.
+**Bekannte Falle – verschachtelte readonly-Arrays.** `functional/prefer-immutable-types` stützt
+sich auf `is-immutable-type`, und das unterscheidet verschachtelte `readonly X[]` nicht nach ihrem
+Elementtyp: Alle teilen sich einen Cache-Eintrag. Mit dem prozessweiten Cache hing das Ergebnis
+deshalb von der Reihenfolge ab, in der ESLint die Dateien prüft. Die Regel meldete sporadisch
+„ReadonlyShallow“ an durchgehend `readonly` Code. Dieser Cache ist abgeschaltet
+(Begründung in `Client/eslint.config.js`), die Ergebnisse sind damit stabil. Es bleibt die Umkehrung:
+Hat ein benannter Typ mehrere readonly-Arrays, kann die Regel ein Array mit veränderlichem Element
+übersehen. Beim Entwerfen solcher Typen deshalb das Element selbst durchgehend `readonly` schreiben,
+statt sich auf die Regel zu verlassen.
 
 ---
 
@@ -451,13 +453,14 @@ Diese Richtlinie gilt für Test-Code mit den folgenden Abschwächungen:
 
 **Anwenden:**
 - Branded Types auch in Tests verwenden (sofern verfügbar) – keine nackten Strings für IDs
-- Testdaten als `const` / `readonly` definieren – keine mutierten Test-Fixtures
+- Testdaten, die mehrere Tests teilen (Modul- oder `describe`-Ebene), durchgehend unveränderlich typisieren (`as const`, `readonly`, Builder mit readonly-Rückgabetyp): Ein Test, der sie verändert, verändert sie für alle folgenden. Auf Modulebene meldet `functional/prefer-immutable-types` einen veränderlichen Typ, mit Lücken – `describe`-Ebene, per Spread aus `readonly`-Feldern kopierte Objekte (die Regel hält sie für unveränderlich, TypeScript nicht), verschachtelte readonly-Arrays ([Immutability](#CGT-immutability), „Bekannte Falle"). Begründung und Konfiguration: Test-Override in `Client/eslint.config.js`.
 - Discriminated Unions für erwartete Zustände (z.B. `expect(result.status).toBe('success')`)
 
 **Explizit lockern:**
 - Factory Functions dürfen in Tests mit `.unwrap()` oder `._unsafeUnwrap()` aufgerufen werden, wenn der Wert bekannt gültig ist
 - `as` Type Assertions sind in Tests für bekannte Mock-Daten erlaubt
 - `try/catch` ist in Tests erlaubt – Vitest/Jest-Assertions werfen Exceptions, das ist gewollt
+- `let` und Mutation sind im Test und in Setup-Funktionen erlaubt (`functional/no-let`, `functional/immutable-data` für Testdateien aus): MSW-Handler-Zustand, Capture-Objekte, Deferreds
 
 ```typescript
 // Test-Beispiel – Brands auch in Testdaten; die Vergabe ist nominal, nichts zu entpacken
