@@ -444,6 +444,12 @@ docker rm -f -v $(docker ps -aq --filter label=reuse-id=mahl-server-tests)
 > `.csproj` trägt der User ein. Für `DeleteBehavior` ist er eingetragen; erneut nötig nur, wenn
 > generierter Code ein weiteres indirektes Paket verlangt.
 
+> **Probe-Migration (nur um den generierten Code zu sehen) wieder loswerden:** `migrations remove` baut
+> vorher, und eine leere Probe verletzt die Analyzer (gemeldet: CA1707/S101/S1186) – der Build bricht ab,
+> `remove` mit ihm. Dann die beiden Probe-Dateien in `Infrastructure/Migrations/` von Hand löschen und im
+> `MahlDbContextModelSnapshot.cs` die von `migrations add` geänderte `LastMigrationId` zurücksetzen
+> (`git diff` zeigt beides). Beobachtung eines Subagenten, nicht nachgestellt.
+
 ```bash
 dotnet ef database drop --force --project Infrastructure --startup-project Server   # drop ist deny → # --allow-once anhängen
 dotnet ef migrations remove --project Infrastructure --startup-project Server   # ohne DB: fehlgeschlagener DbCommand im Log, entfernt trotzdem

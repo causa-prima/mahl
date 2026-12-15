@@ -6,7 +6,7 @@ import { checkItemsViaApi, generateShoppingListViaApi, shoppingListIdsViaApi } f
 import { holdNextRequest } from './holdRequest'
 import { navEntry } from './pages/navigation'
 import { transferFromPlannedPage } from './pages/plannedRecipesPage'
-import { expectShoppingList, expectShoppingListPage, tapOpenItem } from './pages/shoppingListPage'
+import { expectShoppingList, expectShoppingListPage, tapCheckedItem, tapOpenItem } from './pages/shoppingListPage'
 import type { ShoppingListRow } from './pages/shoppingListPage'
 
 // Given: das Rezept "Pfannkuchen" mit den Zutaten "3 Stück Eier", "250 g Mehl", "0,5 l Milch" und "Salz" ist vorgemerkt
@@ -176,5 +176,127 @@ test.describe('US303_HappyPath: Abhaken', () => {
 
     // Then: zeigt die Einkaufsliste genau dieselben Einträge in derselben Reihenfolge
     await expectShoppingList(page, replaced)
+  })
+})
+
+// @US-303-happy-path
+test.describe('US303_HappyPath: Zurückholen', () => {
+  // Szenario: Einen abgehakten Eintrag zurückholen
+  test('US303_HappyPath_UncheckItem_OneOfThreeChecked_ReturnsToItsAlphabeticalPlaceAndStaysThere', async ({ page, request }) => {
+    // Given: das Rezept "Pfannkuchen" mit den Zutaten "3 Stück Eier", "250 g Mehl", "0,5 l Milch", "Salz" und
+    //   "100 g Zucker" ist vorgemerkt
+    const [pancakesId] = await seedRecipesWithIngredientsViaApi(
+      request,
+      { title: 'Pfannkuchen', lines: ['3 Stück Eier', '250 g Mehl', '0,5 l Milch', 'Salz', '100 g Zucker'] },
+    )
+    await planRecipeViaApi(request, pancakesId)
+
+    // And: die Zutaten der vorgemerkten Rezepte sind auf die Einkaufsliste übernommen
+    await generateShoppingListViaApi(request)
+
+    // And: auf der Einkaufsliste sind nacheinander "Eier", "Salz" und "Milch" abgehakt
+    await checkItemsViaApi(request, 'Eier', 'Salz', 'Milch')
+
+    // When: ich zur Einkaufsliste navigiere
+    await page.goto('/shopping-list')
+
+    // And: ich auf den abgehakten Eintrag "Salz" klicke
+    const salt = await tapCheckedItem(page, 'Salz')
+
+    // Then: zeigt die Einkaufsliste genau diese Einträge in dieser Reihenfolge
+    const expected: readonly ShoppingListRow[] = [
+      { section: 'offen', name: 'Mehl', quantity: '250 g' },
+      { section: 'offen', name: 'Salz', quantity: '–' },
+      { section: 'offen', name: 'Zucker', quantity: '100 g' },
+      { section: 'Abgehakt', name: 'Milch', quantity: '0,5 l' },
+      { section: 'Abgehakt', name: 'Eier', quantity: '3 Stück' },
+    ]
+    await expectShoppingList(page, expected)
+
+    // When: ich die Seite neu lade – erst, wenn keine Anfrage mehr aussteht (Step-Hinweis)
+    await salt.answered
+    await page.reload()
+
+    // Then: zeigt die Einkaufsliste genau dieselben Einträge in derselben Reihenfolge
+    await expectShoppingList(page, expected)
+  })
+})
+
+// @US-303-edge-case
+test.describe('US303_EdgeCase: Zurückholen', () => {
+  // Szenario: Ein erneut abgehakter Eintrag steht im Bereich „Abgehakt" wieder zuerst
+  test('US303_EdgeCase_UncheckItem_ThenCheckAgain_StandsFirstInCheckedArea', async ({ page, request }) => {
+    // Given: das Rezept "Pfannkuchen" mit den Zutaten "3 Stück Eier", "250 g Mehl" und "0,5 l Milch" ist vorgemerkt
+    const [pancakesId] = await seedRecipesWithIngredientsViaApi(
+      request,
+      { title: 'Pfannkuchen', lines: ['3 Stück Eier', '250 g Mehl', '0,5 l Milch'] },
+    )
+    await planRecipeViaApi(request, pancakesId)
+
+    // And: die Zutaten der vorgemerkten Rezepte sind auf die Einkaufsliste übernommen
+    await generateShoppingListViaApi(request)
+
+    // And: auf der Einkaufsliste sind nacheinander "Eier" und "Mehl" abgehakt
+    await checkItemsViaApi(request, 'Eier', 'Mehl')
+
+    // When: ich zur Einkaufsliste navigiere
+    await page.goto('/shopping-list')
+
+    // And: ich auf den abgehakten Eintrag "Eier" klicke
+    const uncheckEggs = await tapCheckedItem(page, 'Eier')
+
+    // And: ich auf den offenen Eintrag "Eier" klicke
+    const checkEggs = await tapOpenItem(page, 'Eier')
+
+    // Then: zeigt die Einkaufsliste genau diese Einträge in dieser Reihenfolge
+    const expected: readonly ShoppingListRow[] = [
+      { section: 'offen', name: 'Milch', quantity: '0,5 l' },
+      { section: 'Abgehakt', name: 'Eier', quantity: '3 Stück' },
+      { section: 'Abgehakt', name: 'Mehl', quantity: '250 g' },
+    ]
+    await expectShoppingList(page, expected)
+
+    // When: ich die Seite neu lade – erst, wenn keine Anfrage mehr aussteht (Step-Hinweis)
+    await Promise.all([uncheckEggs.answered, checkEggs.answered])
+    await page.reload()
+
+    // Then: zeigt die Einkaufsliste genau dieselben Einträge in derselben Reihenfolge
+    await expectShoppingList(page, expected)
+  })
+
+  // Szenario: Wird der letzte abgehakte Eintrag zurückgeholt, verschwindet der Bereich „Abgehakt"
+  test('US303_EdgeCase_UncheckItem_LastCheckedItem_CheckedAreaDisappears', async ({ page, request }) => {
+    // Given: das Rezept "Pfannkuchen" mit den Zutaten "250 g Mehl" und "0,5 l Milch" ist vorgemerkt
+    const [pancakesId] = await seedRecipesWithIngredientsViaApi(
+      request,
+      { title: 'Pfannkuchen', lines: ['250 g Mehl', '0,5 l Milch'] },
+    )
+    await planRecipeViaApi(request, pancakesId)
+
+    // And: die Zutaten der vorgemerkten Rezepte sind auf die Einkaufsliste übernommen
+    await generateShoppingListViaApi(request)
+
+    // And: auf der Einkaufsliste ist "Mehl" abgehakt
+    await checkItemsViaApi(request, 'Mehl')
+
+    // When: ich zur Einkaufsliste navigiere
+    await page.goto('/shopping-list')
+
+    // And: ich auf den abgehakten Eintrag "Mehl" klicke
+    const flour = await tapCheckedItem(page, 'Mehl')
+
+    // Then: zeigt die Einkaufsliste genau diese Einträge in dieser Reihenfolge – ohne Bereich „Abgehakt“
+    const expected: readonly ShoppingListRow[] = [
+      { name: 'Mehl', quantity: '250 g' },
+      { name: 'Milch', quantity: '0,5 l' },
+    ]
+    await expectShoppingList(page, expected)
+
+    // When: ich die Seite neu lade – erst, wenn keine Anfrage mehr aussteht (Step-Hinweis)
+    await flour.answered
+    await page.reload()
+
+    // Then: zeigt die Einkaufsliste genau dieselben Einträge in derselben Reihenfolge
+    await expectShoppingList(page, expected)
   })
 })

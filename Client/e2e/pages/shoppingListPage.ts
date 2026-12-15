@@ -68,20 +68,31 @@ export async function expectShoppingList(page: Readonly<Page>, rows: readonly Sh
   await expect(emptyShoppingListHint(page)).toBeHidden()
 }
 
-// Ein Tipp auf eine Kachel; `answered` erfüllt sich mit der Antwort des Servers auf das Abhaken.
+// Ein Tipp auf eine Kachel; `answered` erfüllt sich mit der Antwort des Servers auf das Abhaken bzw. Zurückholen.
 export type Tap = { readonly answered: Promise<void> }
 
-// „ich auf den offenen Eintrag "X" klicke“: die Kachel mit genau diesem Namen in der Liste der offenen Einträge. Vor
-// „ich die Seite neu lade“ und vor einem Klick in der Navigationsleiste wartet der Test auf `answered` (Step-Hinweis in
-// features/shopping-lists-us-303.feature) – sonst bräche das Neuladen eine laufende Anfrage ab (Bekannte Grenzen).
-// `answered` hängt an der Anfrage dieses Tipps, nicht an irgendeiner Abhak-Antwort: Bei mehreren Tipps hintereinander
+// Vor „ich die Seite neu lade“ und vor einem Klick in der Navigationsleiste wartet der Test auf `answered` (Step-Hinweis
+// in features/shopping-lists-us-303.feature) – sonst bräche das Neuladen eine laufende Anfrage ab (Bekannte Grenzen).
+// `answered` hängt an der Anfrage dieses Tipps, nicht an irgendeiner Antwort: Bei mehreren Tipps hintereinander
 // erfüllte sonst die erste Antwort das Warten aller. Deshalb wartet die Funktion, bis ihre Anfrage abgeschickt ist –
-// der nächste Tipp sieht dann nur noch seine eigene.
-export async function tapOpenItem(page: Readonly<Page>, name: string): Promise<Tap> {
-  const request = page.waitForRequest((r) => r.method() === 'PUT' && /\/api\/shopping-list\/items\/[^/]+\/check$/.test(new URL(r.url()).pathname))
-  await shoppingListItems(page).filter({ has: page.getByText(name, { exact: true }) }).getByRole('button').click()
+// der nächste Tipp sieht dann nur noch seine eigene. `action` ist das letzte Pfadsegment der Route (ADR-S166-1,
+// ADR-S168-1).
+async function tapTile(page: Readonly<Page>, tiles: Readonly<Locator>, name: string, action: 'check' | 'uncheck'): Promise<Tap> {
+  const route = new RegExp(`/api/shopping-list/items/[^/]+/${action}$`)
+  const request = page.waitForRequest((r) => r.method() === 'PUT' && route.test(new URL(r.url()).pathname))
+  await tiles.filter({ has: page.getByText(name, { exact: true }) }).getByRole('button').click()
   const sent = await request
   return { answered: sent.response().then(() => undefined) }
+}
+
+// „ich auf den offenen Eintrag "X" klicke“: die Kachel mit genau diesem Namen in der Liste der offenen Einträge.
+export async function tapOpenItem(page: Readonly<Page>, name: string): Promise<Tap> {
+  return tapTile(page, shoppingListItems(page), name, 'check')
+}
+
+// „ich auf den abgehakten Eintrag "X" klicke“: die Kachel mit genau diesem Namen im Bereich „Abgehakt“.
+export async function tapCheckedItem(page: Readonly<Page>, name: string): Promise<Tap> {
+  return tapTile(page, checkedShoppingListItems(page), name, 'uncheck')
 }
 
 // „sehe ich die Einkaufsliste“: die Seite unter ihrer Adresse, erkennbar an der Überschrift.

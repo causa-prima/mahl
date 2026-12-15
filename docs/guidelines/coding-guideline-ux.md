@@ -286,9 +286,9 @@ ergänzt – nicht als Einzelwert in der Komponente gesetzt.
   `repeat(3, minmax(0, 1fr))` und `gap: 1`. Jede Kachel ist ein `ListItem disablePadding` mit Rahmen
   (`border: 1`, `borderColor: 'divider'`, `borderRadius: 1`) und Innenabstand `p: 1`. Oben steht der Name
   (`body1`), darunter die Menge (`body2`, `text.secondary`). Ohne Menge steht nur der Name. Anders als die
-  Bring!-Kachel in ADR-S067-1 hat sie kein Icon (UI-Entwurf mit dem User). Eine **offene** Kachel ist antippbar:
-  Die ganze Fläche ist ein `ListItemButton` (Innenabstand `p: 1` dort statt am `ListItem`, `borderRadius: 'inherit'`,
-  damit Hover und Ripple die runden Ecken halten); die Mindesthöhe von 44px gibt der Theme-Default. Eine
+  Bring!-Kachel in ADR-S067-1 hat sie kein Icon (UI-Entwurf mit dem User). Jede Kachel ist antippbar – eine
+  **offene** hakt ab, eine **abgehakte** holt zurück: Die ganze Fläche ist ein `ListItemButton` (Innenabstand
+  `p: 1` dort statt am `ListItem`, `borderRadius: 'inherit'`, damit Hover und Ripple die runden Ecken halten); die Mindesthöhe von 44px gibt der Theme-Default. Eine
   **abgehakte** Kachel steht im Bereich „Abgehakt" unter einer Abschnittsüberschrift, ist gedämpft – Name und
   Menge `text.secondary` auf `action.hover`, rechnerisch etwa 5,3:1 (nicht gemessen) – und trägt den Zustand
   über ihren Bereich, die Farbe nur zusätzlich. Lange Wörter

@@ -33,9 +33,18 @@ internal static class ShoppingListEndpoints
         // verworfen oder ohne Eintrag), ohne Existenzprüfung.
         group.MapPut(
             "items/{ingredientId:guid}/check",
-            async (Guid ingredientId, CheckShoppingListItemRequest request, MahlDbContext db, CancellationToken ct) =>
+            async (Guid ingredientId, TapShoppingListItemRequest request, MahlDbContext db, CancellationToken ct) =>
             {
                 await db.CheckShoppingListItemAsync(ingredientId, request.TappedAt, ct);
+                return Results.NoContent();
+            });
+
+        // ADR-S168-1: Zurückholen mit demselben Body und denselben Antworten wie das Abhaken.
+        group.MapPut(
+            "items/{ingredientId:guid}/uncheck",
+            async (Guid ingredientId, TapShoppingListItemRequest request, MahlDbContext db, CancellationToken ct) =>
+            {
+                await db.UncheckShoppingListItemAsync(ingredientId, request.TappedAt, ct);
                 return Results.NoContent();
             });
 
@@ -53,22 +62,34 @@ internal static class ShoppingListEndpoints
 // ADR-S166-2: Schreibender Datenzugriff der Einkaufsliste, per EF Core LINQ, nur von diesen Endpoints genutzt.
 file static class ShoppingListCommands
 {
-    // ADR-S164-1 / ADR-S166-1: Der zuletzt getippte Zustand gewinnt. Eine Anweisung entscheidet, kein Check-then-Update:
-    // übernommen wird bei offenem Eintrag (der erste Tipp gewinnt immer) oder wenn der Tipp nicht älter ist als der
-    // gespeicherte. Ein älterer Tipp oder eine unbekannte Zutat ändert nichts – der Aufrufer unterscheidet das nicht.
-    internal static async Task CheckShoppingListItemAsync(
-        this MahlDbContext db, Guid ingredientId, DateTimeOffset tappedAt, CancellationToken ct)
+    // ADR-S164-1 / ADR-S166-1: Der zuletzt getippte Zustand gewinnt. Eine Anweisung entscheidet, kein Check-then-Update
+    // (Bedingung: WhereTapOnIngredientWins, ADR-S168-1). Ein älterer Tipp oder eine unbekannte Zutat ändert nichts – der Aufrufer
+    // unterscheidet das nicht.
+    internal static Task CheckShoppingListItemAsync(
+        this MahlDbContext db, Guid ingredientId, DateTimeOffset tappedAt, CancellationToken ct) =>
+        db.TapShoppingListItemAsync(ingredientId, tappedAt, isChecked: true, ct);
+
+    // ADR-S168-1: Zurückholen setzt den Eintrag offen; ChangedAt merkt sich den Tipp wie beim Abhaken.
+    internal static Task UncheckShoppingListItemAsync(
+        this MahlDbContext db, Guid ingredientId, DateTimeOffset tappedAt, CancellationToken ct) =>
+        db.TapShoppingListItemAsync(ingredientId, tappedAt, isChecked: false, ct);
+
+    private static async Task TapShoppingListItemAsync(
+        this MahlDbContext db, Guid ingredientId, DateTimeOffset tappedAt, bool isChecked, CancellationToken ct)
     {
         // Npgsql schreibt timestamptz nur mit Offset 0.
         var tappedAtUtc = tappedAt.ToUniversalTime();
-        await db.ShoppingListItems
-            .Where(i => i.IngredientId == ingredientId && (i.CheckedAt == null ||
-                // Die Suppression trifft beide Equality-Mutanten dieses Vergleichs: `<` ist äquivalent, `>` wäre tötbar
-                // (im Volllauf vor der Suppression getötet) – Stryker.NET unterdrückt nur je Knoten und Kategorie.
-                // Stryker disable once Equality : gleich alter Tipp schreibt denselben Wert, `<` ist davon nicht unterscheidbar – äquivalent (Einzelfall, vom User freigegeben S166)
-                i.CheckedAt <= tappedAtUtc))
-            .ExecuteUpdateAsync(s => s.SetProperty(i => i.CheckedAt, tappedAtUtc), ct);
+        DateTimeOffset? checkedAt = isChecked ? tappedAtUtc : null;
+        await db.ShoppingListItems.WhereTapOnIngredientWins(ingredientId, tappedAtUtc)
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(i => i.CheckedAt, checkedAt).SetProperty(i => i.ChangedAt, tappedAtUtc), ct);
     }
+
+    // ADR-S168-1: Der Eintrag dieser Zutat, sofern der Tipp ihn überschreiben darf – er wurde noch nie getippt (der erste
+    // Tipp gewinnt immer), oder der Tipp ist nicht älter als die gespeicherte Änderung.
+    private static IQueryable<ShoppingListItemDbType> WhereTapOnIngredientWins(
+        this IQueryable<ShoppingListItemDbType> items, Guid ingredientId, DateTimeOffset tappedAtUtc) =>
+        items.Where(i => i.IngredientId == ingredientId && (i.ChangedAt == null || i.ChangedAt <= tappedAtUtc));
 
     // ADR-S154-3 / ADR-S166-2: Übernehmen liest und ersetzt die Einkaufsliste in einer Transaktion. Gleichzeitiges
     // Übernehmen sichert der Primärschlüssel ab (kein Anwendungszweig); die Grenze numeric(8,3) prüft die Datenbank

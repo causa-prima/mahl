@@ -308,7 +308,7 @@ Schnitt Defekt/Reibung, Impact-Skala, Gefahr/Kandidaten-Bewertung, Drain-Mechani
 - Quelle: Subagent
 - Status: NEU
 - Impact: GERING    Häufigkeit: gelegentlich
-- Beobachtung: S166, US-303 run-1, Rückblicke: (a) Ein Gegenleser durchsuchte docs/kaizen per grep und musste das Archiv eigens einbeziehen; ein Suchweg über Bestand und Archiv fehlte ihm. (b) Ein Gegenleser wertete den Stryker-Report mit Ad-hoc-Python aus und nannte danach stryker-summary --verbose als den besseren Weg – er kannte ihn vorher nicht. (c) Ein Frontend-Subagent versuchte ein Python-Heredoc; der Bash-Guard lehnte es als indirekte Ausführung ab.
+- Beobachtung: S166, US-303 run-1, Rückblicke: (a) Ein Gegenleser durchsuchte docs/kaizen per grep und musste das Archiv eigens einbeziehen; ein Suchweg über Bestand und Archiv fehlte ihm. (b) Ein Gegenleser wertete den Stryker-Report mit Ad-hoc-Python aus und nannte danach stryker-summary --verbose als den besseren Weg – er kannte ihn vorher nicht. (c) Ein Frontend-Subagent versuchte ein Python-Heredoc; der Bash-Guard lehnte es als indirekte Ausführung ab. Wiederholung S168, US-303 run-4 (Quelle: Orchestrator): Um zu belegen, welcher Komponententest welchen Mutanten tötet, brauchte der Orchestrator drei Anläufe mit jq am Stryker-Report (der Bash-Guard lehnte die erste Form ab); der Funktions-Auditor der Runde 1 vermisste dasselbe Werkzeug („Survivors je Datei“). Ob stryker-summary --verbose die Zuordnung Test → Mutant zeigt, ist ungeprüft.
 - Zusammen-erledigen: keiner
 - Aufschubgrund: User – S166-Triage: als Beobachtung vermerken, gebündelt im OBS-Drain
 - Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
@@ -322,3 +322,12 @@ Schnitt Defekt/Reibung, Impact-Skala, Gefahr/Kandidaten-Bewertung, Drain-Mechani
 - Aufschubgrund: User – S166-Triage: als Beobachtung vermerken, gebündelt im OBS-Drain
 - Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten
 - Bezug: OBS-S153-3
+
+## OBS-S168-1 – ADR-Volltexte per Pflicht-Lesedatei statt im Prompt jedes Prüfers – als Regelweg in review-code prüfen
+- Quelle: Orchestrator
+- Status: NEU
+- Impact: MITTEL    Häufigkeit: dauerhaft
+- Beobachtung: S168, US-303 run-4, beide Review-Runden: review-code verlangt, die vom Orchestrator gewählten ADRs im Prompt jedes Auditors auszuschreiben (RVC-agenten-spawnen). Bei fünf Auditoren je Runde und sechs ADRs sind das rund 100 KB Prompt-Ausgabe je Runde, jedes Mal dieselben Texte. Stattdessen lagen die Volltexte in einer Auftragsdatei im Scratchpad, die jeder Auditor als Erstes ganz lesen und das im Bericht bestätigen musste; alle zehn Auditoren bestätigten es, False Positives aus fehlender ADR-Kenntnis traten nicht auf. Offen ist, ob das als Regelweg taugt: Die Regel begründet die Mitgabe mit einem realen Vorfall (ADR-S106-3 fehlte im Prompt, zwölf Fehlalarme) – ob eine Lesepflicht ihn ebenso sicher verhindert, ist mit einer Session nicht belegt, und der Skill nennt die Mitgabe ausdrücklich nicht optional.
+- Zusammen-erledigen: keiner
+- Aufschubgrund: User – S168-Triage: als Beobachtung vermerken; ändert eine Querschnittsregel in review-code, vorher Gegenleser
+- Entscheidung/Maßnahme: offen - beim Drain Kandidaten erstellen und bewerten

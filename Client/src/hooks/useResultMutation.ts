@@ -17,10 +17,13 @@ export function useResultMutation<TData, TError, TVariables>(
   onSuccess: (data: TData) => void,
   // Mit Schlüssel lassen sich die laufenden Mutationen dieser Art von außen lesen (useMutationState).
   mutationKey?: readonly unknown[],
+  // Wie lange eine beendete Mutation ohne Beobachter im Mutation-Cache bleibt; ohne Angabe der Default von React Query.
+  gcTime?: number,
 ): readonly [(variables: TVariables) => void, TError | undefined, boolean, () => void] {
   const [error, setError] = useState<TError | undefined>(undefined)
   const mutation = useMutation<Result<TData, TError>, Error, TVariables>({
     mutationKey,
+    gcTime,
     // Promise.resolve flacht die ResultAsync (thenable) zu Promise<Result> ab –
     // React Query erwartet ein echtes Promise, nicht das ResultAsync selbst.
     mutationFn: (variables: TVariables) => Promise.resolve(fn(variables)),

@@ -45,7 +45,8 @@ public partial class InitialCreate : Migration
             {
                 IngredientId = table.Column<Guid>(type: "uuid", nullable: false),
                 Quantity = table.Column<decimal>(type: "numeric(8,3)", precision: 8, scale: 3, nullable: true),
-                CheckedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
+                CheckedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                ChangedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
             },
             constraints: table =>
             {

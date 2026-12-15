@@ -1009,7 +1009,7 @@ Jede fehlerhafte Zeile bekommt genau eine Meldung, die die Zeile zitiert (Texte:
 - **Abhaken** ist `PUT /api/shopping-list/items/{ingredientId}/check` mit dem Body `{ "tappedAt": "<ISO-8601 mit Zeitzone>" }` – dem Zeitpunkt des Tipps nach der Uhr des Geräts. Die Route steht so in `docs/reference/skeleton-spec.md`; adressiert wird über die Zutat-Id, den Primärschlüssel des Eintrags (ADR-S154-3).
 - **Antwort immer `204`:** übernommen, als älter verworfen (ADR-S164-1) oder ohne Eintrag zu dieser Zutat. Der Server unterscheidet die drei Fälle nicht – der Client wertet die Antwort nicht aus, und einen inzwischen durch Übernehmen ersetzten Eintrag führt die Feature-Datei als Grenze ohne spezifiziertes Verhalten.
 - **Fehlt `tappedAt` im Body, antwortet der Server `400` und ändert nichts.** Ohne diese Prüfung bände das Model Binding den Default-Wert (Jahr 1) und hakte den Eintrag still mit einem falschen Zeitpunkt ab – ein Fehler des Aufrufers fiele nicht auf.
-- **Speicherung:** Spalte `CheckedAt` (`timestamptz`, `NULL` = offen) – Zustand und Abhak-Zeitpunkt in einer Spalte wie `DeletedAt` (ADR-S000-6). Übernommen wird, wenn `CheckedAt` `NULL` ist oder nicht jünger als `tappedAt` (ein neuer Eintrag hat keinen Zeitpunkt, der erste Tipp gewinnt). Solange Abhaken die einzige Änderung eines Eintrags ist, ist `CheckedAt` zugleich der Zeitpunkt der letzten Änderung, gegen den ADR-S164-1 vergleicht.
+- **Speicherung:** Spalte `CheckedAt` (`timestamptz`, `NULL` = offen) – Zustand und Abhak-Zeitpunkt in einer Spalte wie `DeletedAt` (ADR-S000-6). Ob ein Tipp übernommen wird, entscheidet nicht `CheckedAt`, sondern der Zeitpunkt der letzten Änderung in einer eigenen Spalte – für Abhaken und Zurückholen gleich (ADR-S168-1).
 - **`GET /api/shopping-list`** liefert je Eintrag `{ ingredientId, name, quantity, unit, checkedAt }` – `checkedAt` `null` für offene Einträge –, alle Einträge in der Reihenfolge von ADR-S142-1.
 
 **Begründung:** Ein Zielzustand je Route (`check`/`uncheck`) statt eines Bodys mit Zustand, weil die Skeleton-Spec die Routen so festlegt. Der Tipp-Zeitpunkt reist im Body, weil der Server ihn speichert und vergleicht. Eine Existenzprüfung bräuchte eine zweite Abfrage und einen Zweig, dessen Ergebnis niemand liest.
@@ -1050,6 +1050,24 @@ Jede fehlerhafte Zeile bekommt genau eine Meldung, die die Zeile zitiert (Texte:
 **Verworfen:**
 - **Solution-Modus, beide Projekte mutieren** – siehe Probelauf: Kosten ohne gefundene Lücke; die Überlebenden wären per Suppression oder Ausschluss zu behandeln.
 - **Nur die Grenze dokumentieren** – so kam die Logik nach `Infrastructure`; aufgefallen ist es erst nach Monaten.
+
+### ADR-S168-1: Einkaufsliste: Zurückholen per `PUT …/items/{ingredientId}/uncheck`, eigene Spalte `ChangedAt` für den Vergleich
+
+**Status:** Accepted
+**Tags:** scope:feature, http:put, http:204, db:ef-core
+
+**Entscheidung (Umsetzung von ADR-S164-1, ergänzt ADR-S166-1):**
+- **Zurückholen** ist `PUT /api/shopping-list/items/{ingredientId}/uncheck` mit demselben Body `{ "tappedAt": "…" }` und denselben Antworten wie das Abhaken (ADR-S166-1): immer `204`, `400` ohne `tappedAt`.
+- **Speicherung:** neue Spalte `ChangedAt` (`timestamptz`, `NULL` = noch nie getippt) – der Zeitpunkt der letzten übernommenen Änderung, gegen den ADR-S164-1 vergleicht. Abhaken und Zurückholen werden übernommen, wenn `ChangedAt` `NULL` oder nicht jünger als `tappedAt` ist; sie setzen `ChangedAt` auf `tappedAt`, Abhaken setzt dazu `CheckedAt` auf `tappedAt`, Zurückholen auf `NULL`. Übernehmen lässt beide Spalten aus.
+- `GET` bleibt unverändert; `ChangedAt` ist nur für den Vergleich des Servers da.
+- **Im Client** gilt als letzter Tipp auf eine Zutat der zuletzt erzeugte (Reihenfolge im Mutation-Cache von React Query), nicht der mit dem jüngsten Zeitpunkt: Nur eine Antwort auf diesen Tipp schreibt den Cache, und beendete Tipps bleiben bis zum Neuladen der Seite im Mutation-Cache (`gcTime: Infinity`, ein Eintrag je Tipp) – sonst gälte ein länger hängender älterer Tipp nach der Default-gcTime wieder als der letzte. Vom Server weicht das Gerät damit bis zum Neuladen nur ab, wenn die Uhr zwischen zwei Tipps rückwärts springt oder zwei Tipps denselben Zeitpunkt tragen und vertauscht ankommen (Kopf-Regel „Auch das Gerät zeigt den zuletzt getippten Zustand", vom User entschieden S168).
+
+**Begründung:** ADR-S166-1 nutzte `CheckedAt` zugleich als Zeitpunkt der letzten Änderung, ausdrücklich nur, solange Abhaken die einzige Änderung ist. Zurückholen setzt `CheckedAt` auf `NULL`; ein danach eintreffender älterer Abhak-Tipp sähe dann einen „neuen" Eintrag und gewönne – genau der Vertipper-Fall, den ADR-S164-1 abdecken soll. ADR-S164-1 sieht die drei gespeicherten Größen (Zustand, Abhak-Zeitpunkt, letzte Änderung) bereits vor. Die zweite Spalte ist keine Doppelung im Sinne des verworfenen `IsChecked` (ADR-S166-1): Sie trägt eine eigene Information, die nach dem Zurückholen anders nicht mehr vorliegt.
+
+**Verworfen:**
+- **Zurückholen ohne Vergleich (immer übernehmen)** – ein verspäteter älterer Tipp könnte dann zwar nicht mehr gewinnen, ein verspätetes älteres Zurückholen aber ein neueres Abhaken überschreiben.
+- **Im Client nach Tipp-Zeitpunkt vergleichen wie der Server** – zeigte bei rückwärts springender Uhr nicht den zuletzt getippten Zustand, sondern einen älteren.
+- **`CheckedAt` beim Zurückholen behalten und Zustand anders kodieren** (z. B. negatives Vorzeichen, eigene Zustandsspalte) – führt die verworfene `IsChecked`-Doppelung oder eine Kodierung ein, die jeder Leser kennen muss.
 
 ---
 

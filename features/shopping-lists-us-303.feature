@@ -43,13 +43,17 @@ Feature: Artikel abhaken
   #     → Komponententest · run-3
   #   - Abhaken und Zurückholen zeigen keinen Toast und keinen Ladezustand – der Zustandswechsel ist
   #     das Feedback (UX-Guideline „Sichtbares Feedback", Regel 1).
-  #     → Komponententest · run-1, run-3
+  #     → Komponententest · run-1, run-3, run-4
   #   - Der zuletzt getippte Zustand eines Eintrags gewinnt: Jede Anfrage trägt den Zeitpunkt des
   #     Tipps; der Server übernimmt sie nur, wenn sie nicht älter ist als die zuletzt gespeicherte
   #     Änderung des Eintrags. Eine ältere verwirft er still und antwortet wie bei Erfolg – das
   #     Gerät hat ja schon den neueren Zustand. Zwei schnelle Tipps auf dieselbe Kachel kommen so
   #     auch in vertauschter Reihenfolge richtig an (ADR-S164-1).
   #     → Integrationstest · run-1, run-4
+  #   - Auch das Gerät zeigt den zuletzt getippten Zustand: Treffen die Antworten zweier Tipps auf
+  #     dieselbe Kachel in vertauschter Reihenfolge ein, bleibt die Kachel, wo der letzte Tipp sie
+  #     hingestellt hat – nicht erst nach dem Neuladen (vom User so entschieden, S168).
+  #     → Komponententest · run-4
   #   - Ein durch Übernehmen neu angelegter Eintrag hat noch keinen Änderungszeitpunkt; der erste
   #     Tipp gewinnt immer. Sonst verwürfe der Server einen Tipp kurz nach dem Übernehmen, sobald
   #     die Uhr des Geräts gegenüber dem Server nachgeht – genau beim Vorrats-Check direkt nach dem

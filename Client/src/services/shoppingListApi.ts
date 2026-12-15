@@ -2,6 +2,7 @@ import type { ResultAsync } from 'neverthrow'
 import type { ApiError } from '../types/apiError'
 import type { IngredientId } from '../domain/ingredient'
 import type { RecipeIngredient } from '../domain/recipe'
+import type { Tap } from '../domain/shoppingList'
 import { conditionalGetJson } from './conditionalGet'
 import { jsonHeaders, sendRequest } from './sendRequest'
 
@@ -22,8 +23,9 @@ export function fetchShoppingList(): ResultAsync<readonly ShoppingListItem[], Ap
 // ADR-S154-3: Übernehmen ist ein POST ohne Body (204); der Server liest die Vormerkungen selbst.
 export const generateShoppingList = (): ResultAsync<Response, ApiError> => sendRequest('POST', '/api/shopping-list/generate')
 
-// ADR-S166-1: Abhaken ist ein PUT auf die Zutat-Id mit dem Tipp-Zeitpunkt im Body; der Server antwortet immer 204.
-export function checkShoppingListItem(ingredientId: IngredientId, tappedAt: string): ResultAsync<Response, ApiError> {
-  const url = `/api/shopping-list/items/${encodeURIComponent(ingredientId)}/check`
-  return sendRequest('PUT', url, { headers: jsonHeaders, body: JSON.stringify({ tappedAt }) })
+// ADR-S166-1, ADR-S168-1: Abhaken und Zurückholen sind je ein PUT auf die Zutat-Id, die Aktion ist das letzte Segment
+// der Route; im Body steht der Tipp-Zeitpunkt. Der Server antwortet immer 204.
+export function tapShoppingListItem(tap: Tap): ResultAsync<Response, ApiError> {
+  const url = `/api/shopping-list/items/${encodeURIComponent(tap.ingredientId)}/${tap.action}`
+  return sendRequest('PUT', url, { headers: jsonHeaders, body: JSON.stringify({ tappedAt: tap.tappedAt }) })
 }

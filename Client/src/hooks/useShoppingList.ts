@@ -1,51 +1,67 @@
 import { useMutationState, useQueryClient } from '@tanstack/react-query'
+import type { Mutation, MutationStatus } from '@tanstack/react-query'
 import type { Result } from 'neverthrow'
 import type { IngredientId } from '../domain/ingredient'
+import { applyTap, lastTapOn } from '../domain/shoppingList'
+import type { Tap } from '../domain/shoppingList'
 import type { ApiError } from '../types/apiError'
-import { checkShoppingListItem, fetchShoppingList, generateShoppingList } from '../services/shoppingListApi'
+import { fetchShoppingList, generateShoppingList, tapShoppingListItem } from '../services/shoppingListApi'
 import type { ShoppingListItem } from '../services/shoppingListApi'
 import { useResultMutation } from './useResultMutation'
 import { useResultQuery } from './useResultQuery'
 
 const shoppingListKey = ['shopping-list'] as const
 
-type Tap = { readonly ingredientId: IngredientId; readonly tappedAt: string }
 type CachedShoppingList = Result<readonly ShoppingListItem[], ApiError>
+type TapState = { readonly tap: Tap; readonly status: MutationStatus }
 
-const checkKey = ['check-shopping-list-item'] as const
+// Abhaken und Zurückholen laufen unter einem Schlüssel: Nur so stehen alle Tipps auf eine Zutat in einer Reihenfolge.
+// Der Schlüssel trennt sie von den übrigen Mutationen im selben Cache, etwa dem Übernehmen.
+const tapKey = ['tap-shopping-list-item'] as const
+// Beendete Tipps bleiben im Mutation-Cache bis zum Neuladen der Seite (Begründung an useTapShoppingListItem).
+const tapGcTime = Infinity
 
-// ADR-S164-1: Abhaken wirkt sofort. Die noch unbeantworteten Tipps liegen als Überlagerung über der Liste des Servers,
-// der sie noch nicht kennt – auch wenn die Liste zwischendurch neu geladen wird, bleibt die Kachel, wo sie ist.
+// Der Mutation-Cache liefert die Tipps in der Reihenfolge, in der sie entstanden sind: Er hält sie in einem Set
+// (@tanstack/query-core 5.108.4, MutationCache.getAll/findAll). React Query reicht die Variablen nur als unknown heraus;
+// unter tapKey läuft ausschließlich die Mutation aus useTapShoppingListItem mit einem Tap – ein Type Guard hätte einen
+// Zweig, der nie eintritt. Liefert Daten statt der Mutation selbst: useMutationState erkennt eine Änderung nur am
+// ausgewählten Wert.
+const toTapState = (mutation: Readonly<Mutation>): TapState => ({ tap: mutation.state.variables as Tap, status: mutation.state.status })
+
+// ADR-S164-1: Tipps wirken sofort. Steht der letzte Tipp auf eine Zutat noch aus, liegt er als Überlagerung über der
+// Liste des Servers, der ihn noch nicht kennt – auch wenn die Liste zwischendurch neu geladen wird, bleibt die Kachel,
+// wo sie ist. Ein älterer, noch ausstehender Tipp zählt nicht: Die Kachel steht, wo der letzte sie hingestellt hat.
 export function useShoppingList() {
   const items = useResultQuery(shoppingListKey, fetchShoppingList)
-  // React Query reicht die Variablen einer Mutation nur als unknown heraus. Unter checkKey läuft ausschließlich die
-  // Mutation aus useCheckShoppingListItem mit einem Tap; ein Type Guard hätte einen Zweig, der nie eintritt.
-  const pendingTaps = useMutationState({
-    filters: { mutationKey: checkKey, status: 'pending' },
-    select: (mutation) => mutation.state.variables as Tap,
-  })
+  const taps = useMutationState({ filters: { mutationKey: tapKey }, select: toTapState })
   return items?.map((item) => {
-    // Je Zutat steht höchstens ein Tipp aus: Eine abgehakte Kachel lässt sich nicht antippen.
-    const tap = pendingTaps.find((pending) => pending.ingredientId === item.ingredientId)
-    return tap === undefined ? item : { ...item, checkedAt: tap.tappedAt }
+    const last = lastTapOn(taps, item.ingredientId)
+    return last?.status === 'pending' ? applyTap(item, last.tap) : item
   })
 }
 
-// ADR-S164-1: Die Antwort setzt den Zeitpunkt im Cache und lädt die Liste nicht neu – eine Antwort darf keine noch
-// ausstehende andere Änderung zurückspringen lassen. Die Mutation reicht den Tipp an den Erfolgs-Callback durch.
-// Den Tipp-Zeitpunkt nimmt der Client von der Uhr des Geräts im Moment des Tipps. Der Erfolgs-Callback läuft, solange die
-// Mutation noch aussteht: Die Überlagerung endet erst, wenn der Cache den Tipp trägt.
-export function useCheckShoppingListItem() {
+// ADR-S164-1: Die Antwort setzt den Stand im Cache und lädt die Liste nicht neu – eine Antwort darf keine noch
+// ausstehende andere Änderung zurückspringen lassen. Sie schreibt nur, solange ihr Tipp der letzte auf die Zutat ist:
+// Kommt die Antwort auf einen älteren Tipp nach der auf einen neueren, bliebe sonst der ältere Stand stehen. Die
+// Reihenfolge hängt am Mutation-Cache: Ein beendeter Tipp, dessen Kachel nicht mehr zuletzt getippt wurde, verschwände
+// nach der Default-gcTime (5 min), und ein länger hängender älterer Tipp gälte wieder als der letzte – deshalb bleiben
+// Tipps bis zum Neuladen der Seite (gcTime: Infinity); der Cache wächst so um einen Eintrag je Tipp.
+// Der Erfolgs-Callback läuft, solange die Mutation noch aussteht:
+// Die Überlagerung endet erst, wenn der Cache den Tipp trägt. Den Tipp-Zeitpunkt nimmt der Client von der Uhr des Geräts.
+export function useTapShoppingListItem() {
   const queryClient = useQueryClient()
   const [mutate] = useResultMutation(
-    (tap: Tap) => checkShoppingListItem(tap.ingredientId, tap.tappedAt).map(() => tap),
+    (tap: Tap) => tapShoppingListItem(tap).map(() => tap),
     (tap) => {
+      const taps = queryClient.getMutationCache().findAll({ mutationKey: tapKey }).map(toTapState)
+      if (lastTapOn(taps, tap.ingredientId)?.tap !== tap) return
       queryClient.setQueryData(shoppingListKey, (cached: CachedShoppingList | undefined) => cached?.map((items) =>
-        items.map((item) => (item.ingredientId === tap.ingredientId ? { ...item, checkedAt: tap.tappedAt } : item))))
+        items.map((item) => (item.ingredientId === tap.ingredientId ? applyTap(item, tap) : item))))
     },
-    checkKey,
+    tapKey,
+    tapGcTime,
   )
-  return (ingredientId: IngredientId) => { mutate({ ingredientId, tappedAt: new Date().toISOString() }) }
+  return (ingredientId: IngredientId, action: Tap['action']) => { mutate({ ingredientId, action, tappedAt: new Date().toISOString() }) }
 }
 
 // Nach dem Übernehmen steht die alte Liste im Cache. Sie wird entfernt statt nur als veraltet markiert:

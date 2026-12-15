@@ -244,3 +244,96 @@ Kombinationen, Anker und CM-Bezug.
   Warum: Die Freigabe prüfte Deckung, Full-State und Testdaten je Punkt, fragte aber nicht, ob der Schritt ohne das Verhalten anders ausgefallen wäre. Wiederholung von LL-S166-5.
   Behandelt: Im Review-Loop behoben; Rückfall an CM-S116-1, CM-S101-1 und CM-S070-1 vermerkt; User-Entscheid: Retro wählt die Form (entworfener Prüfpunkt vom Gegenleser verworfen, Material an CM-S116-1)
   CM-Bezug: CM-S116-1
+
+## Session 168 – 2026-12-15
+
+- **LL-S168-1 – Triage-Vorlage ohne Blick in Feature-Kopf und Szenario**
+  Quelle: Orchestrator
+  Stufe: DURCHGERUTSCHT seit S168 (an den User)
+  Gefunden durch: SELBST
+  Tätigkeit: AUSSAGE
+  Fehlgriff: UNGEPRÜFT
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: Session-Log S168: Block Kommunikation per SessionStart:compact-Hook injiziert; die Grenzen im Feature-Kopf und das Szenario „Einen Eintrag abhaken“ erst nach der ersten Triage-Frage gelesen (grep/sed danach))
+  Was: Abschluss-Triage US-303 run-4: (a) Option „als Bekannte Grenze in den Feature-Kopf“ für den gescheiterten neueren Tipp, obwohl der Feature-Kopf den Fehlschlag schon als Grenze führt; (b) Empfehlung „Kopf-Regel ergänzen“ für TapRightAfterGenerate mit der Prämisse, kein Szenario decke den Fall – das Szenario „Einen Eintrag abhaken“ trägt ihn. Der User entschied nicht darauf, sondern verlangte Abläufe; dabei fiel beides auf, Vorlage und Empfehlung wurden korrigiert.
+  Warum: Die Prämissen kamen aus den Auditor-Berichten und der eigenen Zusammenfassung; geprüft wurde nur, was die Optionen umsetzen würden, nicht, ob die Spec den Fall schon regelt.
+  Behandelt: Rückfall an CM-S163-1 vermerkt; korrigierte Vorlage dem User vorgelegt, er entschied neu
+  CM-Bezug: CM-S163-1
+
+- **LL-S168-2 – Texte, die nur das Abhaken nennen, nach der Erweiterung auf das Zurückholen stehen gelassen**
+  Quelle: Orchestrator
+  Stufe: GEFANGEN
+  Gefunden durch: REVIEW
+  Tätigkeit: DOKU
+  Fehlgriff: UNVOLLSTÄNDIG
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-doku-referenzen (geprüft: Session-Log S168: Block Doku & Referenzen per SessionStart-Hook injiziert; Architektur-Check und Fix-Aufträge nannten keine Suche nach Stellen, die die Einschränkung auf das Abhaken beschreiben)
+  Was: US-303 run-4 erweiterte das Abhaken um das Zurückholen. Stehen blieben: der Satz in ADR-S166-1, ein Tipp werde nach CheckedAt übernommen (von mir in S168 nur halb relativiert), der DTO-Kommentar „statt … abzuhaken“, der Kachel-Absatz der UX-Guideline („eine offene Kachel ist antippbar“) und Titel/Problem von TD-S166-2. Code-Qualitäts-, Funktions- und UX-Auditor fanden sie in Runde 1 und Runde 2; alle vor dem Commit korrigiert.
+  Warum: Ersetzt wurden die bekannten Stellen (Hook, Service, Endpoint, DTO-Name); nach Texten, die die alte Einschränkung nur beschreiben, wurde nicht gesucht.
+  Behandelt: behoben im Abschluss-Commit S168; Rückfall an CM-S161-1 vermerkt
+  CM-Bezug: CM-S161-1
+
+- **LL-S168-3 – Zwei freigegebene Komponententests unterschieden ihren Fehlerfall nicht**
+  Quelle: Subagent
+  Stufe: GEFANGEN
+  Gefunden durch: REVIEW; durchgelassen von: Test-Review des Orchestrators
+  Tätigkeit: PRODUKTCODE
+  Fehlgriff: PRÜFUNG UNTAUGLICH
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: Session-Log S168: Gegenproben in Review-Runde 1 – mit „last !== undefined“ statt „last?.status === 'pending'“ im Hook blieben 27 Tests grün, mit „: item.checkedAt“ im Test-Fake ebenso; das Prinzip „Die Gegenprobe“ war beim Orchestrator per Session-Start injiziert, beim Subagenten ungeprüft)
+  Was: US-303 run-4, Frontend: Kein Test trennte „Überlagerung nur für den ausstehenden letzten Tipp“ von „Überlagerung für jeden letzten Tipp“, und das Test-Fake hielt einen Stand, den kein Test vom gespeicherten unterschied. Das Test-Review gab den Batch frei; Review-Runde 1 fand beides per Gegenprobe, ein Frontend-Fix-Subagent ergänzte die Tests (Übernehmen nach Tipps auf dem Gerät; Neuladen im Zurückhol-Test).
+  Warum: Die Tests wurden nach den Szenarien gebaut, nicht nach den Fehlern, die sie unterscheiden müssen; das Test-Review prüfte Spec-Deckung je Assertion, nicht den Gegenzustand.
+  Behandelt: behoben im Review-Loop S168; Rückfall an CM-S116-1 vermerkt (Formfrage liegt bei der Retro)
+  CM-Bezug: CM-S116-1
+
+- **LL-S168-4 – gcTime-Lücke als Schuld vereinbart, obwohl sie die eben gewählte Kopf-Regel verletzt**
+  Quelle: Orchestrator
+  Stufe: GEFANGEN
+  Gefunden durch: REVIEW
+  Tätigkeit: PRÜFURTEIL
+  Fehlgriff: REGEL VERFEHLT
+  Ursache: SONSTIGES (geprüft: Session-Log S168: PLANUNG des Frontend-Subagenten empfahl „G1 (KISS): Standard lassen und die Lücke als TD erfassen“, meine Antwort stimmte zu; die Kopf-Regel „Auch das Gerät zeigt den zuletzt getippten Zustand“ hatte der User kurz zuvor in derselben Session gewählt – die Regel war im Kontext, sie steht aber nur im Feature-Kopf, ohne Doku-Anker)
+  Was: US-303 run-4: Hängt ein älterer Tipp länger als die Default-gcTime (5 min), räumt React Query den beendeten neueren Tipp weg, und der ältere gälte wieder als der letzte – die Kachel zeigte dann nicht den zuletzt getippten Zustand. Als „vereinbarte Lücke“ für die Triage vorgesehen; der Funktions-Auditor stufte sie in Runde 1 als Defekt gegen die Kopf-Regel ein, ein Fix-Subagent setzte gcTime auf Infinity und ergänzte den Test.
+  Warum: Die Empfehlung KISS des Subagenten wurde als Abwägung zwischen zwei zulässigen Formen behandelt; dass eine der beiden die vom User entschiedene Regel bricht, wurde bei der Zustimmung nicht gegengeprüft.
+  Behandelt: behoben im Review-Loop S168 (gcTime: Infinity, Test mit drei Tipps über fünf Minuten); begründet keine Maßnahme: einmaliger Fall, die Regel stand im Kontext und der Review-Loop fing ihn vor dem Commit
+
+- **LL-S168-5 – Test-Review ließ zwei szenario-getriebene Backend-Tests ohne US-Tag führen**
+  Quelle: Orchestrator
+  Stufe: GEFANGEN
+  Gefunden durch: REVIEW
+  Tätigkeit: PRÜFURTEIL
+  Fehlgriff: REGEL VERFEHLT
+  Ursache: SONSTIGES (geprüft: Session-Log S168: Korrektur K1 im Test-Review des Backend-Batches, in Runde 1 vom Test-Qualitäts-Auditor mit dem Guard von ADR-S106-3 widerlegt (Auftrag BA: „Damit kippe ich meine Korrektur K1“); ADR-S106-3 stand im Volltext im Spawn-Auftrag, also im Kontext – Grund der Fehlentscheidung im Log nicht nachgelesen)
+  Was: US-303 run-4, Backend: Im Test-Review verlangte ich, zwei Integrationstests als Kopf-Regel-Tests ohne US-Tag zu führen, obwohl sie Szenario-Verhalten prüfen („Einen abgehakten Eintrag zurückholen“, „Ein erneut abgehakter Eintrag steht … wieder zuerst“). Nach ADR-S106-3 sind US-Tag und Szenario dann Pflicht. Runde 1 fand es; ein Fix-Subagent gab beiden Tests US-Tag, Szenario-Daten und Spec-Verweis.
+  Warum: Die Abgrenzung „Vertrag aus dem Feature-Kopf“ gegen „Szenario-Verhalten“ wurde nach der Testform entschieden (Integrationstest einer Kopf-Regel-Mechanik), nicht nach dem geprüften Verhalten.
+  Behandelt: behoben im Review-Loop S168; begründet keine Maßnahme: erster Fall dieser Art seit ADR-S106-3 Kategorie 3 (Suche: lessons list, grep US-Tag/ADR-S106-3 ohne Treffer), Review-Runde 1 fing ihn
+
+- **LL-S168-6 – Kopf-Regel „kein Toast, kein Ladezustand“ ohne Vermerk für den Zurückhol-Lauf**
+  Quelle: Orchestrator
+  Stufe: DURCHGERUTSCHT seit S164 (committet)
+  Gefunden durch: REVIEW; durchgelassen von: Architektur-Check run-4 (Gate-Ausgabe zeigte die Regel nicht)
+  Tätigkeit: DOKU
+  Fehlgriff: UNVOLLSTÄNDIG
+  Ursache: LÜCKE (geprüft: git log -S 'Komponententest · run-1, run-3' → 73f8afe (Gherkin-Workshop US-303, S164); check-atdd-gate gibt nur Kopf-Regeln mit dem Lauf im Vermerk aus, ein Abgleich Regeltext ↔ Läufe existiert nicht (geprüft: Gate-Ausgabe run-4 ohne diese Regel))
+  Was: features/shopping-lists-us-303.feature: Die Kopf-Regel „Abhaken und Zurückholen zeigen keinen Toast und keinen Ladezustand“ trug den Vermerk „→ Komponententest · run-1, run-3“, obwohl das Zurückholen erst in run-4 entsteht. Das Gate gab sie für run-4 nicht aus, der Lauf baute keinen Test dafür; der Funktions-Auditor fand die Lücke in Runde 1. Vermerk um run-4 ergänzt, Test nachgezogen.
+  Warum: Beim Clustering im Workshop wurde der Vermerk nach den Läufen gesetzt, die das Abhaken bauen; dass der Regeltext auch das Zurückholen nennt, ging dabei nicht in die Laufliste ein.
+  Behandelt: behoben im Review-Loop S168 (Vermerk run-4, Komponententest); begründet keine Maßnahme: erster Fall, eine Prüfung Regeltext gegen Läufe bräuchte Sprachverständnis
+
+- **LL-S168-7 – Antworten des Zurückholens (204 ohne Eintrag, 400 ohne Zeitpunkt) zunächst nur fürs Abhaken getestet**
+  Quelle: Subagent
+  Stufe: GEFANGEN
+  Gefunden durch: REVIEW; durchgelassen von: Test-Review des Orchestrators
+  Tätigkeit: PRODUKTCODE
+  Fehlgriff: UNVOLLSTÄNDIG
+  Ursache: SONSTIGES (geprüft: Session-Log S168: Runde 1 meldete es vierfach (Sicherheit, Code-Qualität, Testqualität, Funktion); ADR-S168-1 legt für …/uncheck dieselben Antworten fest – Ursache im Subagenten-Log nicht geprüft)
+  Was: US-303 run-4, Backend: Die Tests „Zutat nicht auf der Liste → 204, nichts ändert sich“ und „tappedAt fehlt → 400“ liefen nur gegen …/check. Weil beide Routen denselben Code teilen, blieb Stryker bei 100 %; eine Abweichung nur der neuen Route wäre unbemerkt geblieben. Ein Fix-Subagent machte beide Tests zur Theory über check und uncheck; die Gegenprobe (uncheck auf 404) wurde rot.
+  Warum: Der Batch testete das Neue (Zurückholen) über die Szenarien und die Kopf-Regeln, die Antworten aus ADR-S168-1 galten als schon durch die Abhak-Tests gedeckt – gedeckt war aber nur der gemeinsame Code, nicht die Route.
+  Behandelt: behoben im Review-Loop S168; begründet keine Maßnahme: Mutationstest sieht geteilten Code als gedeckt, das ist Werkzeuggrenze; das Review fing es
+
+- **LL-S168-8 – Code-Kommentar behauptete „nur“ eine Ursache, warum Gerät und Server auseinanderlaufen**
+  Quelle: Subagent
+  Stufe: GEFANGEN
+  Gefunden durch: REVIEW
+  Tätigkeit: PRODUKTCODE
+  Fehlgriff: UNVOLLSTÄNDIG
+  Ursache: SONSTIGES (geprüft: Session-Log S168: Funktions-Auditor Runde 2 belegte den zweiten Fall (gleicher Zeitpunkt, vertauschte Ankunft) am Server-Vergleich „ChangedAt <= tappedAt“; Ursache im Subagenten-Log nicht geprüft)
+  Was: Client/src/domain/shoppingList.ts, Kommentar an lastTapOn: Das Gerät weiche vom Server „nur ab, wenn die Uhr zwischen zwei Tipps rückwärts springt“. Ein zweiter Fall fehlte: zwei Tipps mit demselben Zeitpunkt, die vertauscht ankommen. Korrigiert im Kommentar und in ADR-S168-1.
+  Warum: Die Abweichung wurde aus der Richtung der Uhr abgeleitet, ohne den Gleichstand des Server-Vergleichs als eigenen Fall zu betrachten.
+  Behandelt: behoben im Review-Loop S168; begründet keine Maßnahme: Allaussage in einem Kommentar, ohne Verhaltensfolge, vom Review vor dem Commit gefangen

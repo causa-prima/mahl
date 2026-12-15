@@ -113,6 +113,9 @@ partial class MahlDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("IngredientId")
                     .HasColumnType("uuid");
 
+                b.Property<DateTimeOffset?>("ChangedAt")
+                    .HasColumnType("timestamp with time zone");
+
                 b.Property<DateTimeOffset?>("CheckedAt")
                     .HasColumnType("timestamp with time zone");
 
