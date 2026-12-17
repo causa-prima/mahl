@@ -67,6 +67,11 @@ Es gibt zwei Loop-Ebenen. Der äußere Loop treibt den inneren:
 → äußere Schleife: E2E-Test grün? → fertig; sonst nächste Schicht
 ```
 
+Scheidet E2E für ein Szenario nachweislich aus, tritt an die Stelle des E2E-Tests sein Akzeptanztest
+auf Komponenten- oder Integrationsebene: der erste rote Test der Schicht, 1:1 aus dem Szenario
+([Testebene eines Szenarios](e2e-testing.md#E2E-testebene)). Die äußere Schleife entfällt dann für
+dieses Szenario.
+
 Der Test-Batch einer Schicht ist ihr einziger Test-Tier (siehe Test-Tier-Regel unten) – beim C#-Backend
 also der HTTP-Integrationstest. Eine eigene mittlere Schleife mit zusätzlichem Integrationstest gibt es nicht.
 

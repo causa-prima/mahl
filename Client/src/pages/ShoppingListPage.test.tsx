@@ -54,10 +54,9 @@ describe('Einkaufsliste-Seite', () => {
     expect(items.map((item) => item.textContent)).toEqual(['Pfannkuchen'])
   })
 
-  // ADR-S106-3
-  // Ladeverhalten aus dem Kopf von features/shopping-lists.feature: während des Ladens steht unter der
-  // Überschrift nichts – kein Leerzustand. Kein Szenario treibt den Test.
-  it('ShoppingListLoading_ResponsePending_ShowsOnlyHeading', async () => {
+  // Szenario: Während des Ladens erscheint kein Leerzustand
+  // Hier für die Einkaufsliste: unter der Überschrift steht nichts – kein Leerzustand.
+  it('CROSS_Loading_Pending_ShoppingListLoading_ResponsePending_ShowsOnlyHeading', async () => {
     // Given: der Server antwortet noch nicht
     const requested = vi.fn()
     server.use(http.get('/api/shopping-list', async () => {
@@ -76,11 +75,10 @@ describe('Einkaufsliste-Seite', () => {
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
   })
 
-  // ADR-S106-3
-  // Ladeverhalten aus dem Kopf von features/shopping-lists.feature: ein Ladefehler zeigt nie den Leerzustand
-  // (der Fehlerhinweis selbst ist noch nicht gebaut). Kein Szenario treibt den Test. Zum Fehler wird die 500 hier
+  // Szenario: Ein Ladefehler zeigt nie den Leerzustand
+  // Hier für die Einkaufsliste (der Fehlerhinweis selbst ist noch nicht gebaut). Zum Fehler wird die 500 hier
   // über ihren leeren Body, der sich nicht als JSON lesen lässt – den Statuscode wertet der Abruf noch nicht aus.
-  it('ShoppingListLoading_ServerError_NeverShowsEmptyState', async () => {
+  it('CROSS_Loading_Error_ShoppingListLoading_ServerError_NeverShowsEmptyState', async () => {
     // Given: der Abruf schlägt mit 500 fehl
     const requested = vi.fn()
     server.use(http.get('/api/shopping-list', () => {
@@ -117,11 +115,9 @@ describe('Einkaufsliste-Seite: Mengen', () => {
     expect(screen.queryByText(hint)).not.toBeInTheDocument()
   })
 
-  // ADR-S106-3
-  // Vertrag aus dem Kopf von features/shopping-lists.feature, Abschnitt „Regeln“: „Zahl und Einheit einer Menge
-  // brechen nicht auseinander (geschütztes Leerzeichen) – auf der Einkaufsliste wie in der Detailansicht eines
-  // Rezepts.“ Kein Szenario treibt den Test.
-  it('ShoppingListPage_Quantity_NumberAndUnitSeparatedByNoBreakSpace', async () => {
+  // Szenario: Zahl und Einheit einer Menge brechen nicht auseinander
+  // Beispiel: die Einkaufsliste
+  it('US201_EdgeCase_ShoppingListPage_Quantity_NumberAndUnitSeparatedByNoBreakSpace', async () => {
     // Given: der Server liefert "Mehl" mit 250 g
     server.use(http.get('/api/shopping-list', () => HttpResponse.json([aShoppingListItem({ name: 'Mehl', quantity: 250, unit: 'g' })])))
 
@@ -354,11 +350,8 @@ describe('Einkaufsliste-Seite: Abhaken', () => {
     expect(listRequests).toHaveBeenCalledTimes(1)
   })
 
-  // ADR-S106-3
-  // Vertrag aus dem Kopf von features/shopping-lists-us-303.feature, Abschnitt „Regeln“: „Trifft die Antwort einer
-  // Anfrage ein, während eine andere noch aussteht, bleibt deren Kachel, wo sie ist – auch wenn die Liste dabei neu
-  // geladen wird und der Server den anderen Tipp noch nicht kennt“ (ADR-S164-1). Kein Szenario treibt den Test.
-  it('ShoppingListPage_ResponseArrivesWhileOtherPending_ListReload_KeepsPendingTileInPlace', async () => {
+  // Szenario: Eine eintreffende Antwort verschiebt keine Kachel, deren Anfrage noch aussteht
+  it('US303_EdgeCase_ShoppingListPage_ResponseArrivesWhileOtherPending_ListReload_KeepsPendingTileInPlace', async () => {
     // Given: der Server beantwortet "Eier" nicht und "Mehl" sofort; seine Liste führt nur "Mehl" als abgehakt
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-03-01T10:00:00Z'))
@@ -382,11 +375,11 @@ describe('Einkaufsliste-Seite: Abhaken', () => {
     await waitFor(() => { expect(queryClient.isMutating()).toBe(0) })
   })
 
-  // ADR-S106-3
-  // Vertrag aus dem Kopf von features/shopping-lists-us-303.feature, Abschnitt „Regeln“: „Nach Namen sortiert nur der
-  // Server“ (ADR-S142-1) – das Gerät teilt die Einträge nur auf die beiden Bereiche auf. Kein Szenario treibt den
-  // Test: Alle übrigen Fixtures kommen schon alphabetisch, ein Gerät, das selbst nach Namen sortiert, fiele dort nicht auf.
-  it('ShoppingListPage_OpenArea_KeepsServerOrderNotAlphabetical', async () => {
+  // Szenario: Einen Eintrag abhaken
+  // Prüft die Kopf-Regel „Nach Namen sortiert nur der Server" (ADR-S142-1): Das Gerät teilt die Einträge nur auf die
+  // beiden Bereiche auf. Alle übrigen Fixtures kommen schon alphabetisch, ein Gerät, das selbst nach Namen sortiert,
+  // fiele dort nicht auf.
+  it('US303_HappyPath_ShoppingListPage_OpenArea_KeepsServerOrderNotAlphabetical', async () => {
     // Given: der Server liefert die offenen Einträge in der Reihenfolge Salz, Eier, Milch, Mehl (nicht alphabetisch)
     serveShoppingList([salzItem, eierItem, milchItem, mehlItem])
 
@@ -398,11 +391,10 @@ describe('Einkaufsliste-Seite: Abhaken', () => {
     expect(listedItems()).toEqual([salz, eier, milch, mehl])
   })
 
-  // ADR-S106-3
-  // Vertrag aus dem Kopf von features/shopping-lists-us-303.feature, Abschnitt „Regeln“: „Den Bereich „Abgehakt“
-  // ordnet das Gerät selbst nach dem Tipp-Zeitpunkt“ (ADR-S164-1). Kein Szenario treibt den Test: Die Zeitpunkte
-  // kommen mit unterschiedlicher Zeitzone vom Server und werden als Zeitpunkte verglichen, nicht als Text.
-  it('ShoppingListPage_CheckedArea_OrdersByInstantNotByText_TieKeepsServerOrder', async () => {
+  // Szenario: Zuletzt Abgehaktes steht im Bereich „Abgehakt" zuerst
+  // Prüft die Kopf-Regel „Den Bereich „Abgehakt" ordnet das Gerät selbst nach dem Tipp-Zeitpunkt" (ADR-S164-1): Die
+  // Zeitpunkte kommen mit unterschiedlicher Zeitzone vom Server und werden als Zeitpunkte verglichen, nicht als Text.
+  it('US303_HappyPath_ShoppingListPage_CheckedArea_OrdersByInstantNotByText_TieKeepsServerOrder', async () => {
     // Given: der Server liefert Salz und Eier (nicht alphabetisch) mit demselben Zeitpunkt (12:00 UTC, in zwei
     //   Schreibweisen) und Mehl eine Stunde früher, als Text aber größer
     serveShoppingList([
@@ -420,11 +412,8 @@ describe('Einkaufsliste-Seite: Abhaken', () => {
     expectAreas([milch], [salz, eier, mehl])
   })
 
-  // ADR-S106-3
-  // Vertrag aus dem Kopf von features/shopping-lists-us-303.feature: „Abhaken und Zurückholen zeigen keinen Toast und
-  // keinen Ladezustand – der Zustandswechsel ist das Feedback“ (UX-Guideline „Sichtbares Feedback“, Regel 1).
-  // Kein Szenario treibt den Test.
-  it('ShoppingListPage_TapOpenItem_ShowsNeitherLoadingStateNorToast', async () => {
+  // Szenario: Abhaken zeigt weder Toast noch Ladeanzeige
+  it('US303_EdgeCase_ShoppingListPage_TapOpenItem_ShowsNeitherLoadingStateNorToast', async () => {
     // Given: der Server beantwortet das Abhaken erst, wenn der Test es freigibt
     const checkGate = gate()
     const { checks } = serveShoppingList(pancakeItems, () => checkGate.opened)
@@ -571,10 +560,8 @@ describe('Einkaufsliste-Seite: Zurückholen', () => {
     expect(listRequests).toHaveBeenCalledTimes(2)
   })
 
-  // ADR-S106-3
-  // Vertrag aus dem Kopf von features/shopping-lists-us-303.feature, Abschnitt „Regeln“: „Auch Zurückholen wandert
-  // sofort, ohne auf den Server zu warten.“ Kein Szenario treibt den Test.
-  it('ShoppingListPage_TapCheckedItem_WhileResponsePending_MovesImmediately', async () => {
+  // Szenario: Zurückholen wartet nicht auf den Server
+  it('US303_EdgeCase_ShoppingListPage_TapCheckedItem_WhileResponsePending_MovesImmediately', async () => {
     // Given: Eier und Milch offen, Mehl abgehakt; der Server beantwortet das Zurückholen erst, wenn der Test es freigibt
     const uncheckGate = gate()
     const { unchecks, listRequests } = serveShoppingList(
@@ -597,11 +584,8 @@ describe('Einkaufsliste-Seite: Zurückholen', () => {
     expect(listRequests).toHaveBeenCalledTimes(1)
   })
 
-  // ADR-S106-3
-  // Vertrag aus dem Kopf von features/shopping-lists-us-303.feature, Abschnitt „Regeln“: „Abhaken und Zurückholen
-  // zeigen keinen Toast und keinen Ladezustand – der Zustandswechsel ist das Feedback“ (UX-Guideline „Sichtbares
-  // Feedback“, Regel 1). Kein Szenario treibt den Test.
-  it('ShoppingListPage_TapCheckedItem_ShowsNeitherLoadingStateNorToast', async () => {
+  // Szenario: Zurückholen zeigt weder Toast noch Ladeanzeige
+  it('US303_EdgeCase_ShoppingListPage_TapCheckedItem_ShowsNeitherLoadingStateNorToast', async () => {
     // Given: Eier und Milch offen, Mehl abgehakt; der Server beantwortet das Zurückholen erst, wenn der Test es freigibt
     const uncheckGate = gate()
     const { unchecks } = serveShoppingList(
@@ -625,11 +609,8 @@ describe('Einkaufsliste-Seite: Zurückholen', () => {
     expectNoLoadingStateNorToast()
   })
 
-  // ADR-S106-3
-  // Vertrag aus dem Kopf von features/shopping-lists-us-303.feature, Abschnitt „Regeln“: „Auch dieselbe Kachel bleibt
-  // antippbar, solange ihre Anfrage läuft – ein Vertipper lässt sich sofort zurückholen, auch im Funkloch.“ Kein
-  // Szenario treibt den Test.
-  it('ShoppingListPage_TapSameTileWhileItsRequestPending_ReturnsItImmediately', async () => {
+  // Szenario: Ein Vertipper lässt sich zurückholen, solange seine Anfrage noch läuft
+  it('US303_EdgeCase_ShoppingListPage_TapSameTileWhileItsRequestPending_ReturnsItImmediately', async () => {
     // Given: Eier, Mehl und Milch offen; der Server beantwortet keine Anfrage, bis der Test es freigibt (Funkloch);
     //   die Uhr des Geräts läuft zwischen den Tipps
     vi.useFakeTimers({ toFake: ['Date'] })
@@ -658,12 +639,8 @@ describe('Einkaufsliste-Seite: Zurückholen', () => {
     await settled(queryClient)
   })
 
-  // ADR-S106-3
-  // Vertrag aus dem Kopf von features/shopping-lists-us-303.feature, Abschnitt „Regeln“: „Auch das Gerät zeigt den
-  // zuletzt getippten Zustand: Treffen die Antworten zweier Tipps auf dieselbe Kachel in vertauschter Reihenfolge ein,
-  // bleibt die Kachel, wo der letzte Tipp sie hingestellt hat – nicht erst nach dem Neuladen.“ Kein Szenario treibt den
-  // Test.
-  it('ShoppingListPage_AnswersOfTwoTapsOnSameTileReversed_TileStaysWhereLastTapPutIt', async () => {
+  // Szenario: Treffen die Antworten zweier Tipps vertauscht ein, gilt trotzdem der letzte
+  it('US303_EdgeCase_ShoppingListPage_AnswersOfTwoTapsOnSameTileReversed_TileStaysWhereLastTapPutIt', async () => {
     // Given: Eier, Mehl und Milch offen; der Server hält die Antwort auf das Abhaken zurück, bis der Test es freigibt,
     //   und beantwortet das Zurückholen sofort; die Uhr des Geräts läuft zwischen den Tipps
     vi.useFakeTimers({ toFake: ['Date'] })
@@ -689,13 +666,10 @@ describe('Einkaufsliste-Seite: Zurückholen', () => {
     expect(listRequests).toHaveBeenCalledTimes(1)
   })
 
-  // ADR-S106-3
-  // Vertrag aus dem Kopf von features/shopping-lists-us-303.feature, Abschnitt „Regeln“: „Auch das Gerät zeigt den
-  // zuletzt getippten Zustand: Treffen die Antworten zweier Tipps auf dieselbe Kachel in vertauschter Reihenfolge ein,
-  // bleibt die Kachel, wo der letzte Tipp sie hingestellt hat – nicht erst nach dem Neuladen.“ Kein Szenario treibt den
-  // Test. Er deckt den Fall, dass die Antwort auf den älteren Tipp Minuten hängt: Einen beendeten Tipp, dessen Kachel
+  // Szenario: Treffen die Antworten zweier Tipps vertauscht ein, gilt trotzdem der letzte
+  // Deckt den Fall, dass die Antwort auf den älteren Tipp Minuten hängt: Einen beendeten Tipp, dessen Kachel
   // nicht mehr zuletzt getippt wurde, räumt React Query sonst nach seiner gcTime (Default 5 min) aus dem Mutation-Cache.
-  it('ShoppingListPage_AnswerOfOlderTapOnSameTileMinutesLate_TileStaysWhereLastTapPutIt', async () => {
+  it('US303_EdgeCase_ShoppingListPage_AnswerOfOlderTapOnSameTileMinutesLate_TileStaysWhereLastTapPutIt', async () => {
     // Given: Eier, Mehl und Milch offen; der Server hält die Antwort auf das Abhaken von "Mehl" zurück, bis der Test es
     //   freigibt, und beantwortet alles andere sofort; die Uhr des Geräts läuft und lässt sich vorspulen
     vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setTimeout', 'clearTimeout', 'Date'] })
@@ -726,12 +700,11 @@ describe('Einkaufsliste-Seite: Zurückholen', () => {
     expect(listRequests).toHaveBeenCalledTimes(1)
   })
 
-  // ADR-S106-3
-  // Vertrag aus dem Kopf von features/shopping-lists-us-303.feature, Abschnitt „Regeln“: „Nach Namen sortiert nur der
-  // Server“ (ADR-S142-1) – „ein zurückgeholter Eintrag kehrt an die Stelle zurück, die ihm diese Reihenfolge gibt“.
-  // Kein Szenario treibt den Test: Im Szenario kommen die Einträge alphabetisch, ein Gerät, das den zurückgeholten
-  // Eintrag selbst nach Namen einsortiert, fiele dort nicht auf.
-  it('ShoppingListPage_ReturnedItem_TakesServerPlaceNotAlphabetical', async () => {
+  // Szenario: Einen abgehakten Eintrag zurückholen
+  // Prüft die Kopf-Regel „Nach Namen sortiert nur der Server" (ADR-S142-1): Ein zurückgeholter Eintrag kehrt an die
+  // Stelle zurück, die ihm diese Reihenfolge gibt. Im Szenario kommen die Einträge alphabetisch, ein Gerät, das den
+  // zurückgeholten Eintrag selbst nach Namen einsortiert, fiele dort nicht auf.
+  it('US303_HappyPath_ShoppingListPage_ReturnedItem_TakesServerPlaceNotAlphabetical', async () => {
     // Given: der Server liefert Salz, Eier, Milch, Mehl (nicht alphabetisch); Eier ist abgehakt
     serveShoppingList([salzItem, { ...eierItem, checkedAt: '2026-03-01T10:00:00+00:00' }, milchItem, mehlItem])
     const { queryClient } = renderApp('/shopping-list')

@@ -115,8 +115,7 @@ describe('Rezepte erfassen', () => {
     renderApp('/recipes')
 
     // Then: die Liste wurde abgefragt, Hinweis und Button sind sichtbar
-    // (Der Hinweis erscheint erst mit der Antwort – Querschnittsvertrag in features/recipes.feature –,
-    // deshalb wird er abgewartet.)
+    // (Der Hinweis erscheint erst mit der Antwort – features/loading.feature –, deshalb wird er abgewartet.)
     await waitFor(() => { expect(recipesRequested).toHaveBeenCalled() })
     expect(await screen.findByText('Noch keine Rezepte angelegt.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Rezept anlegen' })).toBeInTheDocument()
@@ -287,11 +286,9 @@ describe('Rezepte erfassen', () => {
     expect(steps[0]).toMatch(/^1\D+Teig rühren\.$/)
   })
 
-  // ADR-S106-3
-  // Vertrag aus dem Kopf von features/shopping-lists.feature, Abschnitt „Regeln“: „Zahl und Einheit einer Menge
-  // brechen nicht auseinander (geschütztes Leerzeichen) – auf der Einkaufsliste wie in der Detailansicht eines
-  // Rezepts.“ Kein Szenario treibt den Test.
-  it('RecipeDetail_IngredientQuantity_NumberAndUnitSeparatedByNoBreakSpace', async () => {
+  // Szenario: Zahl und Einheit einer Menge brechen nicht auseinander
+  // Beispiel: die Detailansicht von "Pfannkuchen"
+  it('US201_EdgeCase_RecipeDetail_IngredientQuantity_NumberAndUnitSeparatedByNoBreakSpace', async () => {
     // Given: "Pfannkuchen" mit "250 g Mehl" existiert
     useOpenRecipeHandlers()
 
@@ -337,9 +334,9 @@ describe('Rezepte erfassen', () => {
     await expectPancakesDetail()
   })
 
-  // Querschnittsvertrag der Rezeptseiten (features/recipes.feature, ADR-S112-5): während des Ladens erscheint
-  // weder der Leerzustand noch "Rezept nicht gefunden.". Kein Szenario treibt den Test, deshalb ohne US-Tag.
-  it('RecipeDetailLoading_ResponsePending_ShowsNeitherNotFoundNorRecipe', async () => {
+  // Szenario: Während des Ladens erscheint kein Leerzustand
+  // Hier für die Detailansicht: weder der Leerzustand noch "Rezept nicht gefunden.".
+  it('CROSS_Loading_Pending_RecipeDetailLoading_ResponsePending_ShowsNeitherNotFoundNorRecipe', async () => {
     // Given: der Server antwortet auf das Rezept noch nicht
     const recipeRequested = vi.fn()
     server.use(http.get(`/api/recipes/${pancakes.id}`, async () => {
@@ -356,10 +353,9 @@ describe('Rezepte erfassen', () => {
     expect(screen.queryByRole('heading', { name: 'Pfannkuchen' })).not.toBeInTheDocument()
   })
 
-  // ADR-S106-3
-  // Querschnittsvertrag aus dem Kopf von features/recipes.feature: während des Ladens erscheint der
-  // Leerzustand nicht. Kein Szenario treibt den Test, deshalb ohne US-Tag.
-  it('RecipesLoading_ResponsePending_ShowsNoEmptyState', async () => {
+  // Szenario: Während des Ladens erscheint kein Leerzustand
+  // Hier für die Rezept-Liste.
+  it('CROSS_Loading_Pending_RecipesLoading_ResponsePending_ShowsNoEmptyState', async () => {
     // Given: der Server antwortet auf die Liste noch nicht
     const requested = vi.fn()
     server.use(http.get('/api/recipes', async () => {
@@ -376,10 +372,9 @@ describe('Rezepte erfassen', () => {
     expect(screen.queryByText('Noch keine Rezepte angelegt.')).not.toBeInTheDocument()
   })
 
-  // ADR-S106-3
-  // Querschnittsvertrag aus dem Kopf von features/recipes.feature: ein Ladefehler zeigt nie den
-  // Leerzustand (der Fehlerhinweis selbst ist noch nicht gebaut). Kein Szenario treibt den Test.
-  it('RecipesLoading_ServerError_NeverShowsEmptyState', async () => {
+  // Szenario: Ein Ladefehler zeigt nie den Leerzustand
+  // Hier für die Rezept-Liste (der Fehlerhinweis selbst ist noch nicht gebaut).
+  it('CROSS_Loading_Error_RecipesLoading_ServerError_NeverShowsEmptyState', async () => {
     // Given: der Abruf schlägt mit 500 fehl
     const requested = vi.fn()
     server.use(http.get('/api/recipes', () => {

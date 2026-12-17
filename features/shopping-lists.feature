@@ -25,13 +25,13 @@ Feature: Einkaufsliste aus den Vormerkungen
   # Regeln:
   #   - Übernehmen liest die Vormerkungen auf dem Server zum Zeitpunkt des Klicks und ERSETZT die
   #     Einkaufsliste vollständig – ohne Rückfrage. Danach öffnet sich die Einkaufsliste.
-  #   - Nach dem Übernehmen zeigt die Einkaufsliste nie, auch nicht kurz, die bisherige Liste.
-  #     → Komponententest · run-2
+  #   - Nach dem Übernehmen zeigt die Einkaufsliste nie, auch nicht kurz, die bisherige Liste
+  #     (Szenario „Nach erneutem Übernehmen erscheint die bisherige Liste auch nicht kurz").
   #   - Die Einkaufsliste ist eine Momentaufnahme: Spätere Änderungen an den Vormerkungen wirken
   #     erst beim nächsten Übernehmen. Übernehmen selbst ändert die Vormerkungen nicht.
   #   - Findet der Server beim Übernehmen keine Vormerkung (auf einem anderen Gerät alle
-  #     entfernt), wird die Einkaufsliste leer und zeigt ihren Leerzustand.
-  #     → Integrationstest · run-2
+  #     entfernt), wird die Einkaufsliste leer und zeigt ihren Leerzustand (Szenario „Ist beim
+  #     Übernehmen nichts mehr vorgemerkt, wird die Einkaufsliste leer").
   #   - Eine Zeile je Zutat; die Mengen aller vorgemerkten Rezepte werden addiert. Eine
   #     Rezept-Zutat steht immer in der Einheit ihrer Zutat (ADR-S135-2), es wird nicht
   #     umgerechnet. „Ohne Menge" zählt als 0; steht eine Zutat in allen Rezepten ohne Menge,
@@ -42,22 +42,20 @@ Feature: Einkaufsliste aus den Vormerkungen
   #   - Anzeige: Name und Menge mit Einheit, Dezimalkomma, ohne Nullen am Ende und ohne
   #     Tausenderpunkt – wie die Mengen der Detailansicht eines Rezepts.
   #   - Zahl und Einheit einer Menge brechen nicht auseinander (geschütztes Leerzeichen) – auf
-  #     der Einkaufsliste wie in der Detailansicht eines Rezepts.
-  #     → Komponententest · run-2
+  #     der Einkaufsliste wie in der Detailansicht eines Rezepts (Szenario „Zahl und Einheit einer
+  #     Menge brechen nicht auseinander").
   #   - Übernehmen lässt die anderen Seiten unberührt: Zurück auf der Vorgemerkt-Seite stehen die
-  #     Vormerkungen sofort da, ohne Ladezustand.
-  #     → Komponententest · run-2
+  #     Vormerkungen sofort da, ohne Ladezustand (Szenario „Nach dem Übernehmen stehen die
+  #     Vormerkungen ohne Warten da").
   #   - Ohne Vormerkungen gibt es keinen Button; die Vorgemerkt-Seite zeigt nur ihren Leerzustand.
-  #   - Ladeverhalten wie auf den übrigen Seiten (per Komponententest, nicht in der Suite):
-  #     Während des Ladens erscheint nicht der Leerzustand; ein Ladefehler zeigt einen
-  #     Fehlerhinweis, nie den Leerzustand.
-  #     → Komponententest · run-1
+  #   - Ladeverhalten wie auf den übrigen Seiten: Während des Ladens erscheint nicht der
+  #     Leerzustand; ein Ladefehler zeigt nie den Leerzustand (features/loading.feature).
   #   - „Alphabetisch" heißt deutsche Sortierung wie bei allen Listen (ADR-S142-1): Umlaute beim
-  #     Grundbuchstaben, Klein- und Großschreibung ohne Vorrang.
-  #     → Integrationstest · run-2
+  #     Grundbuchstaben, Klein- und Großschreibung ohne Vorrang (Szenario „Die Einkaufsliste
+  #     sortiert Umlaute und Kleinschreibung wie im Wörterbuch").
   # Invarianten, auch bei zwei gleichzeitigen Übernehmen (zwei Geräte; Umsetzung: ADR-S154-3):
-  #   - Scheitert Übernehmen, bleibt die bisherige Einkaufsliste unverändert.
-  #     → Integrationstest · run-2
+  #   - Scheitert Übernehmen, bleibt die bisherige Einkaufsliste unverändert (Szenario „Scheitert
+  #     das Übernehmen, bleibt die bisherige Einkaufsliste").
   #   - Jede Zutat steht höchstens einmal auf der Liste – Szenario „Dieselbe Zutat aus mehreren
   #     Rezepten steht einmal mit der Gesamtmenge da"; gleichzeitig sichert es der Primärschlüssel.
   #
@@ -80,9 +78,8 @@ Feature: Einkaufsliste aus den Vormerkungen
   #   - Erneutes Übernehmen verwirft auch abgehakte Artikel ohne Rückfrage – Szenario „Erneutes
   #     Übernehmen ersetzt auch abgehakte Einträge" in features/shopping-lists-us-303.feature.
   #   - Schlägt Übernehmen fehl (Netz, Server), bleibt man ohne Meldung auf der Vorgemerkt-Seite,
-  #     der Button wird wieder frei. Den MVP-Workshop von features/resilience.feature erinnert
-  #     dessen Kopf daran.
-  #     → Komponententest · run-2, run-3
+  #     der Button wird wieder frei (Szenarien „Scheitert das Übernehmen, …"). Den MVP-Workshop
+  #     von features/resilience.feature erinnert dessen Kopf daran.
   #   - Eine gelöschte Zutat hat kein spezifiziertes Verhalten – weder in einem vorgemerkten
   #     Rezept beim Übernehmen noch als Eintrag, der schon auf der Einkaufsliste steht (wie in
   #     features/recipes.feature; selten, Wegwerfdaten, erneutes Übernehmen korrigiert).
@@ -256,3 +253,95 @@ Feature: Einkaufsliste aus den Vormerkungen
     When ich zur Vorgemerkt-Seite navigiere
     Then sehe ich den Hinweis "Noch keine Rezepte vorgemerkt." und den Link "Zur Rezept-Liste"
     And sehe ich keinen Button "Auf die Einkaufsliste"
+
+  # @run-2 · Übernehmen · Full-Stack
+  # Die Einkaufsliste ist vorher geöffnet: Erst dann liegt die bisherige Liste auf dem Gerät vor
+  # und könnte kurz erscheinen.
+  @US-201-edge-case
+  Scenario: Nach erneutem Übernehmen erscheint die bisherige Liste auch nicht kurz
+    Given das Rezept "Pfannkuchen" mit der Zutat "250 g Mehl" ist vorgemerkt
+    And das Rezept "Kartoffelsuppe" mit der Zutat "1000 g Kartoffeln" ist vorgemerkt
+    And die Zutaten der vorgemerkten Rezepte sind auf die Einkaufsliste übernommen
+    And danach ist "Kartoffelsuppe" nicht mehr vorgemerkt
+    And ich habe die Einkaufsliste geöffnet
+    When ich in der Navigationsleiste auf "Vorgemerkt" klicke
+    And ich auf "Auf die Einkaufsliste" klicke
+    Then sehe ich, solange die Einkaufsliste lädt, keinen ihrer Einträge
+    And zeigt die Einkaufsliste danach genau den Eintrag "Mehl" mit der Menge "250 g"
+
+  # @run-2 · Übernehmen · Full-Stack
+  @US-201-edge-case
+  Scenario: Ist beim Übernehmen nichts mehr vorgemerkt, wird die Einkaufsliste leer
+    Given das Rezept "Pfannkuchen" mit der Zutat "250 g Mehl" ist vorgemerkt
+    And die Zutaten der vorgemerkten Rezepte sind auf die Einkaufsliste übernommen
+    And ich habe die Vorgemerkt-Seite geöffnet
+    And die Vormerkung von "Pfannkuchen" wird danach auf einem anderen Gerät aufgehoben
+    When ich auf "Auf die Einkaufsliste" klicke
+    Then sehe ich die Einkaufsliste
+    And sehe ich den Hinweis "Die Einkaufsliste ist leer." und den Link "Zu den vorgemerkten Rezepten"
+
+  # @run-2 · Übernehmen · Full-Stack
+  # Sichtbar wird das geschützte Leerzeichen erst beim Umbruch; geprüft wird es im Text.
+  @US-201-edge-case
+  Scenario Outline: Zahl und Einheit einer Menge brechen nicht auseinander
+    Given das Rezept "Pfannkuchen" mit der Zutat "250 g Mehl" ist vorgemerkt
+    And die Zutaten der vorgemerkten Rezepte sind auf die Einkaufsliste übernommen
+    When ich <Ort> öffne
+    Then stehen bei "Mehl" die Zahl "250" und die Einheit "g" untrennbar beieinander
+
+    Examples:
+      | Ort                                 |
+      | die Einkaufsliste                   |
+      | die Detailansicht von "Pfannkuchen" |
+
+  # @run-2 · Übernehmen · Full-Stack
+  @US-201-edge-case
+  Scenario: Nach dem Übernehmen stehen die Vormerkungen ohne Warten da
+    Given das Rezept "Pfannkuchen" mit der Zutat "250 g Mehl" ist vorgemerkt
+    When ich zur Vorgemerkt-Seite navigiere
+    And ich auf "Auf die Einkaufsliste" klicke
+    And ich in der Navigationsleiste auf "Vorgemerkt" klicke
+    Then zeigt die Vorgemerkt-Seite, solange die Vormerkungen neu laden, genau das Rezept "Pfannkuchen"
+
+  # @run-2 · Übernehmen · Full-Stack
+  # „basilikum" (klein) und „Öl"/„Möhre" (Umlaut) stünden nach Byte-Reihenfolge woanders.
+  @US-201-edge-case
+  Scenario: Die Einkaufsliste sortiert Umlaute und Kleinschreibung wie im Wörterbuch
+    Given das Rezept "Gemüsepfanne" mit den Zutaten "1 Stück Zwiebel", "2 Stück Mohrrübe", "30 ml Öl", "1 Bund basilikum", "3 Stück Möhre", "10 g Mohn" und "4 Stück Apfel" ist vorgemerkt
+    When ich zur Vorgemerkt-Seite navigiere
+    And ich auf "Auf die Einkaufsliste" klicke
+    Then zeigt die Einkaufsliste genau diese Einträge in dieser Reihenfolge:
+      | Zutat     | Menge   |
+      | Apfel     | 4 Stück |
+      | basilikum | 1 Bund  |
+      | Mohn      | 10 g    |
+      | Möhre     | 3 Stück |
+      | Mohrrübe  | 2 Stück |
+      | Öl        | 30 ml   |
+      | Zwiebel   | 1 Stück |
+
+  # @run-2 · Übernehmen · Full-Stack
+  # Über 99999,999 g ist der einzige echte Fehlerweg des Übernehmens (ADR-S154-2). „Ohne
+  # Meldung" fordert das Szenario nicht – das ist eine bekannte Grenze, keine Anforderung.
+  @US-201-edge-case
+  Scenario: Scheitert das Übernehmen, bleibt die bisherige Einkaufsliste
+    Given das Rezept "Pfannkuchen" mit den Zutaten "250 g Mehl" und "0,5 l Milch" ist vorgemerkt
+    And die Zutaten der vorgemerkten Rezepte sind auf die Einkaufsliste übernommen
+    And danach sind zusätzlich 11 Rezepte mit je "9999,999 g Mehl" vorgemerkt
+    When ich zur Vorgemerkt-Seite navigiere
+    And ich auf "Auf die Einkaufsliste" klicke
+    Then bin ich nach der Antwort weiter auf der Vorgemerkt-Seite
+    When ich in der Navigationsleiste auf "Einkaufsliste" klicke
+    Then zeigt die Einkaufsliste genau diese Einträge in dieser Reihenfolge:
+      | Zutat | Menge |
+      | Mehl  | 250 g |
+      | Milch | 0,5 l |
+
+  # @run-3 · Übernehmen·Button · Frontend-only
+  @US-201-edge-case
+  Scenario: Scheitert das Übernehmen, ist „Auf die Einkaufsliste" wieder bedienbar
+    Given das Rezept "Pfannkuchen" mit der Zutat "250 g Mehl" ist vorgemerkt
+    And danach sind zusätzlich 11 Rezepte mit je "9999,999 g Mehl" vorgemerkt
+    When ich zur Vorgemerkt-Seite navigiere
+    And ich auf "Auf die Einkaufsliste" klicke
+    Then ist "Auf die Einkaufsliste" nach der Antwort wieder bedienbar

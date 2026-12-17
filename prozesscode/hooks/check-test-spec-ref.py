@@ -33,12 +33,18 @@ werden, und das Test-Review hatte „vorhanden" bestätigt, ohne am Diff zu zäh
 Gliederungsprüfung protokolliert unter eigenem Namen (`gwt-gliederung`), damit ihr Ausfall
 nicht hinter den Auslösungen der Spec-Prüfung verschwindet.
 
-Bestandstests bleiben ungeprüft – nur neue Namen zählen; ein umbenannter Test gilt als neu.
+**Dritte Prüfung: Ebene-Zeile.** Steht ein Akzeptanztest unterhalb von E2E, trägt er direkt
+unter `// Szenario:` die Zeile `// Ebene: <Komponente|Integration> – <Grund>`. Eine Zeile, die
+nicht zählt (falsche Form, nicht direkt unter dem Szenario), meldet der Hook mit derselben Regel
+wie `next_run --check` (`next_run.ebenen_verstoesse`) – sonst fiele das Szenario lautlos aus der
+Erkennung „umgesetzt". Diese Prüfung gilt für die ganze Datei, nicht nur für neue Tests.
+
+Bestandstests bleiben sonst ungeprüft – nur neue Namen zählen; ein umbenannter Test gilt als neu.
 Ausgenommen ist eine Wegwerf-Probe `*.probe.test.ts(x)` (`_test_struktur.PROBE_RE`): Sie prüft
 Werkzeugverhalten, keinen Fall des Laufs. In den Commit gelangt sie nicht – `.gitignore` nimmt sie aus –,
 und qa-check bricht vor Stryker ab, solange eine im Dateisystem liegt.
-Umbenennen eines Szenarios in `features/` prüft dieser Hook nicht (anders als
-`check-e2e-scenario-ref` für E2E-Specs). Fail-open liegt beim Dispatcher.
+Umbenennen eines Szenarios in `features/` prüft dieser Hook nicht; für E2E-Specs und
+Ebene-Tests tut das `check-e2e-scenario-ref`. Fail-open liegt beim Dispatcher.
 """
 import re
 from pathlib import Path
@@ -46,6 +52,7 @@ from pathlib import Path
 from .._feature import parse_feature
 from .._test_inventory import Eintrag, parse_csharp, parse_typescript
 from .._test_struktur import PROBE_RE, fehlende_gwt
+from ..next_run import ebenen_verstoesse
 from ._hook_io import edit_zustand
 from .checks import guard_log
 
@@ -188,6 +195,11 @@ def check(data: dict) -> str | None:
         guard_log.protokolliere("gwt-gliederung")
         teile.append(KOPF_GLIEDERUNG + "\n".join(f"  - {m}" for m in gliederung) + "\n"
                      + AUSWEG_GLIEDERUNG)
+    # Über die ganze Datei, nicht nur neue Tests: next_run --check hält den Bestand ohnehin
+    # sauber, und eine Ebene-Zeile kann auch an einem Bestandstest kaputtgehen.
+    ebenen = ebenen_verstoesse(post)
+    if ebenen:
+        teile.append(KOPF_EBENE + "\n".join(f"  - {m}" for m in ebenen) + "\n" + AUSWEG_EBENE)
     return "\n".join(teile) or None
 
 
@@ -219,4 +231,9 @@ AUSWEG_GLIEDERUNG = (
     "dahinter erlaubt, `// When / Then` zählt nicht als `// Then`). Jetzt beim Schreiben, nicht "
     "erst nach der Test-Freigabe – dort bricht sonst qa-check vor Stryker ab und die freigegebene "
     "Datei muss noch einmal geändert werden. Regel: CGC-/CGT-given-when-then."
+)
+KOPF_EBENE = "❌ `// Ebene:`-Zeile, die nicht zählt (Akzeptanztest unterhalb von E2E):\n"
+AUSWEG_EBENE = (
+    "  Ohne gültige Zeile gilt das Szenario als nicht umgesetzt (next_run, Session-Agenda). "
+    "Form und Gründe: docs/process/e2e-testing.md#E2E-testebene."
 )

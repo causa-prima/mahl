@@ -8,6 +8,8 @@ Gegenprobe-Prinzip: Zu jedem „erkennt X"-Test gehört der Fall, in dem X NICHT
 Prüfer, der immer anschlägt, prüft nichts.
 """
 
+from _git_repo import write_file as _datei
+from conftest import git_repo
 from prozesscode import td_anchors as ta  # noqa: E402
 
 
@@ -273,3 +275,19 @@ def test_scenario_index_marks_open_runs_and_stories():
     assert index["Fertig"] == {"lauf": 7, "lauf_offen": False, "implementiert": True}
     assert index["Offen"] == {"lauf": 8, "lauf_offen": True, "implementiert": False}
     assert index["Ohne Lauf"]["lauf"] is None
+
+
+_FEATURE_FERTIG = (
+    "@US-904\nFeature: F\n\n  # @run-1 · Liste · Full-Stack\n  Scenario: Fertig\n    Given x\n")
+
+
+def test_lade_kontext_zaehlt_ebene_tests_als_implementiert(tmp_path):
+    git_repo(tmp_path, [])
+    _datei(tmp_path, "features/a.feature", _FEATURE_FERTIG)
+    _datei(tmp_path, "Client/src/A.test.tsx", "// Szenario: Fertig\n// Ebene: Komponente – Timing\n")
+    assert ta.lade_kontext(tmp_path).szenarien["Fertig"]["implementiert"] is True
+
+
+def test_lade_kontext_ohne_git_repo_ist_fail_open(tmp_path):
+    _datei(tmp_path, "features/a.feature", _FEATURE_FERTIG)
+    assert ta.lade_kontext(tmp_path).szenarien["Fertig"]["implementiert"] is False

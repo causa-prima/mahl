@@ -7,9 +7,11 @@ Szenario verweist, das es nicht (mehr) gibt.
 Hält Feature-Szenario-Titel und E2E-`// Szenario:`-Kommentare titelgleich, damit next_run.py
 nie auf ein nicht existierendes Szenario zeigt. Beide Richtungen:
 - Edit an `Client/e2e/**/*.spec.ts`: jeder Testfall braucht einen `// Szenario:`-Kommentar (Präsenz),
-  jeder Kommentar matcht ein Feature-Szenario (Gültigkeit) und ist über Specs hinweg eindeutig.
-- Edit an `**/*.feature`: blockt, wenn die Änderung einen bestehenden `// Szenario:`-Kommentar
-  verwaisen lässt (Umbenennung/Entfernung eines bereits implementierten Szenarios).
+  jeder Kommentar matcht ein Feature-Szenario (Gültigkeit) und ist über Specs hinweg eindeutig –
+  auch gegenüber Ebene-Tests (`// Ebene:` in einer Testdatei, `next_run.ebenen_titel_in`).
+- Edit an `**/*.feature`: blockt, wenn die Änderung einen bestehenden Akzeptanztest-Verweis
+  verwaisen lässt (Umbenennung/Entfernung eines bereits implementierten Szenarios) – E2E-Spec
+  wie Ebene-Test.
 
 Mechanik: PreToolUse läuft VOR der Anwendung – die Datei auf Platte ist noch der Vor-Edit-Stand.
 Der Hook simuliert den Post-Edit-Inhalt (Datei lesen + Edit anwenden bzw. Write-Content) und
@@ -20,7 +22,7 @@ from pathlib import Path
 
 from .._test_struktur import PROBE_RE
 from ._hook_io import edit_zustand
-from ..next_run import scenario_comment_titles, parse_scenarios
+from ..next_run import ebenen_titel_in, parse_scenarios, scenario_comment_titles
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 _FEATURES_DIR = _REPO_ROOT / "features"
@@ -86,10 +88,18 @@ def validate(
     return list(dict.fromkeys(violations))
 
 
+def validate_gegen_ebene(post_content: str, ebenen: set[str]) -> list[str]:
+    """Verstöße, wenn die Spec ein Szenario abbildet, dessen Akzeptanztest schon auf einer
+    tieferen Ebene steht (`// Ebene:`) – ein Szenario hat genau einen Akzeptanztest."""
+    return [_SCHON_EBENE.format(titel=t)
+            for t in dict.fromkeys(scenario_comment_titles(post_content)) if t in ebenen]
+
+
 def validate_feature(
     post_feature_content: str, other_feature_titles: frozenset[str], spec_titles: set[str]
 ) -> list[str]:
-    """Verstöße, wenn ein Feature-Edit bestehende `// Szenario:`-Kommentare verwaisen lässt."""
+    """Verstöße, wenn ein Feature-Edit bestehende Akzeptanztest-Verweise verwaisen lässt: die
+    `// Szenario:`-Kommentare der E2E-Specs und die der Ebene-Tests (`spec_titles` trägt beide)."""
     valid = {s["title"] for s in parse_scenarios(post_feature_content)} | set(other_feature_titles)
     return [_VERWAIST.format(titel=t) for t in sorted(set(spec_titles) - valid)]
 
@@ -127,8 +137,10 @@ def check(data: dict) -> str | None:
 
     if is_e2e_spec(file_path):
         violations = validate(post, _feature_titles(), _spec_titles(ausser=file_path))
+        violations += validate_gegen_ebene(post, ebenen_titel_in(_REPO_ROOT))
     elif is_feature(file_path):
-        violations = validate_feature(post, _feature_titles(ausser=file_path), _spec_titles())
+        verweise = _spec_titles() | ebenen_titel_in(_REPO_ROOT)
+        violations = validate_feature(post, _feature_titles(ausser=file_path), verweise)
     else:
         return None
 
@@ -142,8 +154,11 @@ def check(data: dict) -> str | None:
 _OHNE_KOMMENTAR = "Test „{test}“ hat keinen `// Szenario:`-Kommentar (für DONE-Erkennung nötig)."
 _OHNE_SZENARIO = "// Szenario: „{titel}“ verweist auf kein Szenario in features/."
 _DOPPELT = "// Szenario: „{titel}“ ist bereits in einer anderen E2E-Spec vergeben (doppelt)."
-_VERWAIST = ("Umbenennung/Entfernung verwaist den E2E-Kommentar „{titel}“ – kein gleichnamiges "
-             "Szenario in features/ mehr.")
+_VERWAIST = ("Umbenennung/Entfernung verwaist den Akzeptanztest-Verweis „{titel}“ (E2E-Spec "
+             "oder Test mit `// Ebene:`) – kein gleichnamiges Szenario in features/ mehr.")
+_SCHON_EBENE = ("// Szenario: „{titel}“ hat seinen Akzeptanztest schon auf einer tieferen Ebene "
+                "(`// Ebene:` in einer Testdatei) – wird es jetzt E2E getestet, dort die "
+                "`// Ebene:`-Zeile entfernen; der Test bleibt mit bloßem `// Szenario:` als Unterbau.")
 _KOPF = "❌ E2E-Szenario-Mapping (Poka-Yoke):\n"
 _HINWEIS = (
     "  Feature-Szenario-Titel und E2E-`// Szenario:`-Kommentare müssen gleich sein "

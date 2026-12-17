@@ -28,37 +28,37 @@ Feature: Artikel abhaken
   #   - Ein Tipp auf eine offene Kachel hakt sie ab, ein Tipp auf eine abgehakte holt sie zurück.
   #     Abhaken wandert sofort, ohne auf den Server zu warten (Szenario „Abhaken wartet nicht auf
   #     den Server").
-  #   - Auch Zurückholen wandert sofort, ohne auf den Server zu warten.
-  #     → Komponententest · run-4
+  #   - Auch Zurückholen wandert sofort, ohne auf den Server zu warten (Szenario „Zurückholen
+  #     wartet nicht auf den Server").
   #   - Abweichung von der UX-Guideline „Sichtbares Feedback" (Sperren während Pending), vom User
   #     so entschieden: Mehrere Kacheln schnell hintereinander sind im Laden der Normalfall, Warten
   #     wäre irritierend. Andere Kacheln bleiben antippbar, solange eine Anfrage läuft (Szenario
   #     „Abhaken wartet nicht auf den Server").
   #   - Auch dieselbe Kachel bleibt antippbar, solange ihre Anfrage läuft – ein Vertipper lässt sich
-  #     sofort zurückholen, auch im Funkloch.
-  #     → Komponententest · run-4
+  #     sofort zurückholen, auch im Funkloch (Szenario „Ein Vertipper lässt sich zurückholen,
+  #     solange seine Anfrage noch läuft").
   #   - Trifft die Antwort einer Anfrage ein, während eine andere noch aussteht, bleibt deren Kachel,
   #     wo sie ist – auch wenn die Liste dabei neu geladen wird und der Server den anderen Tipp noch
-  #     nicht kennt.
-  #     → Komponententest · run-3
+  #     nicht kennt (Szenario „Eine eintreffende Antwort verschiebt keine Kachel, deren Anfrage
+  #     noch aussteht").
   #   - Abhaken und Zurückholen zeigen keinen Toast und keinen Ladezustand – der Zustandswechsel ist
-  #     das Feedback (UX-Guideline „Sichtbares Feedback", Regel 1).
-  #     → Komponententest · run-1, run-3, run-4
+  #     das Feedback (UX-Guideline „Sichtbares Feedback", Regel 1; Szenarien „… zeigt weder Toast
+  #     noch Ladeanzeige").
   #   - Der zuletzt getippte Zustand eines Eintrags gewinnt: Jede Anfrage trägt den Zeitpunkt des
   #     Tipps; der Server übernimmt sie nur, wenn sie nicht älter ist als die zuletzt gespeicherte
   #     Änderung des Eintrags. Eine ältere verwirft er still und antwortet wie bei Erfolg – das
   #     Gerät hat ja schon den neueren Zustand. Zwei schnelle Tipps auf dieselbe Kachel kommen so
   #     auch in vertauschter Reihenfolge richtig an (ADR-S164-1).
-  #     → Integrationstest · run-1, run-4
   #   - Auch das Gerät zeigt den zuletzt getippten Zustand: Treffen die Antworten zweier Tipps auf
   #     dieselbe Kachel in vertauschter Reihenfolge ein, bleibt die Kachel, wo der letzte Tipp sie
-  #     hingestellt hat – nicht erst nach dem Neuladen (vom User so entschieden, S168).
-  #     → Komponententest · run-4
+  #     hingestellt hat – nicht erst nach dem Neuladen (vom User so entschieden, S168). Beide
+  #     Regeln trägt das Szenario „Treffen die Antworten zweier Tipps vertauscht ein, gilt trotzdem
+  #     der letzte".
   #   - Ein durch Übernehmen neu angelegter Eintrag hat noch keinen Änderungszeitpunkt; der erste
   #     Tipp gewinnt immer. Sonst verwürfe der Server einen Tipp kurz nach dem Übernehmen, sobald
   #     die Uhr des Geräts gegenüber dem Server nachgeht – genau beim Vorrats-Check direkt nach dem
-  #     Übernehmen.
-  #     → Integrationstest · run-1
+  #     Übernehmen (Szenario „Direkt nach dem Übernehmen zählt der erste Tipp, auch wenn die Uhr
+  #     des Geräts nachgeht").
   #   - „Abgehakt" zeigt das zuletzt Abgehakte zuerst – maßgeblich ist der Zeitpunkt des Tipps,
   #     auch nach Zurückholen und erneutem Abhaken.
   #   - Ein zurückgeholter Eintrag steht sofort an seiner alphabetischen Stelle (Szenario „Einen
@@ -70,15 +70,15 @@ Feature: Artikel abhaken
   #     die Ausnahme von ADR-S142-1 („das Frontend sortiert nicht selbst") begründet ADR-S164-1:
   #     Beim sofortigen Wandern muss das Gerät ohnehin platzieren, und ein Zeitvergleich braucht
   #     keine Collation.
-  #     → Komponententest · run-1, run-4
   #   - Der Bereich „Abgehakt" samt Überschrift fehlt, solange nichts abgehakt ist.
   #   - Sind alle Einträge abgehakt, steht oben der Hinweis „Alles abgehakt 🎉"; er verschwindet,
   #     sobald ein Eintrag wieder offen ist.
   #   - Der Hinweis „Alles abgehakt 🎉" erscheint nie auf einer Liste ohne Einträge (dort bleibt
-  #     der Leerzustand aus features/shopping-lists.feature) und nie, solange ein Eintrag offen ist.
-  #     → Komponententest · run-5
-  #   - Das Emoji des Hinweises ist für Screenreader ausgeblendet.
-  #     → Komponententest · run-5
+  #     der Leerzustand aus features/shopping-lists.feature) und nie, solange ein Eintrag offen ist
+  #     (Szenarien „Auf einer leeren Einkaufsliste erscheint kein „Alles abgehakt"" und „Ist alles
+  #     abgehakt, erscheint ein Hinweis").
+  #   - Das Emoji des Hinweises ist für Screenreader ausgeblendet (Szenario „Ist alles abgehakt,
+  #     erscheint ein Hinweis").
   #   - Unterscheidbarkeit: Getragen vom eigenen Bereich mit sichtbarer Überschrift „Abgehakt"
   #     (Szenarien).
   #   - Zusätzlich sehen abgehakte Kacheln gedämpft aus (Abgehakt-Farbe, wie sie US-301
@@ -119,7 +119,7 @@ Feature: Artikel abhaken
   #     → keine (unbestimmt erlaubt)
   #   - Anders als US-803 („inzwischen anderswo vorgemerkt") hat der Fall „anderswo schon
   #     abgehakt" kein Szenario: Der Client tut dabei nichts Eigenes, das Ergebnis regelt „der
-  #     zuletzt getippte Zustand gewinnt" (Integrationstest oben).
+  #     zuletzt getippte Zustand gewinnt" (Regel oben).
   #   - Der Zeitpunkt des Tipps kommt von der Uhr des Geräts. Geht sie nach, verliert ihr später
   #     getippter Zustand gegen ein anderes Gerät.
   #     → keine (unbestimmt erlaubt)
@@ -193,7 +193,7 @@ Feature: Artikel abhaken
     When ich die Seite neu lade
     Then zeigt die Einkaufsliste genau dieselben Einträge in derselben Reihenfolge
 
-  # @run-3 · Abhaken·Sofort · Frontend-only · Singleton
+  # @run-3 · Abhaken·Sofort · Frontend-only
   # Ohne dieses Szenario bestünden die übrigen auch mit Warten und Sperre: Playwright wartet von
   # selbst, bis eine Kachel bedienbar ist. Erst „Eier", dann „Mehl": Die erwartete Reihenfolge
   # unter „Abgehakt" ist nicht alphabetisch – sofortiges Einsortieren nach Namen fiele auf.
@@ -233,7 +233,7 @@ Feature: Artikel abhaken
     When ich die Seite neu lade
     Then zeigt die Einkaufsliste genau dieselben Einträge in derselben Reihenfolge
 
-  # @run-5 · Alles abgehakt · Frontend-only · Singleton
+  # @run-5 · Alles abgehakt · Frontend-only
   @US-303-happy-path
   Scenario: Ist alles abgehakt, erscheint ein Hinweis
     Given das Rezept "Pfannkuchen" mit den Zutaten "250 g Mehl" und "0,5 l Milch" ist vorgemerkt
@@ -242,6 +242,7 @@ Feature: Artikel abhaken
     When ich zur Einkaufsliste navigiere
     And ich auf den offenen Eintrag "Milch" klicke
     Then sehe ich den Hinweis "Alles abgehakt 🎉"
+    And liest ein Screenreader den Hinweis als "Alles abgehakt" vor
     And zeigt die Einkaufsliste genau diese Einträge in dieser Reihenfolge:
       | Bereich  | Zutat | Menge |
       | Abgehakt | Milch | 0,5 l |
@@ -311,3 +312,114 @@ Feature: Artikel abhaken
       | Milch | 0,5 l |
     When ich die Seite neu lade
     Then zeigt die Einkaufsliste genau dieselben Einträge in derselben Reihenfolge
+
+  # @run-1 · Abhaken·Bereiche · Full-Stack
+  @US-303-edge-case
+  Scenario: Abhaken zeigt weder Toast noch Ladeanzeige
+    Given das Rezept "Pfannkuchen" mit den Zutaten "250 g Mehl" und "0,5 l Milch" ist vorgemerkt
+    And die Zutaten der vorgemerkten Rezepte sind auf die Einkaufsliste übernommen
+    When ich zur Einkaufsliste navigiere
+    And ich auf den offenen Eintrag "Mehl" klicke
+    Then sehe ich, solange die Antwort für "Mehl" aussteht, weder einen Toast noch eine Ladeanzeige
+    And sehe ich auch nach der Antwort keinen Toast
+
+  # @run-1 · Abhaken·Bereiche · Full-Stack
+  # Ohne die Regel verwürfe der Server den Tipp: Er wäre älter als das Übernehmen.
+  @US-303-edge-case
+  Scenario: Direkt nach dem Übernehmen zählt der erste Tipp, auch wenn die Uhr des Geräts nachgeht
+    Given das Rezept "Pfannkuchen" mit den Zutaten "250 g Mehl" und "0,5 l Milch" ist vorgemerkt
+    And die Zutaten der vorgemerkten Rezepte sind auf die Einkaufsliste übernommen
+    And die Uhr des Geräts geht fünf Minuten nach
+    When ich zur Einkaufsliste navigiere
+    And ich auf den offenen Eintrag "Mehl" klicke
+    And ich die Seite neu lade
+    Then zeigt die Einkaufsliste genau diese Einträge in dieser Reihenfolge:
+      | Bereich  | Zutat | Menge |
+      | offen    | Milch | 0,5 l |
+      | Abgehakt | Mehl  | 250 g |
+
+  # @run-3 · Abhaken·Sofort · Frontend-only
+  # Anders als „Abhaken wartet nicht auf den Server" wartet das Then die Antwort für „Mehl" ab –
+  # und mit ihr das Neuladen der Liste, in der der Server „Eier" noch offen führt.
+  @US-303-edge-case
+  Scenario: Eine eintreffende Antwort verschiebt keine Kachel, deren Anfrage noch aussteht
+    Given das Rezept "Pfannkuchen" mit den Zutaten "3 Stück Eier", "250 g Mehl" und "0,5 l Milch" ist vorgemerkt
+    And die Zutaten der vorgemerkten Rezepte sind auf die Einkaufsliste übernommen
+    When ich zur Einkaufsliste navigiere
+    And ich auf den offenen Eintrag "Eier" klicke
+    And ich auf den offenen Eintrag "Mehl" klicke, solange die Antwort für "Eier" aussteht
+    Then zeigt die Einkaufsliste, nachdem die Antwort für "Mehl" eingetroffen ist und solange die Antwort für "Eier" aussteht, genau diese Einträge in dieser Reihenfolge:
+      | Bereich  | Zutat | Menge   |
+      | offen    | Milch | 0,5 l   |
+      | Abgehakt | Mehl  | 250 g   |
+      | Abgehakt | Eier  | 3 Stück |
+
+  # @run-4 · Zurückholen · Full-Stack
+  @US-303-edge-case
+  Scenario: Zurückholen wartet nicht auf den Server
+    Given das Rezept "Pfannkuchen" mit den Zutaten "3 Stück Eier", "250 g Mehl" und "0,5 l Milch" ist vorgemerkt
+    And die Zutaten der vorgemerkten Rezepte sind auf die Einkaufsliste übernommen
+    And auf der Einkaufsliste ist "Mehl" abgehakt
+    When ich zur Einkaufsliste navigiere
+    And ich auf den abgehakten Eintrag "Mehl" klicke
+    Then zeigt die Einkaufsliste, solange die Antwort für "Mehl" aussteht, genau diese Einträge in dieser Reihenfolge:
+      | Zutat | Menge   |
+      | Eier  | 3 Stück |
+      | Mehl  | 250 g   |
+      | Milch | 0,5 l   |
+    When ich die Seite neu lade
+    Then zeigt die Einkaufsliste genau dieselben Einträge in derselben Reihenfolge
+
+  # @run-4 · Zurückholen · Full-Stack
+  @US-303-edge-case
+  Scenario: Zurückholen zeigt weder Toast noch Ladeanzeige
+    Given das Rezept "Pfannkuchen" mit den Zutaten "250 g Mehl" und "0,5 l Milch" ist vorgemerkt
+    And die Zutaten der vorgemerkten Rezepte sind auf die Einkaufsliste übernommen
+    And auf der Einkaufsliste ist "Mehl" abgehakt
+    When ich zur Einkaufsliste navigiere
+    And ich auf den abgehakten Eintrag "Mehl" klicke
+    Then sehe ich, solange die Antwort für "Mehl" aussteht, weder einen Toast noch eine Ladeanzeige
+    And sehe ich auch nach der Antwort keinen Toast
+
+  # @run-4 · Zurückholen · Full-Stack
+  @US-303-edge-case
+  Scenario: Ein Vertipper lässt sich zurückholen, solange seine Anfrage noch läuft
+    Given das Rezept "Pfannkuchen" mit den Zutaten "3 Stück Eier", "250 g Mehl" und "0,5 l Milch" ist vorgemerkt
+    And die Zutaten der vorgemerkten Rezepte sind auf die Einkaufsliste übernommen
+    When ich zur Einkaufsliste navigiere
+    And ich auf den offenen Eintrag "Mehl" klicke
+    And ich auf den abgehakten Eintrag "Mehl" klicke, solange die Antwort für "Mehl" aussteht
+    Then zeigt die Einkaufsliste, solange die Antwort für "Mehl" aussteht, genau diese Einträge in dieser Reihenfolge:
+      | Zutat | Menge   |
+      | Eier  | 3 Stück |
+      | Mehl  | 250 g   |
+      | Milch | 0,5 l   |
+    When ich die Seite neu lade
+    Then zeigt die Einkaufsliste genau dieselben Einträge in derselben Reihenfolge
+
+  # @run-4 · Zurückholen · Full-Stack
+  # Die Antworten kommen in umgekehrter Reihenfolge: Nur wenn Server und Gerät den älteren Tipp
+  # verwerfen, steht „Mehl" vor und nach dem Neuladen offen.
+  @US-303-edge-case
+  Scenario: Treffen die Antworten zweier Tipps vertauscht ein, gilt trotzdem der letzte
+    Given das Rezept "Pfannkuchen" mit den Zutaten "3 Stück Eier", "250 g Mehl" und "0,5 l Milch" ist vorgemerkt
+    And die Zutaten der vorgemerkten Rezepte sind auf die Einkaufsliste übernommen
+    When ich zur Einkaufsliste navigiere
+    And ich auf den offenen Eintrag "Mehl" klicke
+    And ich auf den abgehakten Eintrag "Mehl" klicke, solange die Antwort für "Mehl" aussteht
+    And die Antwort auf den zweiten Tipp vor der auf den ersten eintrifft
+    Then zeigt die Einkaufsliste genau diese Einträge in dieser Reihenfolge:
+      | Zutat | Menge   |
+      | Eier  | 3 Stück |
+      | Mehl  | 250 g   |
+      | Milch | 0,5 l   |
+    When ich die Seite neu lade
+    Then zeigt die Einkaufsliste genau dieselben Einträge in derselben Reihenfolge
+
+  # @run-5 · Alles abgehakt · Frontend-only
+  @US-303-edge-case
+  Scenario: Auf einer leeren Einkaufsliste erscheint kein „Alles abgehakt"
+    Given die Einkaufsliste ist leer
+    When ich zur Einkaufsliste navigiere
+    Then sehe ich den Hinweis "Die Einkaufsliste ist leer." und den Link "Zu den vorgemerkten Rezepten"
+    And sehe ich nicht den Hinweis "Alles abgehakt 🎉"

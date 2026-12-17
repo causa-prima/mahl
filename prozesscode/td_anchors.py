@@ -343,10 +343,10 @@ def lade_kontext(root: Path) -> Kontext:
 
     memory = lies(root / "docs" / "AGENT_MEMORY.md")
     feature_texte = [lies(p) for p in sorted((root / "features").glob("**/*.feature"))]
-    spec_dir = root / "Client" / "e2e"
-    implementiert: set[str] = set()
-    for spec in sorted(spec_dir.glob("**/*.spec.ts")) if spec_dir.is_dir() else []:
-        implementiert |= next_run.implemented_titles_from_text(lies(spec))
+    try:
+        implementiert = next_run.implementiert_in(root)
+    except RuntimeError:  # kein git-Repo: weniger melden statt blocken (s. o.)
+        implementiert = set()
 
     szenarien, storys = szenario_index(feature_texte, implementiert)
     return Kontext(

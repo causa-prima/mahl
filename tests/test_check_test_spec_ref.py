@@ -469,6 +469,47 @@ def test_einstieg_nur_gliederung_ohne_spec_kopf_je_test_eine_zeile(repo):
                      + hook.AUSWEG_GLIEDERUNG)
 
 
+SZENARIO_EINFACH = "// Szenario: Abbrechen ohne Eingaben führt ohne Nachfrage zur Rezept-Liste\n"
+
+
+def test_einstieg_laesst_akzeptanztest_mit_gueltiger_ebene_durch(repo):
+    datei = repo / "Client" / "src" / "E.test.tsx"
+    inhalt = _neu_ts(SZENARIO_EINFACH + "// Ebene: Komponente – die Antwort bleibt aus\n")
+    assert hook.check(_write(datei, inhalt)) is None
+
+
+@pytest.mark.parametrize("kommentar", [
+    SZENARIO_EINFACH + "// Ebene: Unit – schneller\n",                     # falsche Form
+    "// Ebene: Komponente – Timing\n" + SZENARIO_EINFACH,                  # nicht unter dem Szenario
+])
+def test_einstieg_meldet_ebene_zeile_die_nicht_zaehlen_wuerde(repo, kommentar):
+    # Given
+    datei = repo / "Client" / "src" / "F.test.tsx"
+    inhalt = _neu_ts(kommentar)
+    # When
+    grund = hook.check(_write(datei, inhalt))
+    # Then – dieselbe Regel wie next_run --check, damit Hook und Bestandsprüfung nicht auseinanderlaufen
+    from prozesscode import next_run
+    erwartet = next_run.ebenen_verstoesse(inhalt)
+    assert len(erwartet) == 1
+    assert grund == hook.KOPF_EBENE + f"  - {erwartet[0]}\n" + hook.AUSWEG_EBENE
+
+
+def test_einstieg_listet_mehrere_ebene_verstoesse_je_zeile(repo):
+    # Given – zwei Verstöße in derselben Datei
+    datei = repo / "Client" / "src" / "G.test.tsx"
+    inhalt = _neu_ts(SZENARIO_EINFACH + "// Ebene: Unit – schneller\n"
+                     + "// Ebene: Komponente – Timing\n")
+    # When
+    grund = hook.check(_write(datei, inhalt))
+    # Then
+    from prozesscode import next_run
+    erwartet = next_run.ebenen_verstoesse(inhalt)
+    assert len(erwartet) == 2
+    assert grund == (hook.KOPF_EBENE + f"  - {erwartet[0]}\n  - {erwartet[1]}\n"
+                     + hook.AUSWEG_EBENE)
+
+
 def test_einstieg_prueft_den_adr_verweis_gegen_die_adr_datei(repo):
     datei = repo / "Client" / "src" / "Z.test.tsx"
     assert hook.check(_write(datei, _neu_ts("// ADR-S106-3: Pin\n", name="Pin"))) is None

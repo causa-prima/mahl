@@ -98,6 +98,35 @@ _AC_HEADER_LOOSE_RE = re.compile(r"\*\*Akzeptanzkriterien\b[^*\n]*\*\*")
 _AC_HEADER_RE = re.compile(r"\*\*Akzeptanzkriterien(?: \(([A-Z0-9]+)(?:[ -][^)]*)?\))?:\*\*")
 _US_TAG_RE = re.compile(r"@(US-\d+)")
 _SCENARIO_COMMENT_RE = re.compile(r"^\s*//\s*Szenario:\s*(.+?)\s*$", re.MULTILINE)
+# Akzeptanztest unterhalb von E2E: `// Ebene: <Komponente|Integration> – <Grund>` direkt unter
+# seiner `// Szenario:`-Zeile (Regel und Gründe: docs/process/e2e-testing.md).
+_EBENE_RE = re.compile(r"^\s*//\s*Ebene:\s*(.*?)\s*$")
+_EBENE_FORM_RE = re.compile(r"^(?:Komponente|Integration) – \S")
+# Wo Akzeptanztests stehen: E2E-Specs und die Testdateien von Frontend und Backend.
+_E2E_SPEC_PFAD_RE = re.compile(r"^Client/e2e/.*\.spec\.ts$")
+_TESTDATEI_PFAD_RE = re.compile(r"^(?:Client/src/.*\.test\.tsx?|Server\.Tests/.*\.cs)$")
+_EBENE_OHNE_SZENARIO = (
+    "Zeile {zeile}: `// Ebene:` steht nicht direkt unter einer `// Szenario:`-Zeile "
+    "(die Ebene gehört zum Szenario darüber; Reihenfolge: Szenario, Ebene, ggf. Beispiel)."
+)
+_EBENE_FORM = (
+    "Zeile {zeile}: `// Ebene: {ebene}` hat nicht die Form "
+    "`// Ebene: <Komponente|Integration> – <Grund>` (Gedankenstrich, dann der Grund, "
+    "warum das Szenario nicht als E2E-Test umsetzbar ist)."
+)
+_EBENE_OHNE_FEATURE = (
+    "// Szenario: „{titel}“ mit `// Ebene:` matcht kein Szenario in features/ "
+    "(Titel exakt aus der Feature-Datei übernehmen)."
+)
+_EBENE_UND_E2E = (
+    "„{titel}“ hat einen E2E-Test und zugleich einen Test mit `// Ebene:` – ein Szenario hat "
+    "genau einen Akzeptanztest; ist der E2E-Test da, verweist der andere nur mit `// Szenario:`."
+)
+_EBENE_DOPPELT = (
+    "„{titel}“ trägt `// Ebene:` doppelt (an mehr als einem Test) – die Zeile steht nur am "
+    "Akzeptanztest; "
+    "weitere Tests verweisen nur mit `// Szenario:`."
+)
 # Punkt der „Nächsten Prioritäten" in AGENT_MEMORY: `- **Titel** — `Fällig: <Anker>` · …`
 _PRIORITAET_RE = re.compile(r"^- \*\*(.+?)\*\* — `Fällig: ([^`]+)`", re.MULTILINE)
 _LAUFANHANG_KOPF = (
@@ -135,6 +164,37 @@ def scenario_comment_titles(text: str) -> list[str]:
 def implemented_titles_from_text(spec_text: str) -> set[str]:
     """Szenario-Titel aus `// Szenario: <Titel>`-Kommentaren eines Spec-Texts (dedupliziert)."""
     return set(scenario_comment_titles(spec_text))
+
+
+def _ebenen_zeilen(text: str) -> list[tuple[int, str | None, str]]:
+    """Jede `// Ebene:`-Zeile als (Zeilennummer, Titel der `// Szenario:`-Zeile direkt darüber
+    oder None, Ebene-Text)."""
+    zeilen = text.splitlines()
+    treffer = []
+    for i, zeile in enumerate(zeilen):
+        if ebene := _EBENE_RE.match(zeile):
+            szenario = _SCENARIO_COMMENT_RE.match(zeilen[i - 1]) if i else None
+            treffer.append((i + 1, szenario.group(1) if szenario else None, ebene.group(1)))
+    return treffer
+
+
+def ebenen_titel(text: str) -> list[str]:
+    """Titel der Szenarien, deren Akzeptanztest in diesem Text unterhalb von E2E steht: eine
+    gültige `// Ebene:`-Zeile direkt unter der `// Szenario:`-Zeile (inkl. Duplikate)."""
+    return [titel for _, titel, ebene in _ebenen_zeilen(text)
+            if titel is not None and _EBENE_FORM_RE.match(ebene)]
+
+
+def ebenen_verstoesse(text: str) -> list[str]:
+    """`// Ebene:`-Zeilen, die nicht zählen: ohne Szenario-Zeile direkt darüber oder in falscher
+    Form. Ohne diese Meldung fiele ein solcher Test lautlos aus der Erkennung."""
+    verstoesse = []
+    for zeile, titel, ebene in _ebenen_zeilen(text):
+        if titel is None:
+            verstoesse.append(_EBENE_OHNE_SZENARIO.format(zeile=zeile))
+        elif not _EBENE_FORM_RE.match(ebene):
+            verstoesse.append(_EBENE_FORM.format(zeile=zeile, ebene=ebene))
+    return verstoesse
 
 
 def group_runs(scenarios: list[dict]) -> list[dict]:
@@ -491,16 +551,42 @@ def laufanhang(group: dict, eintraege: list[tuple[str, str, str]]) -> str:
     return "\n".join([_LAUFANHANG_KOPF, *zeilen]) if zeilen else ""
 
 
-def check_integrity(feature_texts: list[str], spec_texts: list[str]) -> list[str]:
+def check_integrity(
+    feature_texts: list[str], spec_texts: list[str], test_texts: list[str] | tuple = (),
+) -> list[str]:
     """Prüft die Mapping-Integrität. Gibt eine Liste von Verstoß-Meldungen zurück (leer = ok).
 
-    (i)  Jeder `// Szenario:`-Kommentar matcht genau einen Feature-Titel.
-    (ii) Kein Titel doppelt über alle Specs hinweg.
+    (i)   Jeder `// Szenario:`-Kommentar einer E2E-Spec matcht genau einen Feature-Titel.
+    (ii)  Kein Titel doppelt über alle Specs hinweg.
+    (iii) Jeder Ebene-Test (`test_texts`) nennt einen Feature-Titel.
+    (iv)  Kein Titel hat einen E2E-Test und zugleich einen Ebene-Test.
+    (v)   Kein Titel trägt `// Ebene:` an mehr als einem Test; jede Ebene-Zeile ist wohlgeformt.
+    Bloße `// Szenario:`-Verweise in Testdateien (Unterbau) prüft check-test-spec-ref beim Schreiben.
     """
-    all_titles: set[str] = set()
-    for text in feature_texts:
-        all_titles |= {s["title"] for s in parse_scenarios(text)}
+    violations = _check_e2e(feature_texts, spec_texts)
+    alle = _alle_titel(feature_texts)
+    e2e = {t for spec in spec_texts for t in scenario_comment_titles(spec)}
+    gesehen: set[str] = set()
+    for text in test_texts:
+        violations.extend(ebenen_verstoesse(text))
+        for titel in ebenen_titel(text):
+            if titel not in alle:
+                violations.append(_EBENE_OHNE_FEATURE.format(titel=titel))
+            if titel in e2e:
+                violations.append(_EBENE_UND_E2E.format(titel=titel))
+            if titel in gesehen:
+                violations.append(_EBENE_DOPPELT.format(titel=titel))
+            gesehen.add(titel)
+    return violations
 
+
+def _alle_titel(feature_texts: list[str]) -> set[str]:
+    return {s["title"] for text in feature_texts for s in parse_scenarios(text)}
+
+
+def _check_e2e(feature_texts: list[str], spec_texts: list[str]) -> list[str]:
+    """(i) und (ii) aus `check_integrity`."""
+    all_titles = _alle_titel(feature_texts)
     violations: list[str] = []
     seen: set[str] = set()
     for spec_text in spec_texts:
@@ -758,11 +844,39 @@ def _story_texts() -> list[str]:
     return [_read(p) for p in sorted(_STORIES_DIR.glob("szenario_*.md"))]
 
 
+def _akzeptanztest_texte(root: Path, pfad_re: re.Pattern) -> list[str]:
+    """Texte der Dateien unter `root`, deren repo-relativer Pfad `pfad_re` trifft – ohne
+    Wegwerf-Proben. Die Liste kommt aus git (`repo_kontext.dateien`): Ignoriertes wie
+    Stryker-Sandboxen oder Build-Ordner trüge sonst fremde Kopien der Tests ein."""
+    from ._test_struktur import PROBE_RE
+    from .repo_kontext import dateien
+
+    return [_read(root / rel) for rel in sorted(dateien(root))
+            if pfad_re.match(rel) and not PROBE_RE.search(rel)]
+
+
+def implementiert_in(root: Path) -> set[str]:
+    """Titel aller Szenarien mit Akzeptanztest: per E2E-Spec oder per Ebene-Test.
+
+    Die eine Stelle, an der „implementiert" bestimmt wird – Lauf-Resolver, Session-Agenda und
+    Tracker-Anker (`td_anchors`) lesen sie alle von hier. Wirft, wenn `root` kein git-Repo ist."""
+    titel = ebenen_titel_in(root)
+    for spec in _akzeptanztest_texte(root, _E2E_SPEC_PFAD_RE):
+        titel |= implemented_titles_from_text(spec)
+    return titel
+
+
+def ebenen_titel_in(root: Path) -> set[str]:
+    """Titel aller Szenarien, deren Akzeptanztest unter `root` auf einer tieferen Ebene steht."""
+    return {t for text in _akzeptanztest_texte(root, _TESTDATEI_PFAD_RE) for t in ebenen_titel(text)}
+
+
+def _test_texts() -> list[str]:
+    return _akzeptanztest_texte(_REPO_ROOT, _TESTDATEI_PFAD_RE)
+
+
 def _gather_implemented() -> set[str]:
-    titles: set[str] = set()
-    for spec in _spec_texts():
-        titles |= implemented_titles_from_text(spec)
-    return titles
+    return implementiert_in(_REPO_ROOT)
 
 
 # ---------------------------------------------------------------------------
@@ -850,7 +964,7 @@ def _cmd_list(only_open: bool, story: str | None = None) -> int:
 
 
 def _cmd_check() -> int:
-    violations = check_integrity(_feature_texts(), _spec_texts())
+    violations = check_integrity(_feature_texts(), _spec_texts(), _test_texts())
 
     run_violations: list[str] = []
     for path in _feature_files():

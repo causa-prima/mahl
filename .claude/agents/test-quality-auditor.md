@@ -42,7 +42,15 @@ PRÜFPUNKTE:
    - Hängen Tests voneinander ab (Reihenfolge, shared mutable state)?
    - Können alle Tests unabhängig und in beliebiger Reihenfolge laufen?
 
-5. Einhaltung der Coding-Richtlinien im Test-Code
+5. Testebene ([Testebene eines Szenarios](../../docs/process/e2e-testing.md#E2E-testebene))
+   - Für jeden Test mit `// Ebene:`-Zeile im Diff: Ginge das Szenario doch als E2E-Test – mit den
+     Mitteln aus [E2E-Treue](../../docs/process/e2e-testing.md#E2E-treue) (echte Fehler auslösen,
+     Anfrage per `route.continue()` verzögern, Test-Support-Endpoint)? Dann ❌, egal welcher Grund
+     dasteht: Der Grund aus der Liste rechtfertigt die Abweichung erst, wenn E2E ausscheidet, und
+     Laufzeit oder Aufwand zählen nie.
+   - Bildet dieser Akzeptanztest das Szenario 1:1 nach (Given/When/Then), oder prüft er nur einen Teil?
+
+6. Einhaltung der Coding-Richtlinien im Test-Code
    - Sind Testdaten als `const`/`readonly` definiert (Immutability)?
    - Werden Branded Types / Value Objects auch in Tests verwendet (keine nackten Strings für IDs)?
    - Wird `._unsafeUnwrap()` / `.unwrap()` nur für bekannt gültige Werte verwendet?

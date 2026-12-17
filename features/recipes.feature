@@ -84,8 +84,9 @@ Feature: Rezepte erfassen
   # Querschnitts-Verträge dieser Seiten (ADR-S112-5 – geteilte Implementierung und
   # parametrisierte Suite, keine wiederholten Szenarien hier). Die Rezeptseiten deklarieren:
   #   - Rezept-Liste und Detailansicht: Während des Ladens erscheint weder der Leerzustand noch
-  #     „Rezept nicht gefunden."; ein technischer Ladefehler zeigt einen Fehlerhinweis – nie den
-  #     Leerzustand und nie „Rezept nicht gefunden."
+  #     „Rezept nicht gefunden."; ein technischer Ladefehler zeigt nie den Leerzustand und nie
+  #     „Rezept nicht gefunden." (features/loading.feature; den Fehlerhinweis selbst fordert erst
+  #     features/resilience.feature).
   #   - Formular speichern: technischer Fehler lässt das Formular mit allen Eingaben stehen;
   #     während des Speicherns sind „Speichern", „Abbrechen", die Felder, „Schritt hinzufügen"
   #     und das Absenden per Enter gesperrt (ab MVP auch Navigationsleiste und Browser-Zurück –

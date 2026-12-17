@@ -16,7 +16,7 @@ const recipesKey = ['recipes'] as const
 
 export default function RecipesPage() {
   const navigate = useNavigate()
-  // Solange keine Antwort da ist (Laden oder Fehler), steht weder Leerzustand noch Liste (Querschnittsvertrag im Kopf von features/recipes.feature).
+  // Solange keine Antwort da ist (Laden oder Fehler), steht weder Leerzustand noch Liste (features/loading.feature).
   const recipes = useResultQuery(recipesKey, fetchRecipes)
 
   return (

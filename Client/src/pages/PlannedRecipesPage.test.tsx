@@ -231,10 +231,9 @@ describe('Vorgemerkt-Seite', () => {
     expect(screen.queryByText(hint)).not.toBeInTheDocument()
   })
 
-  // ADR-S106-3
-  // Querschnittsvertrag aus dem Kopf von features/planned-recipes.feature: während des Ladens steht unter
-  // der Überschrift nichts – weder Leerzustand noch Spinner. Kein Szenario treibt den Test.
-  it('PlannedRecipesLoading_ResponsePending_ShowsOnlyHeading', async () => {
+  // Szenario: Während des Ladens erscheint kein Leerzustand
+  // Hier für die Vorgemerkt-Seite: unter der Überschrift steht nichts – weder Leerzustand noch Spinner.
+  it('CROSS_Loading_Pending_PlannedRecipesLoading_ResponsePending_ShowsOnlyHeading', async () => {
     // Given: der Server antwortet noch nicht
     const requested = vi.fn()
     server.use(http.get('/api/planned-recipes', async () => {
@@ -253,10 +252,9 @@ describe('Vorgemerkt-Seite', () => {
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
   })
 
-  // ADR-S106-3
-  // Querschnittsvertrag aus dem Kopf von features/planned-recipes.feature: ein Ladefehler zeigt nie den
-  // Leerzustand (der Fehlerhinweis selbst ist noch nicht gebaut). Kein Szenario treibt den Test.
-  it('PlannedRecipesLoading_ServerError_NeverShowsEmptyState', async () => {
+  // Szenario: Ein Ladefehler zeigt nie den Leerzustand
+  // Hier für die Vorgemerkt-Seite (der Fehlerhinweis selbst ist noch nicht gebaut).
+  it('CROSS_Loading_Error_PlannedRecipesLoading_ServerError_NeverShowsEmptyState', async () => {
     // Given: der Abruf schlägt mit 500 fehl
     const requested = vi.fn()
     server.use(http.get('/api/planned-recipes', () => {
@@ -339,6 +337,7 @@ describe('Vorgemerkt-Seite: Auf die Einkaufsliste', () => {
   })
 
   // Szenario: Die Einkaufsliste bleibt bis zum erneuten Übernehmen unverändert, das sie dann ersetzt
+  // Szenario: Nach erneutem Übernehmen erscheint die bisherige Liste auch nicht kurz
   it('US201_HappyPath_PlannedRecipesPage_GenerateAgain_ReplacesListWithoutShowingOldOne', async () => {
     // Given: die Einkaufsliste ist übernommen (Kartoffeln, Mehl, Milch, Salz) und auf dieser Seite geladen;
     //   "Kartoffelsuppe" ist nicht mehr, "Linsensalat" vorgemerkt. Der Abruf nach dem Übernehmen antwortet erst auf Zuruf.
@@ -380,8 +379,6 @@ describe('Vorgemerkt-Seite: Auf die Einkaufsliste', () => {
     fireEvent.click(generateButton())
 
     // Then: die Einkaufsliste öffnet sich, ohne die alte Liste zu zeigen; mit der Antwort steht dort genau die neue.
-    //   „ohne die alte Liste“: Regel im Kopf von features/shopping-lists.feature, Abschnitt „Regeln“ – „Nach dem
-    //   Übernehmen zeigt die Einkaufsliste nie, auch nicht kurz, die bisherige Liste.“
     await waitFor(() => { expect(router.state.location.pathname).toBe('/shopping-list') })
     expect(screen.queryByRole('list', { name: 'Einkaufsliste' })).not.toBeInTheDocument()
     afterGenerateGate.open()
@@ -389,11 +386,8 @@ describe('Vorgemerkt-Seite: Auf die Einkaufsliste', () => {
     expect(listedItems()).toEqual([['Linsen', `200${nbsp}g`], ['Mehl', `250${nbsp}g`], ['Milch', `0,5${nbsp}l`]])
   })
 
-  // ADR-S106-3
-  // Vertrag aus dem Kopf von features/shopping-lists.feature, Abschnitt „Regeln“: „Übernehmen lässt die anderen Seiten
-  // unberührt: Zurück auf der Vorgemerkt-Seite stehen die Vormerkungen sofort da, ohne Ladezustand.“ Kein Szenario
-  // treibt den Test.
-  it('Generate_ThenBackToPlannedPage_ShowsPlannedRecipesWithoutLoading', async () => {
+  // Szenario: Nach dem Übernehmen stehen die Vormerkungen ohne Warten da
+  it('US201_EdgeCase_Generate_ThenBackToPlannedPage_ShowsPlannedRecipesWithoutLoading', async () => {
     // Given: Pfannkuchen ist vorgemerkt und auf der Vorgemerkt-Seite geladen; der POST gelingt. Ein erneuter Abruf der
     //   Vormerkungen nach dem POST antwortet erst auf Zuruf: Er darf die Anzeige nicht erst herstellen müssen.
     const generatePosted = vi.fn()
@@ -423,12 +417,11 @@ describe('Vorgemerkt-Seite: Auf die Einkaufsliste', () => {
     plannedRefetchGate.open()
   })
 
-  // ADR-S106-3
-  // Vertrag aus dem Kopf von features/shopping-lists.feature, Abschnitt „Bekannte Grenzen (SKELETON, vom User so
-  // entschieden)“: Schlägt Übernehmen fehl, bleibt man ohne Meldung auf der Vorgemerkt-Seite, der Button wird wieder
-  // frei. Kein Szenario treibt den Test. Die Regel fällt mit einer Fehlermeldung (Fehler-Toast nach ADR-S056-1, noch
-  // nicht gebaut); dann wird dieser Test rot.
-  it('Generate_PostFails_FreesButtonAndStaysOnPlannedPageWithoutMessage', async () => {
+  // Szenario: Scheitert das Übernehmen, bleibt die bisherige Einkaufsliste
+  // Szenario: Scheitert das Übernehmen, ist „Auf die Einkaufsliste" wieder bedienbar
+  // Prüft zusätzlich „ohne Meldung" (bekannte Grenze im Kopf von features/shopping-lists.feature). Das fällt mit
+  // einer Fehlermeldung (Fehler-Toast nach ADR-S056-1, noch nicht gebaut); dann wird dieser Test rot.
+  it('US201_EdgeCase_Generate_PostFails_FreesButtonAndStaysOnPlannedPageWithoutMessage', async () => {
     // Given: Pfannkuchen ist vorgemerkt, der POST schlägt mit 500 fehl – erst auf Zuruf, damit der Übergang
     //   gesperrt → frei deterministisch beobachtbar ist
     const posted = vi.fn()

@@ -172,13 +172,12 @@ describe('Rezepte vormerken', () => {
     await expectListShowsPancakesUnplanned()
   })
 
-  // ADR-S106-3
-  // Vertrag aus dem Kopf von features/planned-recipes.feature: der Umschalter zeigt den neuen Zustand erst mit der
-  // Antwort des Servers, nicht vorab. Kein Szenario treibt den Test.
+  // Szenario: Der Umschalter springt erst mit der Antwort des Servers auf „Vorgemerkt"
+  // Szenario: Der Umschalter springt erst mit der Antwort des Servers auf „Vormerken"
   it.each([
     { richtung: 'Vormerken', method: 'PUT', planned: [], before: { name: 'Pfannkuchen vormerken', text: 'Vormerken' }, after: { name: 'Pfannkuchen vorgemerkt', text: 'Vorgemerkt' } },
     { richtung: 'Aufheben', method: 'DELETE', planned: [pancakes], before: { name: 'Pfannkuchen vorgemerkt', text: 'Vorgemerkt' }, after: { name: 'Pfannkuchen vormerken', text: 'Vormerken' } },
-  ] as const)('PlanningToggle_ResponsePending_ShowsOldStateUntilServerAnswers ($richtung)', async ({ method, planned, before, after }) => {
+  ] as const)('US803_EdgeCase_PlanningToggle_ResponsePending_ShowsOldStateUntilServerAnswers ($richtung)', async ({ method, planned, before, after }) => {
     // Given: der Server hält die Antwort auf das Vormerken bzw. Aufheben offen, bis der Test sie freigibt
     const gate: { release: () => void } = { release: () => undefined }
     const writeGate = new Promise<void>((resolve) => { gate.release = resolve })
@@ -195,10 +194,9 @@ describe('Rezepte vormerken', () => {
     expect(await screen.findByRole('button', { name: after.name })).toHaveTextContent(after.text)
   })
 
-  // ADR-S106-3
-  // Querschnittsvertrag aus dem Kopf von features/planned-recipes.feature: solange die Vormerkungen laden,
-  // zeigen Rezept-Liste und Detailansicht keinen Umschalter. Kein Szenario treibt den Test.
-  it.each(cases)('PlanningToggle_PlannedRecipesPending_ShowsNoToggle ($ort)', async ({ path, loadedProbe }) => {
+  // Szenario: Solange die Vormerkungen laden, gibt es keinen Umschalter
+  // Beispiel: alle
+  it.each(cases)('US803_EdgeCase_PlanningToggle_PlannedRecipesPending_ShowsNoToggle ($ort)', async ({ path, loadedProbe }) => {
     // Given: die Vormerkungen laden noch, die Rezepte sind da
     const requested = vi.fn()
     givenServer()

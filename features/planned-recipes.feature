@@ -27,10 +27,11 @@ Feature: Rezepte vormerken
   # vorgemerkt „Vormerken“ mit einer Liste mit Plus, vorgemerkt „Vorgemerkt“ mit einer Liste mit
   # Häkchen in Primärfarbe (Text und Form tragen den Zustand, die Farbe nur zusätzlich). Sein Name
   # für Screenreader nennt das Rezept: „Pfannkuchen vormerken“ bzw. „Pfannkuchen vorgemerkt“. Er
-  # zeigt den neuen Zustand erst mit der Antwort des Servers, nicht vorab.
+  # zeigt den neuen Zustand erst mit der Antwort des Servers, nicht vorab (Szenarien „Der
+  # Umschalter springt erst mit der Antwort des Servers auf …").
   # Umschalten zeigt keinen Toast. In der Rezept-Liste öffnet der Umschalter nicht die
   # Detailansicht. Solange die Vormerkungen noch laden, zeigen Rezept-Liste und Detailansicht
-  # keinen Umschalter.
+  # keinen Umschalter (Szenario „Solange die Vormerkungen laden, gibt es keinen Umschalter").
   #
   # Übergangsregel (gherkin-workshop, „Tiefe je Regel“): Die alphabetische Reihenfolge der
   # Vorgemerkt-Seite löst die MVP-Stufe dieser Story ab (Sortierung nach Tag). Spezifiziert ist
@@ -50,9 +51,8 @@ Feature: Rezepte vormerken
   #     Umschalter erscheinen).
   # Die Szenarien unten prüfen, was nur diese Seite betrifft: das Verb, die Wirkung auf die
   # Rezept-Liste und die alphabetische Wiedereinordnung. Der optimistische Toast (TD-S108-1)
-  # bleibt bis zur MVP-Stufe. Wie die Rezeptseiten (dort per Komponententest, nicht in der
-  # Suite): Während des Ladens erscheint nicht der Leerzustand; ein technischer Ladefehler zeigt
-  # einen Fehlerhinweis, nie den Leerzustand.
+  # bleibt bis zur MVP-Stufe. Wie auf den übrigen Seiten erscheint während des Ladens nicht der
+  # Leerzustand, und ein technischer Ladefehler zeigt nie den Leerzustand (features/loading.feature).
   #
   # Bekannte Grenzen (SKELETON, vom User so entschieden):
   #   - Kein Live-Abgleich: Was auf einem anderen Gerät vorgemerkt oder entfernt wird, erscheint
@@ -235,3 +235,37 @@ Feature: Rezepte vormerken
     When ich im Toast auf "Rückgängig" klicke
     Then zeigt die Vorgemerkt-Seite genau das Rezept "Pfannkuchen"
     And sehe ich den Hinweis "Noch keine Rezepte vorgemerkt." nicht mehr
+
+  # @run-2 · Vormerken · Full-Stack · braucht:CROSS-navigation/run-4
+  @US-803-edge-case
+  Scenario: Der Umschalter springt erst mit der Antwort des Servers auf „Vorgemerkt"
+    Given das Rezept "Pfannkuchen" existiert
+    And kein Rezept ist vorgemerkt
+    When ich zur Rezepte-Seite navigiere
+    And ich bei "Pfannkuchen" auf "Vormerken" klicke
+    Then zeigt die Rezept-Liste bei "Pfannkuchen", solange die Antwort aussteht, "Vormerken"
+    And danach zeigt die Rezept-Liste bei "Pfannkuchen" "Vorgemerkt"
+
+  # @run-2 · Vormerken · Full-Stack · braucht:CROSS-navigation/run-4
+  @US-803-edge-case
+  Scenario Outline: Solange die Vormerkungen laden, gibt es keinen Umschalter
+    Given das Rezept "Pfannkuchen" existiert
+    And kein Rezept ist vorgemerkt
+    When ich <Ort> öffne
+    Then sehe ich, solange die Vormerkungen laden, "Pfannkuchen" ohne Umschalter
+    And sehe ich danach bei "Pfannkuchen" den Umschalter "Vormerken"
+
+    Examples:
+      | Ort                                 |
+      | die Rezepte-Seite                   |
+      | die Detailansicht von "Pfannkuchen" |
+
+  # @run-4 · Umschalter·Aufheben · Full-Stack
+  @US-803-edge-case
+  Scenario: Der Umschalter springt erst mit der Antwort des Servers auf „Vormerken"
+    Given das Rezept "Pfannkuchen" ist vorgemerkt
+    And sonst ist kein Rezept vorgemerkt
+    When ich zur Rezepte-Seite navigiere
+    And ich bei "Pfannkuchen" auf "Vorgemerkt" klicke
+    Then zeigt die Rezept-Liste bei "Pfannkuchen", solange die Antwort aussteht, "Vorgemerkt"
+    And danach zeigt die Rezept-Liste bei "Pfannkuchen" "Vormerken"

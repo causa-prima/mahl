@@ -164,13 +164,11 @@ public class ShoppingListEndpointsTests(PostgresContainerFixture postgres) : End
         { "Mehl", "g", 6000m, 5000m, 11000m, "g" },
     };
 
-    // Kategorie „Vertrag aus dem Feature-Kopf", kein US-Tag: features/shopping-lists.feature, Abschnitt „Invarianten":
-    // „Scheitert Übernehmen, bleibt die bisherige Einkaufsliste unverändert" (ADR-S154-2/-3: Ersetzen in einer
-    // Transaktion). Die Summe überschreitet 99999,999; der Statuscode der Meldung ist ungeregelt (TD-S154-5)
-    // und bleibt ungeprüft.
-    // ADR-S106-3
+    // Szenario: Scheitert das Übernehmen, bleibt die bisherige Einkaufsliste
+    // ADR-S154-2/-3: Ersetzen in einer Transaktion. Die Summe überschreitet 99999,999; der Statuscode der Meldung ist
+    // ungeregelt (TD-S154-5) und bleibt ungeprüft.
     [Fact]
-    public async Task PostGenerate_TotalExceedsLimit_Fails_KeepsPreviousShoppingList()
+    public async Task US201_EdgeCase_PostGenerate_TotalExceedsLimit_Fails_KeepsPreviousShoppingList()
     {
         // Given: eine übernommene Liste, danach 11 vorgemerkte Rezepte mit je 9999,999 Mehl (Summe über 99999,999)
         var plannedIds = new List<Guid>
@@ -194,11 +192,9 @@ public class ShoppingListEndpointsTests(PostgresContainerFixture postgres) : End
         await AssertPlannedRecipesAsync([.. plannedIds]);
     }
 
-    // Kategorie „Vertrag aus dem Feature-Kopf", kein US-Tag: features/shopping-lists.feature, Abschnitt „Regeln":
-    // „Findet der Server beim Übernehmen keine Vormerkung …, wird die Einkaufsliste leer".
-    // ADR-S106-3
+    // Szenario: Ist beim Übernehmen nichts mehr vorgemerkt, wird die Einkaufsliste leer
     [Fact]
-    public async Task PostGenerate_NoPlannedRecipesAnymore_Returns204AndEmptiesShoppingList()
+    public async Task US201_EdgeCase_PostGenerate_NoPlannedRecipesAnymore_Returns204AndEmptiesShoppingList()
     {
         // Given: eine übernommene Liste, danach alle Vormerkungen entfernt
         await SeedRecipeAsync("Pfannkuchen", planned: true, ("Mehl", "g", 250m));
@@ -213,14 +209,11 @@ public class ShoppingListEndpointsTests(PostgresContainerFixture postgres) : End
         await AssertShoppingListAsync(Array.Empty<ListedItem>());
     }
 
-    // Kategorie „Vertrag aus dem Feature-Kopf", kein US-Tag: features/shopping-lists.feature, Abschnitt „Regeln":
-    // „„Alphabetisch" heißt deutsche Sortierung wie bei allen Listen (ADR-S142-1): Umlaute beim Grundbuchstaben,
-    // Klein- und Großschreibung ohne Vorrang." Trennschärfe wie bei
-    // US904_HappyPath_GetIngredients_UmlautAndLowercaseNames_ReturnsAlphabeticallySorted: „basilikum" (klein) und
-    // „Öl"/„Möhre" (Umlaut) sortieren nach Byte-Reihenfolge anders als nach de-x-icu.
-    // ADR-S106-3
+    // Szenario: Die Einkaufsliste sortiert Umlaute und Kleinschreibung wie im Wörterbuch
+    // Trennschärfe wie bei US904_HappyPath_GetIngredients_UmlautAndLowercaseNames_ReturnsAlphabeticallySorted:
+    // „basilikum" (klein) und „Öl"/„Möhre" (Umlaut) sortieren nach Byte-Reihenfolge anders als nach de-x-icu.
     [Fact]
-    public async Task PostGenerate_UmlautAndLowercaseNames_ListsGermanAlphabetically()
+    public async Task US201_EdgeCase_PostGenerate_UmlautAndLowercaseNames_ListsGermanAlphabetically()
     {
         // Given: ein vorgemerktes Rezept mit sieben Zutaten in nicht-alphabetischer Reihenfolge
         await SeedRecipeAsync("Gemüsepfanne", planned: true,
@@ -279,12 +272,10 @@ public class ShoppingListEndpointsTests(PostgresContainerFixture postgres) : End
         await AssertShoppingListAsync(Eggs.Checked(eggsAt), Flour.Checked(flourAt), Milk, Salt.Checked(saltAt));
     }
 
-    // Kategorie „Vertrag aus dem Feature-Kopf", kein US-Tag: features/shopping-lists-us-303.feature:
-    // „Der zuletzt getippte Zustand eines Eintrags gewinnt … Eine ältere verwirft er still und antwortet wie bei Erfolg"
-    // (ADR-S164-1, ADR-S166-1).
-    // ADR-S106-3
+    // Szenario: Treffen die Antworten zweier Tipps vertauscht ein, gilt trotzdem der letzte
+    // Eine ältere Anfrage verwirft der Server still und antwortet wie bei Erfolg (ADR-S164-1, ADR-S166-1).
     [Fact]
-    public async Task PutCheck_OlderTappedAtThanStored_Returns204AndKeepsStoredCheckedAt()
+    public async Task US303_EdgeCase_PutCheck_OlderTappedAtThanStored_Returns204AndKeepsStoredCheckedAt()
     {
         // Given: Mehl ist zum späteren Zeitpunkt abgehakt
         await SeedGeneratedPancakesAsync();
@@ -299,11 +290,10 @@ public class ShoppingListEndpointsTests(PostgresContainerFixture postgres) : End
         await AssertShoppingListAsync(Eggs, Flour.Checked(later), Milk, Salt);
     }
 
-    // Kategorie „Vertrag aus dem Feature-Kopf", kein US-Tag: features/shopping-lists-us-303.feature, gleiche Regel,
+    // Szenario: Treffen die Antworten zweier Tipps vertauscht ein, gilt trotzdem der letzte
     // Gegenprobe: ein jüngerer Tipp wird übernommen.
-    // ADR-S106-3
     [Fact]
-    public async Task PutCheck_NewerTappedAtThanStored_Returns204AndStoresNewerCheckedAt()
+    public async Task US303_EdgeCase_PutCheck_NewerTappedAtThanStored_Returns204AndStoresNewerCheckedAt()
     {
         // Given
         await SeedGeneratedPancakesAsync();
@@ -318,12 +308,10 @@ public class ShoppingListEndpointsTests(PostgresContainerFixture postgres) : End
         await AssertShoppingListAsync(Eggs, Flour.Checked(newer), Milk, Salt);
     }
 
-    // Kategorie „Vertrag aus dem Feature-Kopf", kein US-Tag: features/shopping-lists-us-303.feature: „Ein durch
-    // Übernehmen neu angelegter Eintrag hat noch keinen Änderungszeitpunkt; der erste Tipp gewinnt immer" – auch einer,
-    // der weit vor „jetzt" liegt (Geräte-Uhr geht nach).
-    // ADR-S106-3
+    // Szenario: Direkt nach dem Übernehmen zählt der erste Tipp, auch wenn die Uhr des Geräts nachgeht
+    // Auch ein Tipp, der weit vor „jetzt" liegt.
     [Fact]
-    public async Task PutCheck_FreshItemAndTappedAtFarInThePast_StoresIt()
+    public async Task US303_EdgeCase_PutCheck_FreshItemAndTappedAtFarInThePast_StoresIt()
     {
         // Given: eben übernommen, Eintrag ohne Zeitpunkt
         await SeedGeneratedPancakesAsync();
@@ -381,12 +369,10 @@ public class ShoppingListEndpointsTests(PostgresContainerFixture postgres) : End
         await AssertShoppingListAsync(Eggs.Checked(checkedAgainAt), Flour.Checked(flourAt), Milk);
     }
 
-    // Kategorie „Vertrag aus dem Feature-Kopf", kein US-Tag: features/shopping-lists-us-303.feature:
-    // „Der zuletzt getippte Zustand eines Eintrags gewinnt … Eine ältere verwirft er still und antwortet wie bei Erfolg"
-    // (ADR-S164-1, ADR-S168-1): ein älteres Zurückholen nach einem neueren Abhaken.
-    // ADR-S106-3
+    // Szenario: Treffen die Antworten zweier Tipps vertauscht ein, gilt trotzdem der letzte
+    // Ein älteres Zurückholen nach einem neueren Abhaken (ADR-S164-1, ADR-S168-1).
     [Fact]
-    public async Task PutUncheck_OlderTappedAtThanStoredCheck_Returns204AndKeepsItChecked()
+    public async Task US303_EdgeCase_PutUncheck_OlderTappedAtThanStoredCheck_Returns204AndKeepsItChecked()
     {
         // Given: Mehl ist zum späteren Zeitpunkt abgehakt
         await SeedGeneratedPancakesAsync();
@@ -401,11 +387,11 @@ public class ShoppingListEndpointsTests(PostgresContainerFixture postgres) : End
         await AssertShoppingListAsync(Eggs, Flour.Checked(checkedAt), Milk, Salt);
     }
 
-    // Kategorie „Vertrag aus dem Feature-Kopf", kein US-Tag: gleiche Regel, umgekehrt: ein älteres Abhaken nach einem
-    // neueren Zurückholen (ADR-S168-1: CheckedAt allein wüsste hier nichts mehr von der Änderung).
-    // ADR-S106-3
+    // Szenario: Treffen die Antworten zweier Tipps vertauscht ein, gilt trotzdem der letzte
+    // Umgekehrt: ein älteres Abhaken nach einem neueren Zurückholen (ADR-S168-1: CheckedAt allein wüsste hier nichts
+    // mehr von der Änderung).
     [Fact]
-    public async Task PutCheck_OlderTappedAtThanStoredUncheck_Returns204AndKeepsItOpen()
+    public async Task US303_EdgeCase_PutCheck_OlderTappedAtThanStoredUncheck_Returns204AndKeepsItOpen()
     {
         // Given: Mehl ist abgehakt und zum späteren Zeitpunkt zurückgeholt
         await SeedGeneratedPancakesAsync();
@@ -421,11 +407,11 @@ public class ShoppingListEndpointsTests(PostgresContainerFixture postgres) : End
         await AssertShoppingListAsync(Eggs, Flour.Returned(uncheckedAt), Milk, Salt);
     }
 
-    // Kategorie „Vertrag aus dem Feature-Kopf", kein US-Tag: „… der erste Tipp gewinnt immer" – auch das Zurückholen
-    // eines nie getippten Eintrags mit einem Zeitpunkt weit vor „jetzt"; es merkt sich den Zeitpunkt.
-    // ADR-S106-3
+    // Szenario: Direkt nach dem Übernehmen zählt der erste Tipp, auch wenn die Uhr des Geräts nachgeht
+    // Auch das Zurückholen eines nie getippten Eintrags mit einem Zeitpunkt weit vor „jetzt"; es merkt sich den
+    // Zeitpunkt.
     [Fact]
-    public async Task PutUncheck_FreshItemAndTappedAtFarInThePast_StoresChangedAt()
+    public async Task US303_EdgeCase_PutUncheck_FreshItemAndTappedAtFarInThePast_StoresChangedAt()
     {
         // Given: eben übernommen, Eintrag ohne Zeitpunkt
         await SeedGeneratedPancakesAsync();
@@ -439,11 +425,11 @@ public class ShoppingListEndpointsTests(PostgresContainerFixture postgres) : End
         await AssertShoppingListAsync(Eggs, Flour, Milk, Salt.Returned(past));
     }
 
-    // Kategorie „Vertrag aus dem Feature-Kopf", kein US-Tag: „nicht älter" (ADR-S168-1) – ein Tipp zum selben Zeitpunkt
-    // wie die gespeicherte Änderung wird übernommen: Zurückholen nach Abhaken.
-    // ADR-S106-3
+    // Szenario: Treffen die Antworten zweier Tipps vertauscht ein, gilt trotzdem der letzte
+    // „nicht älter" (ADR-S168-1) – ein Tipp zum selben Zeitpunkt wie die gespeicherte Änderung wird übernommen:
+    // Zurückholen nach Abhaken.
     [Fact]
-    public async Task PutUncheck_SameTappedAtAsStoredCheck_TakesItOver()
+    public async Task US303_EdgeCase_PutUncheck_SameTappedAtAsStoredCheck_TakesItOver()
     {
         // Given
         await SeedGeneratedPancakesAsync();
@@ -458,10 +444,10 @@ public class ShoppingListEndpointsTests(PostgresContainerFixture postgres) : End
         await AssertShoppingListAsync(Eggs, Flour.Returned(sameInstant), Milk, Salt);
     }
 
-    // Kategorie „Vertrag aus dem Feature-Kopf", kein US-Tag: wie oben, Abhaken nach Zurückholen zum selben Zeitpunkt.
-    // ADR-S106-3
+    // Szenario: Treffen die Antworten zweier Tipps vertauscht ein, gilt trotzdem der letzte
+    // Wie oben, Abhaken nach Zurückholen zum selben Zeitpunkt.
     [Fact]
-    public async Task PutCheck_SameTappedAtAsStoredUncheck_TakesItOver()
+    public async Task US303_EdgeCase_PutCheck_SameTappedAtAsStoredUncheck_TakesItOver()
     {
         // Given
         await SeedGeneratedPancakesAsync();

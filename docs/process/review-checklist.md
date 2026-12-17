@@ -141,7 +141,7 @@ Alle Punkte sind **Probleme, die gefunden und gefixt werden müssen**. Ein Haken
 ## Test-Audit (aus `docs/process/e2e-testing.md`)
 
 - [ ] Beginnt jeder neue Backend-Integrations-Testname mit US-Tag und ScenarioType (`USxxx_ScenarioType_MethodName_Szenario_ErwartetesErgebnis`, z.B. `US201_HappyPath_Create_ValidData_Returns201`)?
-- [ ] Hat jedes neue Gherkin-Szenario mindestens einen grünen E2E-Test?
+- [ ] Hat jedes neue Gherkin-Szenario genau einen grünen Akzeptanztest – E2E, oder mit `// Ebene:`-Zeile, weil E2E nachweislich ausscheidet ([Testebene eines Szenarios](e2e-testing.md#E2E-testebene))?
 - [ ] Gibt es Backend- oder E2E-Tests ohne darüberliegendes Gherkin-Szenario? → Outside-In-Verletzung. Prozess: (1) Noch relevant? Nein → löschen. Ja → Szenario schreiben + `@US-NNN`-Tag ergänzen. (2) Befund in `docs/history/adr.md` dokumentieren.
 - [ ] Wurden nur Tests angelegt, die das Szenario wirklich fordert? Kein Gold-Plating in Tests (YAGNI gilt auch für Tests).
 - [ ] Stimmen bestehende Szenarien noch mit dem implementierten Verhalten überein (kein Silent Drift)?

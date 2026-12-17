@@ -4,6 +4,8 @@ from pathlib import Path
 
 import pytest
 
+from _git_repo import write_file as _datei
+from conftest import git_repo
 from prozesscode import next_run as nr  # noqa: E402
 
 
@@ -253,6 +255,156 @@ def test_check_integrity_duplicate():
     spec_b = "// Szenario: Erstes Szenario\n"
     violations = nr.check_integrity([FEATURE], [spec_a, spec_b])
     assert any("Erstes Szenario" in v and "doppelt" in v.lower() for v in violations)
+
+
+# --- Ebene-Tests: Akzeptanztest unterhalb von E2E -----------------------------
+EBENE_TEST = textwrap.dedent("""\
+      // Szenario: Zweites Szenario
+      // Ebene: Komponente – die Antwort bleibt aus, das lässt sich über die Oberfläche nicht herstellen
+      it('a', () => {})
+
+      // Szenario: Drittes Szenario
+      it('nur Unterbau, kein Akzeptanztest', () => {})
+    """)
+
+
+def test_ebenen_titel_nennt_nur_szenarien_mit_ebene_zeile_direkt_darunter():
+    assert nr.ebenen_titel(EBENE_TEST) == ["Zweites Szenario"]
+
+
+def test_ebenen_titel_erlaubt_beispiel_zeile_nach_der_ebene():
+    text = ("// Szenario: Erstes Szenario\n// Ebene: Integration – Uhr des Servers\n"
+            "// Beispiel: alle\n")
+    assert nr.ebenen_titel(text) == ["Erstes Szenario"]
+
+
+def test_ebenen_titel_ignoriert_ebene_zeile_mit_falscher_form():
+    assert nr.ebenen_titel("// Szenario: Erstes Szenario\n// Ebene: Unit – schneller\n") == []
+
+
+def test_ebenen_titel_ignoriert_ebene_zeile_ohne_szenario_darueber():
+    text = "// Szenario: Erstes Szenario\n// Beispiel: alle\n// Ebene: Komponente – Timing\n"
+    assert nr.ebenen_titel(text) == []
+
+
+def test_ebenen_verstoesse_leer_bei_gueltiger_form():
+    assert nr.ebenen_verstoesse(EBENE_TEST) == []
+
+
+@pytest.mark.parametrize("ebene", [
+    "Unit – schneller",                 # keine zugelassene Ebene
+    "Komponente",                       # ohne Grund
+    "Komponente - Timing",              # Bindestrich statt Gedankenstrich
+    "komponente – Timing",              # Großschreibung gehört zum Namen
+    "Komponente –  ",                   # Gedankenstrich, aber kein Grund
+])
+def test_ebenen_verstoesse_meldet_falsche_form(ebene):
+    verstoesse = nr.ebenen_verstoesse(f"// Szenario: Erstes Szenario\n// Ebene: {ebene}\n")
+    assert len(verstoesse) == 1
+    assert "Zeile 2" in verstoesse[0] and "Form" in verstoesse[0]
+    assert f"`// Ebene: {ebene.strip()}`" in verstoesse[0]     # die beanstandete Zeile steht drin
+
+
+def test_ebenen_verstoesse_meldet_ebene_ohne_szenario_zeile_direkt_darueber():
+    verstoesse = nr.ebenen_verstoesse("it('x')\n// Ebene: Komponente – Timing\n")
+    assert len(verstoesse) == 1
+    assert "Zeile 2" in verstoesse[0] and "// Szenario:" in verstoesse[0]
+
+
+def test_ebenen_verstoesse_meldet_ebene_in_erster_zeile():
+    # Die letzte Zeile ist ein Szenario-Kommentar: Er darf nicht als „Zeile darüber" gelten.
+    verstoesse = nr.ebenen_verstoesse(
+        "// Ebene: Komponente – Timing\nit('x')\n// Szenario: Erstes Szenario")
+    assert len(verstoesse) == 1 and "Zeile 1" in verstoesse[0]
+
+
+def test_check_integrity_ebene_test_ohne_feature_titel():
+    test_text = "// Szenario: Gibt es nicht\n// Ebene: Komponente – Timing\n"
+    violations = nr.check_integrity([FEATURE], [], [test_text])
+    assert len(violations) == 1
+    assert "Gibt es nicht" in violations[0]
+
+
+def test_check_integrity_bare_rueckverweis_in_testdatei_prueft_den_titel_nicht():
+    # Der Unterbau-Verweis ohne Ebene prüft check-test-spec-ref beim Schreiben; hier zählt er nicht.
+    assert nr.check_integrity([FEATURE], [], ["// Szenario: Gibt es nicht\n"]) == []
+
+
+def test_check_integrity_titel_auf_e2e_und_ebene_zugleich():
+    spec = "// Szenario: Zweites Szenario\n"
+    violations = nr.check_integrity([FEATURE], [spec], [EBENE_TEST])
+    assert len(violations) == 1
+    assert "Zweites Szenario" in violations[0] and "E2E" in violations[0]
+
+
+def test_check_integrity_ebene_doppelt_vergeben():
+    violations = nr.check_integrity([FEATURE], [], [EBENE_TEST, EBENE_TEST])
+    assert len(violations) == 1
+    assert "Zweites Szenario" in violations[0] and "doppelt" in violations[0]
+
+
+def test_check_integrity_meldet_ebene_form_verstoesse():
+    test_text = "// Szenario: Erstes Szenario\n// Ebene: Unit – schneller\n"
+    violations = nr.check_integrity([FEATURE], [], [test_text])
+    assert len(violations) == 1 and "Form" in violations[0]
+
+
+def test_implementiert_in_vereint_e2e_und_ebene_tests(tmp_path):
+    git_repo(tmp_path, [])
+    _datei(tmp_path, "Client/e2e/a.spec.ts", "// Szenario: Erstes Szenario\n")
+    _datei(tmp_path, "Client/src/pages/A.test.tsx", EBENE_TEST)
+    _datei(tmp_path, "Server.Tests/ATests.cs",
+           "// Szenario: Erstes Szenario-Server\n// Ebene: Integration – Server-Uhr\n")
+    _datei(tmp_path, "Client/src/pages/A.tsx",          # kein Test: zählt nicht
+           "// Szenario: Viertes\n// Ebene: Komponente – Timing\n")
+    _datei(tmp_path, "Client/src/pages/A.probe.test.tsx",  # Wegwerf-Probe: zählt nicht
+           "// Szenario: Fünftes\n// Ebene: Komponente – Timing\n")
+    assert nr.implementiert_in(tmp_path) == {
+        "Erstes Szenario", "Zweites Szenario", "Erstes Szenario-Server"}
+
+
+def test_implementiert_in_liest_keine_ignorierten_dateien(tmp_path):
+    git_repo(tmp_path, [])
+    _datei(tmp_path, ".gitignore", "Client/src/stryker-tmp/\n")
+    _datei(tmp_path, "Client/src/stryker-tmp/A.test.tsx", EBENE_TEST)
+    assert nr.implementiert_in(tmp_path) == set()
+
+
+def _cli_repo(tmp_path, monkeypatch):
+    git_repo(tmp_path, [])
+    monkeypatch.setattr(nr, "_REPO_ROOT", tmp_path)
+    monkeypatch.setattr(nr, "_FEATURES_DIR", tmp_path / "features")
+    monkeypatch.setattr(nr, "_E2E_DIR", tmp_path / "Client" / "e2e")
+    monkeypatch.setattr(nr, "_STORIES_DIR", tmp_path / "stories")
+
+
+def test_cli_check_prueft_ebene_tests(tmp_path, monkeypatch, capsys):
+    _cli_repo(tmp_path, monkeypatch)
+    _datei(tmp_path, "features/a.feature", FEATURE)
+    _datei(tmp_path, "Client/src/A.test.tsx",
+           "// Szenario: Gibt es nicht\n// Ebene: Komponente – Timing\n")
+    assert nr.main(["--check"]) == 1
+    assert "Gibt es nicht" in capsys.readouterr().err
+
+
+def test_cli_check_gleicht_e2e_specs_und_ebene_tests_gegeneinander_ab(tmp_path, monkeypatch, capsys):
+    # Given – Feature, E2E-Spec und Ebene-Test zum selben Titel
+    _cli_repo(tmp_path, monkeypatch)
+    _datei(tmp_path, "features/a.feature", FEATURE)
+    _datei(tmp_path, "Client/e2e/a.spec.ts", "// Szenario: Zweites Szenario\n")
+    _datei(tmp_path, "Client/src/A.test.tsx", EBENE_TEST)
+    # When
+    assert nr.main(["--check"]) == 1
+    # Then – genau dieser Befund, kein verwaister Titel aus vertauschten Quellen
+    err = capsys.readouterr().err
+    assert nr._EBENE_UND_E2E.format(titel="Zweites Szenario") in err
+    assert "matcht kein" not in err
+
+
+def test_gather_implemented_liest_das_repo(tmp_path, monkeypatch):
+    _cli_repo(tmp_path, monkeypatch)
+    _datei(tmp_path, "Client/src/A.test.tsx", EBENE_TEST)
+    assert nr._gather_implemented() == {"Zweites Szenario"}
 
 
 # --- check_run_consistency ----------------------------------------------------
@@ -1044,6 +1196,8 @@ def test_cli_check_reports_wrong_stufen(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(nr, "_FEATURES_DIR", features)
     monkeypatch.setattr(nr, "_STORIES_DIR", stories)
     monkeypatch.setattr(nr, "_E2E_DIR", e2e)
+    git_repo(tmp_path, [])                       # hermetisch: sonst läse --check die Tests des Repos
+    monkeypatch.setattr(nr, "_REPO_ROOT", tmp_path)
     assert nr.main(["--check"]) == 1
     assert "V1" in capsys.readouterr().err
 

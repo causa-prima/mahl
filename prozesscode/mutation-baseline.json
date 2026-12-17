@@ -5,9 +5,40 @@
     "messung": "mutmut 3.9.0, Wertung 3"
   },
   "prozesscode._feature": {
-    "beurteilbar": 346,
-    "getoetet": 312,
-    "messung": "mutmut 3.8.1, Wertung 3"
+    "beurteilbar": 255,
+    "getoetet": 226,
+    "messung": "mutmut 3.9.0, Wertung 3",
+    "ueberlebend": [
+      "1389b1d24f23",
+      "19e95f9ef8f9",
+      "20219b4faf54",
+      "28ca297eaecd",
+      "368da2c336eb",
+      "49034326f912",
+      "64b0a5f573a9",
+      "64b0a5f573a9",
+      "64b0a5f573a9",
+      "64b0a5f573a9",
+      "8335fd62c262",
+      "8335fd62c262",
+      "86e16558f939",
+      "86e16558f939",
+      "8b3f1bf96d1d",
+      "8ba1d61d8205",
+      "8f499a8b0cfd",
+      "94c033c4411b",
+      "9876e3a9a453",
+      "98a12e8496a2",
+      "a341b60db8ce",
+      "a3675d1bd257",
+      "acd5ad517a7e",
+      "ae7098726770",
+      "aee23f724031",
+      "b51d97613acb",
+      "b64240278c6c",
+      "dde0c4be6d04",
+      "f42ba8efbcc4"
+    ]
   },
   "prozesscode._injektion": {
     "beurteilbar": 8,
@@ -66,9 +97,30 @@
     "messung": "mutmut 3.9.0, Wertung 3"
   },
   "prozesscode.check-atdd-gate": {
-    "beurteilbar": 212,
-    "getoetet": 193,
-    "messung": "mutmut 3.9.0, Wertung 3"
+    "beurteilbar": 172,
+    "getoetet": 153,
+    "messung": "mutmut 3.9.0, Wertung 3",
+    "ueberlebend": [
+      "0fe38ec9ed29",
+      "0fe38ec9ed29",
+      "11812e5c6e82",
+      "1a8e8f046530",
+      "1d609387ce5f",
+      "3a2c7e8621f4",
+      "4316ac0bb94d",
+      "57c9bc727f7f",
+      "5f7eaf1024b6",
+      "6512e47c2c20",
+      "6512e47c2c20",
+      "7090d96080a9",
+      "84ded882fe15",
+      "8b27127bfef3",
+      "ba55629b96e5",
+      "ebcb7809dc6d",
+      "f1b5721bf989",
+      "f3521d394207",
+      "f6f79db067e8"
+    ]
   },
   "prozesscode.cm": {
     "beurteilbar": 229,
@@ -259,9 +311,14 @@
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.hooks.check-e2e-scenario-ref": {
-    "beurteilbar": 116,
-    "getoetet": 113,
-    "messung": "mutmut 3.8.1, Wertung 3"
+    "beurteilbar": 130,
+    "getoetet": 127,
+    "messung": "mutmut 3.9.0, Wertung 3",
+    "ueberlebend": [
+      "3ddd3add47eb",
+      "a92fc34470e7",
+      "aa1080694062"
+    ]
   },
   "prozesscode.hooks.check-edit-leerraum": {
     "beurteilbar": 29,
@@ -299,9 +356,16 @@
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.hooks.check-test-spec-ref": {
-    "beurteilbar": 230,
-    "getoetet": 225,
-    "messung": "mutmut 3.8.1, Wertung 3"
+    "beurteilbar": 239,
+    "getoetet": 234,
+    "messung": "mutmut 3.9.0, Wertung 3",
+    "ueberlebend": [
+      "37efc82ad661",
+      "3f4fcb55130b",
+      "722a5750e795",
+      "786541efa2ca",
+      "ca682e04cd33"
+    ]
   },
   "prozesscode.hooks.checks.common": {
     "beurteilbar": 108,
@@ -571,8 +635,8 @@
     ]
   },
   "prozesscode.next_run": {
-    "beurteilbar": 1130,
-    "getoetet": 968,
+    "beurteilbar": 1212,
+    "getoetet": 1062,
     "messung": "mutmut 3.9.0, Wertung 3",
     "ueberlebend": [
       "0113c5be040f",
@@ -614,10 +678,6 @@
       "43aac6880cb9",
       "452fbc9b45db",
       "4669b1105ff9",
-      "48e8df2239c6",
-      "4a33d12ad28a",
-      "4a820ac7388f",
-      "4b2d7d2d250b",
       "4bbd22eaebb0",
       "4d4e8383ffca",
       "4e33fb80aa0c",
@@ -625,9 +685,7 @@
       "4eff732c3fea",
       "5120c5cbc956",
       "5315898642e8",
-      "54d11fc53ab4",
       "560d9f7a5b9e",
-      "5630ec797054",
       "56a9a1fa6a5f",
       "5a4eeb180688",
       "5bc72a9da352",
@@ -644,7 +702,6 @@
       "6ddd034749c8",
       "6f8f81cae8c7",
       "714ac3ebd291",
-      "716ec59f6dea",
       "71e0e8e10975",
       "73684d19b038",
       "756c2bcf0aaa",
@@ -655,14 +712,11 @@
       "7d55b30a8b01",
       "804179981c6e",
       "80db9e0e3a3d",
-      "82c641f6039c",
       "844184e05514",
       "84addd4a9136",
       "8be1fc038eb3",
       "8db1748252c6",
       "8dc09f7b8fe5",
-      "909e42896933",
-      "91222d78f110",
       "934f8cccaeba",
       "9844c5150c01",
       "9a80a7757ba9",
@@ -695,7 +749,6 @@
       "bdd082959e95",
       "bdfdab2a904e",
       "be3c8cab5c10",
-      "c633864523cf",
       "c66731e0d47b",
       "c8d9f307861c",
       "cab68c9cb4d3",
@@ -722,7 +775,6 @@
       "e9a3f800a39e",
       "e9afbe5ff80b",
       "ebc33e5d2101",
-      "ec0d4999e063",
       "ed6605a2dc56",
       "f03711169508",
       "f045ef54dadd",
@@ -1637,9 +1689,61 @@
     "messung": "mutmut 3.8.1, Wertung 3"
   },
   "prozesscode.td_anchors": {
-    "beurteilbar": 392,
-    "getoetet": 319,
-    "messung": "mutmut 3.8.1, Wertung 3"
+    "beurteilbar": 376,
+    "getoetet": 326,
+    "messung": "mutmut 3.9.0, Wertung 3",
+    "ueberlebend": [
+      "015284346a18",
+      "01b19be7235c",
+      "091abe50f03e",
+      "151dac85274e",
+      "18ed0d0bcc7c",
+      "1c6629a21cd3",
+      "20bc1d225a32",
+      "22f4c9eca43e",
+      "255728a4ffbb",
+      "262af7c45652",
+      "2efc22ae6239",
+      "31d187ad9d23",
+      "31eb208962fc",
+      "39d864d5db3c",
+      "3c6e88b367b6",
+      "3d417b5b40f0",
+      "4630addf7409",
+      "46836ae01870",
+      "46a8280d6448",
+      "4753432df175",
+      "4c6d7cb469ad",
+      "5a95088d8de1",
+      "5cc9f5d8982a",
+      "6ebbf50be82f",
+      "727577240b6f",
+      "7cb96bd2aa01",
+      "8cba7349868d",
+      "8d20ea503240",
+      "8e175b4cef8e",
+      "920c46a23011",
+      "92cc180a29aa",
+      "93badc839c12",
+      "96baf7d17065",
+      "979afbb428ca",
+      "9e6ef19ebb8b",
+      "affc2086724c",
+      "b49a6e71025f",
+      "b69811f4b97a",
+      "b69d6bd6aa08",
+      "b7acb8875ac0",
+      "b94202b8a610",
+      "bb2c867c973a",
+      "cd71be5a3e13",
+      "d19e842c8ab8",
+      "d254df64a43b",
+      "da9b26b0dc8d",
+      "e13fb25ea648",
+      "e6c2c820153a",
+      "f49ba62809a4",
+      "fa420be7971e"
+    ]
   },
   "prozesscode.td_due": {
     "beurteilbar": 95,

@@ -3,7 +3,8 @@
 <!--
 wann-lesen: Beim Schreiben von Feature-Specs und E2E-Tests, beim Verstehen der Outside-In ATDD Reihenfolge, beim Setup des Spec-driven Quality Gates
 kritische-regeln:
-  - Reihenfolge immer: Gherkin (rot) → E2E-Test (rot) → je Schicht Test (rot) → Code (grün); Schicht-Reihenfolge legt implementing-scenario fest
+  - Reihenfolge immer: Gherkin (rot) → Akzeptanztest (rot; E2E, nur nach festgestellter E2E-Unmöglichkeit tiefer) → je Schicht Test (rot) → Code (grün); Schicht-Reihenfolge legt implementing-scenario fest
+  - Testebene eines Szenarios: erst prüfen, ob E2E geht – die Liste der Gründe gilt erst danach (E2E-testebene)
   - Kein Backend- oder E2E-Test ohne darüberliegendes Gherkin-Szenario
   - Jedes Szenario trägt @US-ID-Tag (z.B. @US-101)
   - Spec darf nicht nachträglich angepasst werden, um die Implementierung zu bestätigen
@@ -84,7 +85,7 @@ NFR-Features haben keine US-ID. Der CI-Validator behandelt `@NFR-*`-Tags als eig
 ### Spec-driven Checklist
 
 Der CI-Validator prüft bidirektionale Traceability:
-- **Spec→Test**: Jedes Szenario mit `@US-ID`-Tag hat mindestens einen grünen E2E-Test
+- **Spec→Test**: Jedes Szenario mit `@US-ID`-Tag hat einen grünen Akzeptanztest – einen E2E-Test, oder nach festgestellter E2E-Unmöglichkeit einen Test auf tieferer Ebene ([Testebene eines Szenarios](#E2E-testebene))
 - **Test→Spec**: Jeder E2E-Test referenziert einen existierenden `@US-ID`-Tag
 
 Ein Feature gilt erst als „Done", wenn sein Gherkin-Szenario grün ist.
@@ -108,7 +109,7 @@ Ein Feature gilt erst als „Done", wenn sein Gherkin-Szenario grün ist.
 - Fehlerzustände werden **real ausgelöst**, nicht als Antwort fabriziert. `route.fulfill()` ist kein Normalfall.
 - `page.route` mit `route.continue()` (Verzögerung einer echten Anfrage, z.B. um ein Pending-Fenster beobachtbar zu machen) ist davon unberührt – es wird nichts erfunden.
 - **Test-Support-Endpoints** (E2E-only, gegatet wie `/api/test/reset`) sind zulässig, wenn die realen Alternativen unverhältnismäßig wären. Muster für Serverfehler: out-of-band scharfstellen (`POST /api/test/fault` mit einem Matcher), danach ganz normal bedienen – der nächste passende Request wirft in der echten Pipeline. Das Frontend ruft nie einen Test-Endpoint auf.
-- **Vorbedingung in Produktion realistisch, im E2E-Harness aber nicht echt herstellbar?** Dann **nicht** fälschen, sondern eine Ebene tiefer nachweisen: als Querschnitts-/Infra-Test nach der Ausnahme unten (ADR-S106-3), ausweispflichtig per Kommentar. „Lässt sich in E2E nicht herstellen" ist kein Freibrief zum Mocken in E2E.
+- **Vorbedingung in Produktion realistisch, im E2E-Harness aber nicht echt herstellbar?** Dann **nicht** fälschen, sondern eine Ebene tiefer nachweisen: als Akzeptanztest auf tieferer Ebene ([Testebene eines Szenarios](#E2E-testebene)), ausweispflichtig per `// Ebene:`-Zeile. „Lässt sich in E2E nicht herstellen" ist kein Freibrief zum Mocken in E2E.
 
 ---
 
@@ -176,12 +177,37 @@ Alle drei Ebenen tragen denselben Identifier – das ermöglicht direktes Grep (
 
 > **Ausnahme (ADR-S106-3):** Querschnitts-**Protokoll-/Infra-Tests** (ETag/If-Match-Mechanik, POST-liefert-ETag) und **Stryker-blinde Invarianten-Tests** (Reihenfolge-/Prioritäts-Pins, die kein Mutant fängt) haben per Definition kein treibendes Szenario → **kein US-Tag**. Sie MÜSSEN per Kommentar als solche ausgewiesen sein (welche ADR / welche Invariante). Alles andere ohne Szenario bleibt eine Outside-In-Verletzung.
 
+<a id="E2E-testebene"></a>
+### Testebene eines Szenarios
+
+Jedes Szenario hat **genau einen Akzeptanztest**, der es 1:1 nachbildet. **Standard ist E2E.** Die Ebene legt der Haupt-Thread im Architektur-Check von `implementing-scenario` je Szenario fest, in zwei getrennten Schritten:
+
+1. **Geht es als E2E-Test?** Die Frage wird mit den Mitteln aus [E2E-Treue](#E2E-treue) beantwortet – echte Fehler auslösen, eine echte Anfrage per `route.continue()` verzögern, bei Bedarf einen Test-Support-Endpoint bauen. Ist die Antwort ja, wird es E2E – auch wenn eine tiefere Ebene schneller oder einfacher wäre. **Laufzeit und Aufwand sind nie ein Grund.**
+2. **Erst wenn feststeht, dass es nicht geht,** wird der Grund benannt, und zwar aus dieser geschlossenen Liste:
+   - **nicht deterministisch über die Oberfläche herstellbar** – Timing, eine ausstehende Antwort, deren Ausgang der Test bestimmen muss;
+   - **bräuchte einen Eingriff, den das Produkt nicht hat** – Uhr stellen, Serverzustand setzen, Antworten vertauschen;
+   - **Abwesenheit über Zeit** – „erscheint nie", „bleibt aus".
+
+Die Liste ist **kein Kriterium dafür, ob E2E geht.** Sie wird erst herangezogen, wenn das entschieden ist; sonst wird sie zum Anreiz, ein E2E-fähiges Szenario tiefer zu testen.
+
+**Kennzeichen im Test:** eine eigene Zeile direkt unter der `// Szenario:`-Zeile (bei einem Grundriss steht `// Beispiel:` danach):
+
+```ts
+// Szenario: Ein zweiter Tipp während der laufenden Anfrage bleibt wirkungslos
+// Ebene: Komponente – die Antwort muss ausstehen, solange der Test tippt
+it('US303_EdgeCase_…', async () => {
+```
+
+`Ebene` ist `Komponente` (Frontend) oder `Integration` (Backend), dahinter Gedankenstrich und Grund. Die Zeile steht nur am Akzeptanztest; weitere Tests desselben Szenarios verweisen mit bloßem `// Szenario:` und sind Unterbau. **Kein Szenario wird auf zwei Ebenen verteilt:** Ist ein Teil E2E-fähig, wird das Szenario im Workshop geteilt.
+
+**Was die Zeile bewirkt:** `next_run` (und damit Session-Agenda und Tracker-Anker) zählt das Szenario als umgesetzt. Die Form prüft `check-test-spec-ref` beim Schreiben; `check-e2e-scenario-ref` verhindert, dass ein Feature-Edit den Verweis verwaisen lässt oder ein Szenario zusätzlich einen E2E-Test bekommt; `next_run --check` prüft den Bestand (Titel vorhanden, nicht doppelt, nicht zugleich E2E). Ob E2E wirklich ausscheidet, prüft der `test-quality-auditor` bei jeder Abweichung, und die Commit-Nachricht nennt sie. Entscheidung: ADR-S041-7 (Addendum S169).
+
 <a id="E2E-test-audit"></a>
 ### Test-Audit (Teil jedes Reviews)
 
 Bei jedem Code-Review prüfen:
 - Trägt jeder neue E2E-Test mindestens einen `@US-ID`-Tag (bei Querschnitts-Szenarien das `CROSS_`/`NFR_`-Präfix)?
-- Hat jedes neue Gherkin-Szenario mindestens einen grünen E2E-Test?
+- Hat jedes neue Gherkin-Szenario einen grünen Akzeptanztest? Steht er unterhalb von E2E: Scheidet E2E wirklich aus – mit den Mitteln aus [E2E-Treue](#E2E-treue), unabhängig vom Grund in der `// Ebene:`-Zeile?
 - Stimmt das Szenario noch mit dem implementierten Verhalten überein (kein Silent Drift)?
 - Gibt es Backend- oder E2E-Tests ohne darüberliegendes Gherkin-Szenario? → Outside-In-Verletzung
 - Wurden nur Tests angelegt, die das Szenario wirklich fordert? Kein Gold-Plating in Tests (YAGNI gilt auch für Tests)

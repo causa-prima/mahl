@@ -85,11 +85,8 @@ Fragen:
      Szenario-Satz fehlt die objektive Fertigstellungsbedingung – der Code kann nicht als
      "Done" gelten.
    - Exit 0: Der Script-Output enthält Background + Given/When/Then **aller** Szenarien
-     des Laufs (Lauf-Label, Schicht, Singleton-Flag im Kopf), dazu die Kopf-Regeln, die ein
-     [Vermerk](../gherkin-workshop/references/scenario-clustering.md#CLU-kopf-regeln) dem Lauf
-     zuordnet – das ist die exakte Spec für den gesamten Lauf. Jede dieser Kopf-Regeln bekommt
-     im Lauf den vermerkten Test, Kategorie „Vertrag aus dem Feature-Kopf" (ADR-S106-3). Bei
-     einem Frontend-only-Lauf (Schicht-Label im Output) entfällt der Backend-Subagent in [TDD-Zyklus](#IMP-tdd-zyklus) vollständig.
+     des Laufs (Lauf-Label, Schicht, Singleton-Flag im Kopf) – das ist die exakte Spec für den
+     gesamten Lauf. Bei einem Frontend-only-Lauf (Schicht-Label im Output) entfällt der Backend-Subagent in [TDD-Zyklus](#IMP-tdd-zyklus) vollständig.
    - **Sibling-Läufe überfliegen (Titel, keine Details):** `python3 -m prozesscode.next_run --open --story <US-NNN>` zeigt nur für diese Story alle noch **offenen** Lauf-Labels **mit Szenario-Titeln** – mechanisch, günstig, ohne Given/When/Then anderer Läufe lesen zu müssen (das widerspräche der Lese-Sparsamkeits-Regel oben) und ohne Rauschen aus anderen Storys/NFR-Features. Bewusst nur `--open`: ein bereits `--done`-Lauf hat seine Capability schon gebaut, dort gibt es nichts vorwegzunehmen. Dient ausschließlich [YAGNI/KISS-Scope](#IMP-yagni-scope).
 2. <a id="IMP-yagni-scope"></a>**YAGNI/KISS-Scope:** Was ist das Minimal-Notwendige für genau diese Szenarien des Laufs?
    Was wäre Gold-Plating (= kein Test dafür existiert, kein Akzeptanzkriterium fordert es)?
@@ -149,6 +146,8 @@ Fragen:
 
 6. <a id="IMP-modell-eignung"></a>**Modell-Eignung je geplanter Schicht:** Die Komplexitätseinschätzung liegt nach den vorangegangenen Punkten ohnehin vor (YAGNI-Scope, Domain-Typen, ADR-Berührung, TD-Mitnahme). Halte pro erwarteter Schicht fest, welches Modell genügt: **`sonnet` ist der Default** und trägt die normale schichtweise TDD-Arbeit. Im Zweifel beim `sonnet`-Default bleiben. Nur eine Schicht, die klar überdurchschnittlich anspruchsvoll ist (offener Entwurfsraum, mehrschichtig verschränkte Logik), gezielt auf Opus eskalieren (`model`-Parameter beim Spawn). Beim Spawn ([TDD-Zyklus](#IMP-tdd-zyklus)) wird diese Vorab-Einschätzung nur noch bestätigt.
 
+7. <a id="IMP-testebene"></a>**Testebene je Szenario:** Für jedes Szenario des Laufs zuerst fragen: *Geht es als E2E-Test?* – mit den Mitteln aus [E2E-Treue](../../../docs/process/e2e-testing.md#E2E-treue), ohne Rücksicht auf Laufzeit oder Aufwand. Nur wenn die Antwort nein ist, wird ein Grund aus der geschlossenen Liste in [Testebene eines Szenarios](../../../docs/process/e2e-testing.md#E2E-testebene) gesucht; die Liste entscheidet nicht, ob E2E geht. Ergebnis je abweichendem Szenario: die fertige Zeile `// Ebene: <Komponente|Integration> – <Grund>`, dazu ein Satz, warum E2E ausscheidet – beides geht in den Subagent-Auftrag und in die Commit-Nachricht. Ist ein Teil eines Szenarios E2E-fähig, der Rest nicht: zurück in den Workshop, das Szenario wird geteilt.
+
 <a id="IMP-tdd-zyklus"></a>
 ## TDD-Zyklus (Double-Loop)
 
@@ -179,7 +178,7 @@ das kein UI-Detail mehr: zurück in den Workshop, die Spec wird nicht in der Ums
 <a id="IMP-aeusserer-loop"></a>
 ### Äußerer Loop – E2E-Test(s) (Haupt-Thread)
 
-Schreibe selbst die Playwright-Test(s) für **alle** Szenarien des Laufs (je Szenario Given/When/Then 1:1) – bevor der erste Subagent gespawnt wird. Ein homogener Cluster (gleiches Setup, gleiche Assertion-Form, nur der Input variiert – das ist per Definition des Clustering-Algorithmus der Regelfall) kollabiert dabei zu **einem** parametrisierten Test (`[TestCase]`/`test.each` o.ä.), jede Zeile = ein Szenario. Führe die Test(s) aus und zeige die Fehlermeldung(en). Das beweist, dass sie echtes Verhalten messen und noch nicht durch bestehende Implementierung zufällig grün werden können. Referenz: `docs/process/e2e-testing.md` (TOC zuerst).
+Schreibe selbst die Playwright-Test(s) für **alle E2E-Szenarien** des Laufs (je Szenario Given/When/Then 1:1) – bevor der erste Subagent gespawnt wird. Szenarien, denen die [Testebene](#IMP-testebene) eine tiefere Ebene zuweist, bekommen hier keinen Test: Ihren Akzeptanztest schreibt der Schicht-Subagent als ersten roten Test, 1:1 aus dem Szenario. Liegt kein Szenario des Laufs auf E2E, entfällt dieser Loop. Ein homogener Cluster (gleiches Setup, gleiche Assertion-Form, nur der Input variiert – das ist per Definition des Clustering-Algorithmus der Regelfall) kollabiert dabei zu **einem** parametrisierten Test (`[TestCase]`/`test.each` o.ä.), jede Zeile = ein Szenario. Führe die Test(s) aus und zeige die Fehlermeldung(en). Das beweist, dass sie echtes Verhalten messen und noch nicht durch bestehende Implementierung zufällig grün werden können. Referenz: `docs/process/e2e-testing.md` (TOC zuerst).
 
 Diese Tests bleiben rot, bis alle inneren Loops abgeschlossen sind – das ist gewollt. Der Haupt-Thread ändert sie während der inneren Loops nicht.
 
@@ -226,14 +225,16 @@ für die `// Szenario: <Titel>`-Traceability-Kommentare je Test):
 <Given/When/Then von Szenario 2 aus dem Architektur-Check>
 ...
 
-Kopf-Regeln dieses Laufs (kein Szenario; je Regel der vermerkte Test, Kommentar nach Kategorie
-„Vertrag aus dem Feature-Kopf" in ADR-S106-3 – nur die deiner Schicht):
-<Kopf-Regeln aus der Ausgabe von check-atdd-gate, wörtlich – oder "keine">
+Szenarien ohne E2E-Test (dein erster roter Test ist ihr Akzeptanztest, 1:1 aus dem Szenario;
+direkt unter `// Szenario:` steht die Ebene-Zeile wörtlich wie hier; weitere Tests desselben
+Szenarios nur mit `// Szenario:`):
+"<TITEL>" – // Ebene: <Komponente|Integration> – <Grund>
+<… – oder "keine">
 
 Scope-Grenzen (nicht implementieren):
 <YAGNI-Liste aus dem Architektur-Check>
 
-Failing E2E-Test(s): <Pfad(e) zur spec.ts>
+Failing E2E-Test(s): <Pfad(e) zur spec.ts – oder "keine, alle Szenarien auf tieferer Ebene">
 
 Relevante ADRs (von mir bewertet; der Volltext steht im Block „=== Pflichtlektüre" am Ende):
 Pflichtlektüre: <IDs der ADRs, die du im Architektur-Check als relevant eingestuft hast – Zeile weglassen, wenn keine>

@@ -3,6 +3,9 @@ from importlib import import_module
 
 import pytest
 
+from _git_repo import write_file as _datei
+from conftest import git_repo
+
 hook = import_module("prozesscode.hooks.check-e2e-scenario-ref")
 
 
@@ -173,6 +176,8 @@ def repo(tmp_path, monkeypatch):
         "// Szenario: Rezept anlegen\ntest('b', () => {})\n", encoding="utf-8")
     monkeypatch.setattr(hook, "_FEATURES_DIR", features)
     monkeypatch.setattr(hook, "_E2E_DIR", e2e)
+    git_repo(tmp_path, [])        # hermetisch: Ebene-Tests kämen sonst aus dem echten Repo
+    monkeypatch.setattr(hook, "_REPO_ROOT", tmp_path)
     return tmp_path
 
 
@@ -202,6 +207,32 @@ def test_check_feature_ohne_folgen_fuer_e2e_passiert(repo):
     inhalt = "Feature: X\n\n  Scenario: Rezept anlegen\n    When b\n"
     assert hook.check({"tool_name": "Write",
                        "tool_input": {"file_path": str(ziel), "content": inhalt}}) is None
+
+
+@pytest.fixture
+def repo_mit_ebene_test(repo):
+    """`Zutat löschen` hat seinen Akzeptanztest auf Komponentenebene, nicht als E2E."""
+    _datei(repo, "Client/src/Zutaten.test.tsx",
+           "// Szenario: Zutat löschen\n// Ebene: Komponente – Timing\nit('x', () => {})\n")
+    return repo
+
+
+def test_check_feature_umbenennung_verwaist_einen_ebene_test(repo_mit_ebene_test):
+    ziel = repo_mit_ebene_test / "features" / "sub" / "zutaten.feature"
+    inhalt = FEATURE_SRC.replace("Scenario: Zutat löschen", "Scenario: Zutat entfernen")
+    grund = hook.check({"tool_name": "Write",
+                        "tool_input": {"file_path": str(ziel), "content": inhalt}})
+    assert grund == (f"{hook._KOPF}  - {hook._VERWAIST.format(titel='Zutat löschen')}\n"
+                     f"{hook._HINWEIS}")
+
+
+def test_check_spec_titel_hat_schon_einen_ebene_test(repo_mit_ebene_test):
+    ziel = repo_mit_ebene_test / "Client" / "e2e" / "neu.spec.ts"
+    inhalt = "// Szenario: Zutat löschen\ntest('c', () => {})\n"
+    grund = hook.check({"tool_name": "Write",
+                        "tool_input": {"file_path": str(ziel), "content": inhalt}})
+    assert grund == (f"{hook._KOPF}  - {hook._SCHON_EBENE.format(titel='Zutat löschen')}\n"
+                     f"{hook._HINWEIS}")
 
 
 def test_check_spec_doppelter_titel_aus_einer_anderen_spec(repo):

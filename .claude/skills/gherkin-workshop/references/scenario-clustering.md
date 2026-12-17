@@ -198,36 +198,30 @@ Teilweise spezifizierte Stufen werden nicht genannt; `next_run.py --check` block
 Story gar nicht hat.
 
 <a id="CLU-kopf-regeln"></a>
-### Kopf-Regeln ohne Szenario: Absicherung und Lauf
+### Kopf-Regeln ohne Szenario: nur, was keinen Test hat
 
-Was der Kopf der Feature-Datei über Verhalten festlegt, ohne dass ein Szenario es trägt – eine
-Regel, ein Querschnittsvertrag, eine bekannte Grenze, eine Invariante für den ADR-Check –, bekommt
-als letzte Zeile einen Vermerk, wie es abgesichert wird und in welchem Lauf:
+**Verhalten wird Szenario** – auch eine Regel, ein Querschnittsvertrag oder eine Invariante, die
+man sonst in den Kopf schriebe. Ob ihr Test später E2E oder eine Ebene tiefer steht, entscheidet die
+Umsetzung, nicht der Workshop: [Testebene eines Szenarios](../../../../docs/process/e2e-testing.md#E2E-testebene).
+Ein Szenario, das „nie", „ausbleiben" oder ein Timing beschreibt, ist deshalb kein Grund, es im
+Kopf zu führen.
 
-```gherkin
-  #   - Findet der Server beim Übernehmen keine Vormerkung, wird die Einkaufsliste leer.
-  #     → Integrationstest · run-2
-```
+Im Kopf bleiben nur Aussagen, die keinen eigenen Test bekommen:
 
-Format: `→ <Absicherung> · run-<N>[, run-<M>]`
+- **Bewusst offenes Verhalten** – Vermerk `→ keine (unbestimmt erlaubt)` als letzte Zeile der
+  Aussage. Er hält fest, dass das entschieden ist und nicht vergessen:
 
-- **Absicherung** – `Komponententest` oder `Integrationstest` (Kategorie „Vertrag aus dem
-  Feature-Kopf" in ADR-S106-3), oder `keine (unbestimmt erlaubt)` ohne Lauf, wenn das Verhalten
-  bewusst offen bleibt. Der Vermerk `keine` hält fest, dass das entschieden ist und nicht vergessen.
-- **Lauf** – der Lauf, der den Code baut, den die Aussage betrifft; bei einem Vertrag über mehrere
-  Seiten jeder dieser Läufe.
-- Deckt ein Szenario nur einen Teil eines Spiegelstrichs, wird der Rest ein eigener Spiegelstrich.
-  Keinen Vermerk tragen Aussagen, die ein Szenario trägt oder die aus einem folgen (etwa eine
-  bekannte Grenze als Folge einer Regel), die Liste der Übergangsregeln, Punkte für spätere
-  Workshops und Hinweise für die Step-Implementierung.
+  ```gherkin
+    #   - Ob die Liste nach dem Übernehmen nach oben scrollt, ist offen.
+    #     → keine (unbestimmt erlaubt)
+  ```
 
-Wirkung: `check-atdd-gate.py` gibt im Lauf-Modus nach den Szenarien die Kopf-Regeln des Laufs
-aus, mit ihrer Überschrift. So stehen sie im Architektur-Check und im Auftrag an die
-Schicht-Subagenten wie ein Szenario. Gelesen wird jede Laufnummer hinter dem letzten Pfeil der
-Aussage, auch über einen Zeilenumbruch. Nicht erscheint eine Aussage ohne Vermerk, mit einem
-Vermerk ohne Lauf (zwischen Workshop und Clustering) oder mit Formfehler (`->`, `run2`) – und
-ein Vermerk auf einen Lauf ohne Szenario, weil das Gate dort schon vorher anhält. Auf diese
-Fälle prüft nichts: Den Vermerk nach dem Clustering einmal mit der Gate-Ausgabe abgleichen.
+- **Ohne Vermerk:** Aussagen, die ein Szenario trägt oder die aus einem folgen (etwa eine bekannte
+  Grenze als Folge einer Regel), die Liste der Übergangsregeln, Punkte für spätere Workshops und
+  Hinweise für die Step-Implementierung.
+
+Deckt ein Szenario nur einen Teil eines Spiegelstrichs, wird der Rest ein eigenes Szenario oder,
+wenn er bewusst offen bleibt, ein eigener Spiegelstrich mit `→ keine`.
 
 ## Beispiel
 
