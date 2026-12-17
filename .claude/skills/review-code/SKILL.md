@@ -98,23 +98,25 @@ Agent-Prompts enthalten (je Agent):
   Komponententests laufen über `vitest-run` (`--file` für eine Testdatei); `npx vitest` sperrt der
   Hook. Im Vordergrund aufrufen, nie mit `run_in_background`. Während die Auditoren laufen, startet der
   Orchestrator keinen eigenen Test-, E2E- oder Mutationslauf.
-- **ADR-Volltexte im Prompt, plus Auftrag zur eigenen Gegenprobe.** Zweigleisig:
-  1. Die vom Orchestrator als relevant eingestuften ADRs **im Prompt ausschreiben**.
+- <a id="RVC-pflichtlektuere"></a>**Pflichtlektüre zustellen, plus Auftrag zur eigenen Gegenprobe.** Zweigleisig:
+  1. Eine Zeile `Pflichtlektüre: <Kennung>, …` in den Prompt: die als relevant eingestuften ADRs
+     (`ADR-S041-1`) und die Guidelines der Sprachen im Diff (Pfad, etwa
+     `docs/guidelines/coding-guideline-csharp.md`). Der Hook `stelle-pflichtlektuere-zu` hängt die
+     Volltexte vor dem Start an den Auftrag – der Auditor muss nichts lesen, und im eigenen Kontext
+     bleibt nur die Zeile. Was jeder Auditor unabhängig vom Diff braucht, stellt der Hook ohne
+     Nennung zu (Tabelle `FEST` im Hook). Eine unauflösbare Kennung verweigert den Start; dann die
+     Kennung korrigieren (`decisions.py list`, `anchors.py list`), nicht die Zeile weglassen.
   2. Den Auditor ausdrücklich beauftragen, **selbst nachzusehen** (`python3 -m prozesscode.decisions
      list --tag <X>`, `get <ID>`) – eine zweite Meinung, die nur die Auswahl des Orchestrators
      kennt, ist keine.
 
-  Auditoren lesen die **Guidelines vollständig** und nicht abschnittsweise über
-  `doc.py get <ANKER>`, obwohl der gezielte Abruf für Implementierer der Regelweg ist: Gezieltes
-  Abrufen setzt voraus, dass man schon weiß, wonach man sucht. Ein Implementierer weiß das (er kennt seine Aufgabe), ein
-  Reviewer nicht: Er sucht Verstöße, deren betroffene Guideline-Stelle vorher niemand kennt. Wer ihm
-  nur die Abschnitte gibt, die der Orchestrator für einschlägig hielt, bekommt genau die Findings
-  zurück, die der Orchestrator ohnehin erwartet hat.
-  Der Weg dazu ist das Read-Tool, je Datei ein Aufruf – das steht in den Auditor-Definitionen,
-  der Prompt verlangt es zusätzlich. Per Bash gebündelt (`cat` der Guideline plus `git diff`) legt
-  Claude Code die Ausgabe ab und zeigt nur eine Vorschau; so las ein Auditor zweimal nur den Kopf der
-  Guideline und meldete Referenzen, die er nie gegengeprüft hatte. Gibt ein Bericht an, die
-  Guidelines nicht vollständig gelesen zu haben, sind seine Guideline-Referenzen Verdachtsstellen.
+  Guidelines gehen **als ganze Datei** in die Zeile, nicht als Anker, obwohl der gezielte Abruf für
+  Implementierer der Regelweg ist: Gezieltes Abrufen setzt voraus, dass man schon weiß, wonach man
+  sucht. Ein Implementierer weiß das (er kennt seine Aufgabe), ein Reviewer nicht: Er sucht
+  Verstöße, deren betroffene Guideline-Stelle vorher niemand kennt. Wer ihm nur die Abschnitte gibt,
+  die der Orchestrator für einschlägig hielt, bekommt genau die Findings zurück, die der
+  Orchestrator ohnehin erwartet hat. Die Größe trägt der Weg: 162.874 Zeichen kamen live vollständig
+  an ([Anknüpfung](../../../docs/process/claude-code-anknuepfung.md#CCA-liste)).
 
   Die ADR-Mitgabe ist nicht optional: Fehlt eine ADR, die ein Finding entkräftet, meldet der Auditor ein
   False Positive, das erst beim Zusammenführen auffliegt. Real passiert: ADR-S106-3 (Querschnitts-/

@@ -2,7 +2,7 @@
 name: implementing-scenario
 description: >
   Implementiert einen freigegebenen Szenario-Lauf (ein oder mehrere Gherkin-Szenarien desselben
-  Clusters) end-to-end: Architektur-Check, Double-Loop TDD mit Subagenten pro Schicht,
+  Clusters; vom Workshop als „zusammen bauen" vermerkte Läufe gemeinsam) end-to-end: Architektur-Check, Double-Loop TDD mit Subagenten pro Schicht,
   Orchestrator-Check, Review-Loop und Abschluss-Triage. Voraussetzung: der Lauf muss bereits via
   /gherkin-workshop (Szenario-Clustering) freigegeben sein – fehlt er in features/,
   stoppt der Skill sofort. Verwende diesen Skill immer wenn ein @US-NNN-Lauf implementiert werden
@@ -22,6 +22,18 @@ Beispiel: `/implementing-scenario @US-904 run-3`
 Ein Lauf bündelt einen oder mehrere Szenarien desselben Clusters (Algorithmus + Tag-Format:
 `.claude/skills/gherkin-workshop/references/scenario-clustering.md`). Ein Singleton-Lauf enthält
 genau ein Szenario – der restliche Ablauf ist identisch, nur ohne Mehrfach-Parametrisierung.
+
+<a id="IMP-buendel"></a>**Mehrere Läufe in einem Durchgang (Bündel).** Trägt das erste Szenario des Laufs
+die Zeile `# Zusammen bauen mit: <Läufe> – <Grund>` (vom Workshop vermerkt,
+[CLU-zusammen-bauen](../gherkin-workshop/references/scenario-clustering.md#CLU-zusammen-bauen)), baut dieser Durchgang die
+genannten Läufe mit – derselben oder einer anderen Datei, nach Bestätigung durch den User zu Beginn.
+Aufruf: `/implementing-scenario @US-NNN run-N + @CROSS-navigation run-7`. Je Lauf ein ATDD-Gate-Aufruf,
+gemeinsam Architektur-Check, TDD-Zyklus, Review und Commit. `braucht:`-Kanten zwischen Läufen des
+Bündels gelten als erfüllt, wenn in Kantenreihenfolge gebaut wird; fällig sein muss das Bündel nur nach
+seinen Kanten und Vorgängern **außerhalb**. Ist dort etwas offen, entscheidet der User: vorziehen, wenn
+die Abhängigkeit nicht real ist, sonst getrennt bauen. Ohne Vermerk wird nicht gebündelt; fällt ein
+solcher Fall erst im Architektur-Check auf, dem User vorschlagen und mit Zustimmung den Vermerk
+nachtragen.
 
 Der Ablauf ist bewusst outside-in strukturiert: Der E2E-Test definiert zuerst das gewünschte
 Verhalten von außen – erst danach entsteht Produktionscode, der dieses Verhalten erfüllt. So
@@ -67,7 +79,7 @@ Fragen:
    ```
    python3 -m prozesscode.check-atdd-gate <STORY-TAG> <run-N>
    ```
-   Beispiel: `python3 -m prozesscode.check-atdd-gate @US-904 run-3`
+   Beispiel: `python3 -m prozesscode.check-atdd-gate @US-904 run-3` – bei einem [Bündel](#IMP-buendel) je Lauf.
    - Exit 1? → STOP. Erst `gherkin-workshop` (inkl. [Szenario-Clustering](../gherkin-workshop/SKILL.md#GHW-szenario-clustering)) für
      die User Story ausführen, dann zurückkommen. Ohne freigegebenen und geclusterten
      Szenario-Satz fehlt die objektive Fertigstellungsbedingung – der Code kann nicht als
@@ -223,26 +235,34 @@ Scope-Grenzen (nicht implementieren):
 
 Failing E2E-Test(s): <Pfad(e) zur spec.ts>
 
-Relevante ADRs (von mir bewertet, Volltext – nicht nochmal abrufen):
-<Vollständiger Text der ADRs, die du im Architektur-Check als relevant eingestuft hast – oder "keine">
+Relevante ADRs (von mir bewertet; der Volltext steht im Block „=== Pflichtlektüre" am Ende):
+Pflichtlektüre: <IDs der ADRs, die du im Architektur-Check als relevant eingestuft hast – Zeile weglassen, wenn keine>
 
 Prüf das unabhängig nach; für deine Schicht einschlägig sind:
   python3 -m prozesscode.decisions list --tag <dimension>:<wert>   # kompakt, zum Scannen
   python3 -m prozesscode.decisions get ADR-SXXX-N                  # Volltext bei Bedarf
 Findest du eine relevante ADR, die oben fehlt – oder hältst du eine der genannten für nicht
 anwendbar –, sag das in deiner PLANUNG.
+
+Erster Schritt: nur die PLANUNG, per SubagentHandback abgeben, vorher keine Datei ändern – auch
+ohne offene Frage. Ich setze dich danach per SendMessage mit vollem Kontext fort.
 ```
-**Warum Volltext statt nur IDs:** Der Orchestrator hat diese ADRs in [Architektur-Check](#IMP-architektur-check) ohnehin
-vollständig gelesen; sie in die Message zu schreiben kostet den Subagenten nicht mehr als sein
-eigener `get`, spart aber einen Aufruf. Die Suchbefehle daneben sind kein Ersatz dafür, sondern
-der Weg zur unabhängigen Gegenprobe: Eine zweite Meinung, die nur die Auswahl des Orchestrators
-sieht, ist keine.
+Den letzten Absatz nicht weglassen: Der Harness sagt jedem Subagenten, `SubagentHandback` beende
+seinen Lauf. Daraus schlossen Schicht-Subagenten, Warten nach der PLANUNG sei nicht einhaltbar, und
+begannen RED ohne Antwort (5 von 10 Erstläufen, gezählt an den Subagenten-Logs). Ein
+Fix-Auftrag ohne PLANUNG sagt das ausdrücklich.
+**Warum die Zeile statt Volltext oder Leseauftrag:** Der Hook `stelle-pflichtlektuere-zu` hängt
+die Volltexte vor dem Start an den Auftrag – der Subagent hat sie, ohne lesen zu müssen, und der
+Orchestrator-Kontext trägt nur die IDs. Eine unauflösbare ID verweigert den Start
+([Pflichtlektüre zustellen](../review-code/SKILL.md#RVC-pflichtlektuere)). Die Suchbefehle daneben
+sind kein Ersatz dafür, sondern der Weg zur unabhängigen Gegenprobe: Eine zweite Meinung, die nur
+die Auswahl des Orchestrators sieht, ist keine.
 
 Spawn-Regeln:
 - EINE Schicht pro Subagent – keine Mehrfach-Schichten im selben Aufruf (sonst verschwimmt TDD-Disziplin). Der Frontend-Subagent implementiert Komponente und Service-Client in einem Aufruf, weil beide vom selben Komponenten-Test getrieben werden (siehe Schicht-Reihenfolge oben).
 - **Modellwahl vor Spawn:** Die im Architektur-Check unter [Modell-Eignung](#IMP-modell-eignung) festgehaltene Einschätzung bestätigen. Default ist `sonnet` (Frontmatter); nur eine klar überdurchschnittlich anspruchsvolle Schicht per `model`-Parameter auf Opus eskalieren. Im Zweifel beim `sonnet`-Default bleiben.
 - **Subagent benennen:** `name: "backend-<schicht>"` bzw. `"frontend-<schicht>"` – nötig damit der Haupt-Thread via `SendMessage` für das Test-Review antworten kann. Jeder neu gestartete Subagent bekommt einen in der Session noch unbenutzten Namen (Fix-Runde: Suffix wie `-fix-r2`): Teilen sich zwei den Namen, landet eine `SendMessage` an den bloßen Namen beim falschen.
-- **Subagent-Lebenszyklus:** Subagenten laufen im Hintergrund. Rückfragen (PLANUNG), das Test-Review-Signal und den Return liefert ein Subagent, indem er seinen Lauf mit dieser Ausgabe beendet – sie kommt automatisch beim Orchestrator an. Der Orchestrator antwortet per `SendMessage`, und der Subagent macht mit vollem Kontext weiter. Seine Berechtigungsabfragen erscheinen beim User und werden nicht automatisch abgelehnt. Datei-Edits blockt nichts: Im Auto-Modus übernimmt der Subagent den Modus der Hauptsession, und das `permissionMode: acceptEdits` seiner Definition wird ignoriert; es greift nur bei einer Hauptsession im Modus `default` ([Anknüpfung an Claude Code](../../../docs/process/claude-code-anknuepfung.md#CCA-liste), gemessen 2.1.318). (Der Rest belegt im Harness-Test 2026-10-09.)
+- <a id="IMP-subagent-lebenszyklus"></a>**Subagent-Lebenszyklus:** Subagenten laufen im Hintergrund. Rückfragen (PLANUNG), das Test-Review-Signal und den Return liefert ein Subagent, indem er seinen Lauf mit dieser Ausgabe beendet – sie kommt automatisch beim Orchestrator an. Der Orchestrator antwortet per `SendMessage`, und der Subagent macht mit vollem Kontext weiter. Seine Berechtigungsabfragen erscheinen beim User und werden nicht automatisch abgelehnt. Datei-Edits blockt nichts: Im Auto-Modus übernimmt der Subagent den Modus der Hauptsession, und das `permissionMode: acceptEdits` seiner Definition wird ignoriert; es greift nur bei einer Hauptsession im Modus `default` ([Anknüpfung an Claude Code](../../../docs/process/claude-code-anknuepfung.md#CCA-liste), gemessen 2.1.318). (Der Rest belegt im Harness-Test 2026-10-09.)
 - **Wiederaufnehmen oder neu starten:** Lässt sich eine Folgeaufgabe gut ohne den bisherigen Kontext des Subagenten erledigen (z.B. ein eng umrissener Fix nach dem Review), starte einen **neuen** Subagenten mit knapper Übergabe (Szenario, freigegebene Tests samt Blob-Anker, Befund), statt den alten wieder aufzunehmen. Grund: Subagenten haben nur 5 Minuten Cache-Lebensdauer; nach einer längeren Pause wird ihr gesamtes Transkript neu in den Cache geschrieben (bis 2026-10 knapp die Hälfte aller Cache-Writes der Layer-Implementer, je 100–340k Tokens). Mitten im TDD-Ablauf (nach PLANUNG oder TEST-REVIEW) trägt der Kontext den Zustand – dort wieder aufnehmen.
 - **Arbeitende Subagenten nicht pollen:** Auf den Bericht warten, keine Status-Nachfragen per `SendMessage` („bist du fertig?") – das verschwendet Tokens und stört. Läufe über drei Minuten – qa-check immer – landen bei den Schicht-Subagenten im Hintergrund; das Ende des Laufs weckt den Subagenten wieder (Agent-Definition, REFACTOR). Meldet ein Subagent „Warte auf qa-check (Hintergrund …)" und kommt danach über längere Zeit kein Bericht, den Lauf selbst fahren (im Vordergrund mit `timeout: 600000`) und den Subagenten mit dem Ergebnis wieder aufnehmen. Kommt über längere Zeit kein Bericht (Absturz, Session-Limit), den Fortschritt **mechanisch am Arbeitsbaum** prüfen (`git status`, `git diff`, gezieltes `grep` auf die erwartete Änderung); ist die Arbeit erkennbar abgeschlossen, den Verifikationslauf (`qa-check.py`) selbst fahren, statt ihn nachzufordern.
 - **PLANUNG-Phase beachten:** Der Subagent beginnt mit einem PLANUNG-Schritt, stellt Rückfragen und berichtet seine eigenständig gefundenen ADRs. Auf diese Ausgabe antworten:

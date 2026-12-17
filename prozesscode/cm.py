@@ -22,10 +22,22 @@ import re
 import sys
 from pathlib import Path
 
+from . import lessons_entry
 from ._cli import Parser
 from ._util import REPO_ROOT
 
 CM_FILE = "docs/kaizen/countermeasures.md"
+OBS_DATEIEN = ("docs/kaizen/observations.md", "docs/kaizen/archive/observations_archive.md")
+RUECKFAELLE_KOPF = "\n\nRückfälle im Einzelnen:\n"
+
+# Das Feld nennt Rückfälle als IDs; ein selbst gefangener ohne Eintrag steht als Kurzsatz daneben
+# und braucht keine Auflösung – er steht ja schon im Feld (process.md, Erfassungsgrenze).
+_RUECKFAELLE = re.compile(r"^\*\*Rückfälle:\*\*(.*)$", re.M)
+_RUECKFALL_ID = re.compile(r"\b(?:LL|OBS)-S\d+-\d+\b")
+_LL_TITEL = re.compile(r"\*\*(?:\[[^\]]+\] )*LL-S\d+-\d+ – (.+?)\*\*")
+_LL_FELDER = ("Stufe", "Fehlgriff", "Ursache")
+# Die Ursache endet vor dem Beleg in Klammern; ihr Anker gehört dazu.
+_OHNE_BELEG = re.compile(r"\s*\((?:geprüft|ungeprüft)\b.*$")
 
 # Ein Eintrag endet vor der nächsten Überschrift jeder Ebene – auch vor dem nächsten
 # Status-Abschnitt (`## Bewährte Maßnahmen`), der sonst am letzten Eintrag davor hinge.
@@ -53,6 +65,41 @@ def eintraege(text: str) -> list[tuple[str, str, str, str]]:
     return ergebnis
 
 
+def _lesson_zeile(rid: str, eintrag: str) -> str:
+    titel = _LL_TITEL.search(eintrag)
+    teile = [f"{rid} – {titel.group(1) if titel else '?'}"]
+    for name in _LL_FELDER:
+        if (wert := re.search(rf"^  {name}: (.+?)[ \t]*$", eintrag, re.M)) is not None:
+            teile.append(_OHNE_BELEG.sub("", wert.group(1)))
+    return " · ".join(teile)
+
+
+def _obs_zeile(rid: str, text: str) -> str | None:
+    kopf = re.search(rf"^## {re.escape(rid)} – (.+?)[ \t]*$", text, re.M)
+    if kopf is None:
+        return None
+    status = re.search(r"^- Status: (.+?)[ \t]*$", text[kopf.end():], re.M)
+    return f"{rid} – {kopf.group(1)}" + (f" · {status.group(1)}" if status else "")
+
+
+def rueckfall_zeilen(block: str, ll_texte: list[str], obs_texte: list[str]) -> list[str]:
+    """Je Rückfall-ID im Feld `Rückfälle:` eine Zeile aus ihrem Eintrag.
+
+    Der Fall steht in der Lesson bzw. Beobachtung, nicht an der Maßnahme – sonst wuchs die
+    Maßnahme zum Changelog. Eine Lesson im alten Format (vor S156) trägt nur den Titel.
+    """
+    feld = _RUECKFAELLE.search(block)
+    zeilen = []
+    for rid in _RUECKFALL_ID.findall(feld.group(1)) if feld else []:
+        if rid.startswith("LL-"):
+            eintrag = next((e for t in ll_texte if (e := lessons_entry.get(t, rid))), None)
+            zeile = _lesson_zeile(rid, eintrag) if eintrag else None
+        else:
+            zeile = next((z for t in obs_texte if (z := _obs_zeile(rid, t))), None)
+        zeilen.append(f"- {zeile or f'{rid} – nicht gefunden'}")
+    return zeilen
+
+
 def cmd_list(args) -> int:
     alle = eintraege(cm_path().read_text(encoding="utf-8"))
     gewaehlt = [e for e in alle
@@ -69,7 +116,13 @@ def cmd_list(args) -> int:
 def cmd_get(args) -> int:
     for cm_id, _titel, _status, block in eintraege(cm_path().read_text(encoding="utf-8")):
         if cm_id == args.id:
-            print(block)
+            ll_texte = [p.read_text(encoding="utf-8")
+                        for p in (lessons_entry.ll_path(REPO_ROOT),
+                                  *lessons_entry.archiv_pfade(REPO_ROOT))]
+            obs_texte = [(REPO_ROOT / d).read_text(encoding="utf-8") for d in OBS_DATEIEN
+                         if (REPO_ROOT / d).is_file()]
+            zeilen = rueckfall_zeilen(block, ll_texte, obs_texte)
+            print(block + (RUECKFAELLE_KOPF + "\n".join(zeilen) if zeilen else ""))
             return 0
     print(_UNBEKANNT.format(cm_id=args.id), file=sys.stderr)
     return 1

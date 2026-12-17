@@ -290,20 +290,37 @@ Gegengewicht zur Maßnahmen-Pflicht: Ohne Aufräumen wächst der Regelbestand mi
 3. <a id="KZN-inventur"></a>**Inventur einer Scheibe des Bestands:** Punkt 1 sieht nur den Zuwachs; hier wird reihum
    der ganze Bestand auf Kosten und Nutzen geprüft, je Retro eine Scheibe (ein Umlauf rund 40
    Sessions). `python3 -m prozesscode.regel-inventur` nennt die fällige Scheibe mit Rohdaten
-   (Zeichen, geladen in x von y Logs, LL-/CM-Bezüge, Verweise; Grenzen: `--help`). Je Regel
+   (Zeichen, geladen in x von y Logs, CM-Bezüge, Verweise, LL-IDs, Änderungsgeschichte je
+   Abschnitt mit Modell; im Kopf das heutige Modell seit Commit und Session; Grenzen: `--help`). Je Regel
    oder Regelsatz die Prüfkarte – Urteil, keine Messung:
    - **Kosten:** Ladekosten (Zeichen × Ladehäufigkeit) und Aufwand jeder Anwendung.
    - **Relevanz:** Wie oft tritt die Lage ein, für die sie gilt?
    - **Schaden ohne sie:** Wie groß, und fängt ihn ohnehin ein späteres Gate oder Review?
    - **Andere Durchsetzung:** periodisch im Review prüfen und beheben statt bei jeder Anwendung,
      oder Hook/Gate – lohnt bei seltener Lage, umkehrbarem Schaden und teurer Dauerlast.
-   - **Herkunft und Wirkung:** wann und warum eingeführt (`git log -S '<kennzeichnender Satz>'`;
-     trifft es 26e2429, war das nur die Anker-Einführung in S124 – weiter zurück), seither Rückfälle?
-     Ein fehlender LL-Bezug belegt keine Wirkungslosigkeit: LL erfassen nur Fehlschläge.
+   - **Art:** Kompensation eines Modellverhaltens („der Agent tut sonst X") oder
+     Projektfestlegung (Konvention, Architektur, Vorliebe des Users). Nur Kompensationen veralten
+     mit dem Modell; eine Regel kann beides enthalten – dann je Teil.
+   - **Herkunft:** Unter welchem Modell entstand der Kompensationsteil, unter welchem wurde er
+     zuletzt inhaltlich geändert (Änderungsgeschichte; +1 aus 26e2429 ist nur der Anker; ein
+     Einstieg kann ein Umzug sein – weiter mit `git log -S '<kennzeichnender Satz>'`)? Inhaltlich
+     neu gefasst unter dem heutigen Modell zählt nur, wenn der Anlass ein Fehler unter diesem
+     Modell war, nicht bloßes Umformulieren.
+   - **Beweislastumkehr für alte Kompensationen:** Stammt die inhaltliche Fassung eines
+     Kompensationsteils aus einem älteren Modell, bleibt er nur mit einem Beleg unter dem heutigen
+     Modell, dass das kompensierte Verhalten noch auftritt: ein Rückfall seit dem Modellwechsel (LL
+     oder OBS – Session in der ID gegen die Session im Kopf – oder ein Eintrag im Feld Rückfälle
+     einer Maßnahme, auch selbst gefangen), eine Primärquelle (Guard-Protokoll, Session-Logs) oder
+     ein Experiment. Ein Rückfall belegt nur, dass das Problem besteht; ob die Regel in ihrer Form
+     wirkt, entscheidet [Rückfall](../../../docs/kaizen/process.md#KPR-rueckfall). Ohne Beleg:
+     kürzen oder streichen (Ausgänge unten). Für Projektfestlegungen gilt weiter: Ein fehlender
+     LL-Bezug belegt keine Wirkungslosigkeit – LL erfassen nur Fehlschläge.
    - **Vorbildwirkung:** Agenten kopieren den Bestand. Nach dem Streichen trägt er das Muster
      weiter, Fehler zeigen sich spät; eine erste Abweichung dagegen wird kopiert und breitet sich aus.
    - **Experiment** (Subagent mit und ohne die Regel an einem historischen Fall) nur, wenn Kosten
      hoch und das Urteil aus den Punkten davor unklar ist – an einem Fall ohne Vorbild im Bestand.
+     Bei einer alten Kompensation mit niedrigen Ladekosten reicht statt des Experiments das
+     probeweise Streichen mit Detektor.
 
    Ausgang je Regel: behalten · kürzen · zusammenführen · verlagern · streichen (probeweise nur
    mit einem Detektor für die erste Abweichung und längerem Fenster). Ausführlich vorgelegt werden

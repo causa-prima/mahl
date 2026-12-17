@@ -293,6 +293,11 @@ def test_allow_patterns() -> int:
         ("rm Client/src/services/ingredientsApi.test.ts", "rm einzelne Datei"),
         ("rm -f some-file.ts", "rm -f (kein -r)"),
         ("rm file1.ts file2.ts", "rm mehrere Dateien"),
+        # git rm: Spiegel der rm-Regel (OBS-S154-2) – versionierte Dateien, nie rekursiv
+        ("git rm Client/src/hooks/useX.ts", "git rm einzelne Datei"),
+        ("git rm -q -f a.ts b.ts", "git rm -q -f mehrere Dateien"),
+        ("git rm --cached a.ts", "git rm --cached"),
+        ("git -C /home/kieritz/repos/mahl rm a.ts", "git -C <pfad> rm"),
         # mv: Dateien verschieben/umbenennen (kaizen-Archivierung)
         ("mv docs/kaizen/lessons_learned.md docs/kaizen/archive/session_056_to_063.md", "mv kaizen archivieren"),
         ("mv some-file.ts other-file.ts", "mv umbenennen"),
@@ -436,6 +441,8 @@ def test_deny() -> int:
         ("cp -r docs/ backup/", "cp -r (rekursiv)"),
         ("cp -R src/ dest/", "cp -R (rekursiv, Großbuchstabe)"),
         ("cp -rp src/ dest/", "cp -rp (rekursiv + preserve)"),
+        ("cp -p -r src/ dest/", "cp -p -r (Flag an zweiter Stelle)"),
+        ("cp src/ dest/ --recursive", "cp --recursive am Ende"),
         # chmod: nur +x erlaubt
         ("chmod 755 file", "chmod 755 (nicht +x)"),
         ("chmod -R 777 .", "chmod -R"),
@@ -463,6 +470,21 @@ def test_deny() -> int:
         ("rm -rf /tmp/build", "rm -rf"),
         ("rm -r some-directory", "rm -r"),
         ("rm -fR dir", "rm -fR"),
+        # Rekursiv an späterer Stelle: Das Allow-Muster prüfte nur das erste Flag (S169 live:
+        # `rm -f -r <ordner>` lief ohne Freigabe).
+        ("rm -f -r dir", "rm -f -r (Flag an zweiter Stelle)"),
+        ("rm -v -R dir", "rm -v -R"),
+        ("rm dir -r", "rm <pfad> -r (Flag nach dem Operanden)"),
+        ("rm --recursive dir", "rm --recursive"),
+        ("git rm -r dir", "git rm -r"),
+        ("git rm -q -r dir", "git rm -q -r"),
+        ("git rm --recursive dir", "git rm --recursive"),
+        # Ein Pfadmuster löscht in git rekursiv, auch ohne -r.
+        ("git rm '*.md'", "git rm mit gequotetem Pfadmuster"),
+        ("git rm docs/*.md", "git rm mit Pfadmuster"),
+        ("git rm 'a?.md'", "git rm mit ? im Pfadmuster"),
+        ("git rm 'a[bc].md'", "git rm mit [ im Pfadmuster"),
+        ("for f in a b; do git rm $f; done", "git rm im Schleifenrumpf (Dateiverwaltung)"),
         ("find . -delete", "find -delete"),
         ("find . -name '*.cs' -delete", "find -name -delete"),
         ("find . -exec rm -rf {} +", "find -exec rm"),
@@ -519,6 +541,9 @@ def test_one_time_marker() -> int:
         # Destruktive Befehle: Marker macht sie freigabefähig
         ('rm -rf Client/dist/ # --allow-once', "rm -rf mit Marker → ask"),
         ('rm -r some-directory # --allow-once', "rm -r mit Marker → ask"),
+        ('rm -f -r some-directory # --allow-once', "rm -f -r mit Marker → ask (destruktiv, nicht unbekannt)"),
+        ('rm -rf Client/dist/ # --allow-once', "rm -rf mit Marker → ask (ein Muster deckt Flag vorn und hinten)"),
+        ('git rm -r some-directory # --allow-once', "git rm -r mit Marker → ask"),
         ('git push --force origin main # --allow-once', "git push --force mit Marker → ask"),
         ('git reset --hard HEAD~1 # --allow-once', "git reset --hard mit Marker → ask"),
         ('git clean -fd # --allow-once', "git clean -fd mit Marker → ask"),
@@ -559,32 +584,33 @@ def test_one_time_marker() -> int:
 
 
 def test_write_access_scripts() -> int:
-    """Zugriffs-Scripte, die Text in versionierte Dokumente schreiben, brauchen Freigabe.
+    """Zugriffs-Scripte, die Text in versionierte Dokumente schreiben, laufen durch die Vorprüfung.
 
-    Sonst liefe der geschriebene Eintrag nirgends am User vorbei – `Edit`/`Write` zeigen ihn
-    im Freigabe-Dialog, ein Bash-Aufruf nicht.
+    Seit S169 ohne Rückfrage, wenn Werkzeug und Doku-Prüfungen nichts finden – die Entscheidung
+    selbst hängt am Stand der echten Tracker und ist in tests/test_bash_permission_hookausgabe.py
+    mit Attrappe getestet. Hier: dass der Befehl überhaupt als Tracker-Schreiben erkannt wird.
     """
-    print(f"\n{Colors.BOLD}=== Schreibende Zugriffs-Scripte (ask statt allow) ==={Colors.RESET}")
+    print(f"\n{Colors.BOLD}=== Schreibende Zugriffs-Scripte (Vorprüfung) ==={Colors.RESET}")
     failures = 0
 
-    ask_cases = [
-        ('python3 -m prozesscode.obs add --titel "X" --beobachtung "Y"',
-         "obs.py add → ask"),
-        ('python3 -m prozesscode.obs set OBS-S114-1 --status "UMGESETZT (S114)"',
-         "obs.py set → ask"),
-        ('python3 -m prozesscode.lessons add --titel "X" --regel "Y"',
-         "lessons.py add → ask"),
+    write_cases = [
+        ('python3 -m prozesscode.obs add --titel "X" --beobachtung "Y"', "obs.py add"),
+        ('python3 -m prozesscode.obs set OBS-S114-1 --status "UMGESETZT (S114)"', "obs.py set"),
+        ('python3 -m prozesscode.lessons add --titel "X" --regel "Y"', "lessons.py add"),
         # `--help` IM Eintragstext ist kein Hilfeaufruf – die Ausnahme darf nicht am
         # Vorkommen der Zeichenfolge hängen, sondern nur an einem echten Argument.
         ('python3 -m prozesscode.obs add --titel "Warum --help nervt" --beobachtung "Y"',
-         "--help im Text bleibt ask"),
+         "--help im Text bleibt Tracker-Schreiben"),
     ]
-    for command, description in ask_cases:
-        if not assert_decision(command, "ask", description):
+    for command, description in write_cases:
+        log_type = check_command(command)[2]
+        if log_type.startswith("WRITE_ACCESS"):
+            print(f"  {Colors.GREEN}PASS{Colors.RESET} [write       ] {description}")
+        else:
+            print(f"  {Colors.RED}FAIL{Colors.RESET} [write       ] {description}: {log_type}")
             failures += 1
 
-    # In einer Verkettung nicht einmal ask: Den Diff zeigt der Mod `tracker-diff` nur für einen
-    # Befehl, der allein steht – der User gäbe blind frei (S152).
+    # In einer Verkettung deny: Die Vorprüfung rechnet nur einen allein stehenden Befehl durch.
     if not assert_decision('git status && python3 -m prozesscode.obs add --titel "X"', "deny",
                            "obs.py add in Compound → deny (einzeln aufrufen)"):
         failures += 1
@@ -689,7 +715,8 @@ def test_auditoren_nur_lesend() -> int:
         ("python3 -m prozesscode.dotnet-stryker", "dotnet-stryker (Mutationslauf)"),
         ("npm --prefix Client run build", "npm run"),
         ("dotnet build", "dotnet build"),
-        ('python3 -m prozesscode.obs add --titel "X"', "Tracker-Schreiben: deny statt ask"),
+        # Tracker-Schreiben für Auditoren: tests/test_bash_permission_hookausgabe.py – das Ergebnis
+        # ohne Weiche hängt seit S169 am Stand der echten Tracker, hier nicht festzunageln.
         ("rm notiz.md # --allow-once", "--allow-once: deny statt ask"),
         # Lesewerkzeuge mit einer Option oder einem Skript, das schreibt – der Kern der Weiche,
         # weil Auditoren außer Bash keinen Schreibweg haben.

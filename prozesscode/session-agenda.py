@@ -416,7 +416,8 @@ def modul_next_run() -> Block:
     if lauf:
         return Block(stub="Nächster Lauf: fällig",
                      inhalt=f"Nächster fälliger Lauf (wie im Zustandskopf):\n  {lauf}\n"
-                            "→ Skill `implementing-scenario` (ein Lauf pro Durchlauf).",
+                            "→ Skill `implementing-scenario` (ein Lauf pro Durchlauf, "
+                            "vermerkte Bündel gemeinsam).",
                      beansprucht=True)
     befund = _modulausgabe("next_run", "--phase-status", memory).strip()
     if befund:
@@ -461,10 +462,22 @@ def modul_open_questions() -> Block:
     )
 
 
-def ungeclusterte_szenarien(dateien: list[tuple[str, str]],
-                         implementiert: set[str]) -> tuple[int, list[str]]:
+def _phase_erreicht(szenario_phase: str | None, projektphase: str | None) -> bool:
+    """Derselbe Schnitt wie im Resolver (`next_run.next_run_global`): Ohne Phase auf einer der
+    beiden Seiten wird nichts zurückgehalten."""
+    from prozesscode._feature import phasen_rang
+
+    if szenario_phase is None or projektphase is None:
+        return True
+    return phasen_rang(szenario_phase) <= phasen_rang(projektphase)
+
+
+def ungeclusterte_szenarien(dateien: list[tuple[str, str]], implementiert: set[str],
+                         projektphase: str | None) -> tuple[int, list[str]]:
     """(Anzahl, Befundzeilen) für offene Szenarien ohne `# @run-N`-Clustering.
 
+    Nur Szenarien einer erreichten Phase: Spätere legt der Resolver erst mit ihrer Phase vor –
+    hier gemeldet, stünden sie als anstehende Arbeit da.
     Rein textbasiert, damit die Erkennung ohne Repo-Fixture testbar bleibt.
     """
     from prozesscode._feature import parse_feature
@@ -474,7 +487,8 @@ def ungeclusterte_szenarien(dateien: list[tuple[str, str]],
     for name, text in dateien:
         _, _, szenarien = parse_feature(text)
         offen = [s for s in szenarien
-                 if s["title"] not in implementiert and s["run"] is None]
+                 if s["title"] not in implementiert and s["run"] is None
+                 and _phase_erreicht(s["phase"], projektphase)]
         if not offen:
             continue
         anzahl += len(offen)
@@ -495,8 +509,10 @@ def modul_ungeclusterte_szenarien() -> Block:
     ein `gherkin-workshop`-Lauf darüber.
     """
     from prozesscode import next_run
+    from prozesscode.td_anchors import phase_aus_memory  # lokal: td_anchors importiert next_run
     dateien = [(p.name, _lies(p)) for p in sorted((ROOT / "features").glob("**/*.feature"))]
-    anzahl, befunde = ungeclusterte_szenarien(dateien, next_run._gather_implemented())
+    projektphase = phase_aus_memory(_lies(ROOT / "docs" / "AGENT_MEMORY.md"))
+    anzahl, befunde = ungeclusterte_szenarien(dateien, next_run._gather_implemented(), projektphase)
     if not anzahl:
         return Block(stub="")
     return Block(

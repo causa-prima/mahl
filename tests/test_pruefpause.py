@@ -12,7 +12,7 @@ from importlib import import_module
 import pytest
 
 from prozesscode.hooks.checks import eslint_lint, guard_log, pruefpause, ruff_lint, tooling_tests
-from tests.conftest import cli_aufruf
+from tests.conftest import cli_aufruf, kontext_hinweis
 
 dispatcher = import_module("prozesscode.hooks.check-code-quality-nonblocking")
 stop_hook = import_module("prozesscode.hooks.pruefpause-ende")
@@ -92,8 +92,8 @@ def test_erstes_rot_meldet_einmal_und_startet_die_pause(monkeypatch, capsys, att
     a = datei()
     attrappen.rot = {"ruff"}
     code = _stdin(monkeypatch, dispatcher, _edit(a))
-    fehler = capsys.readouterr().err
-    assert code == 2
+    fehler = kontext_hinweis(capsys)
+    assert code == 0
     assert f"ruff rot: {a}" in fehler
     assert f"python3 -m prozesscode.pruefpause {SESSION}" in fehler
     assert pruefpause.dateien(SESSION) == [a]
@@ -110,7 +110,7 @@ def test_in_der_pause_laufen_nur_die_nicht_pausierbaren_checks(monkeypatch, caps
     code = _stdin(monkeypatch, dispatcher, _edit(b))
 
     assert code == 0
-    assert capsys.readouterr().err == ""
+    assert kontext_hinweis(capsys) == ""
     assert attrappen.aufrufe == [("andere", b), ("danach", b)]
     assert pruefpause.dateien(SESSION) == [a, b]
 
@@ -122,8 +122,8 @@ def test_in_der_pause_meldet_ein_gewoehnlicher_check_weiter(monkeypatch, capsys,
     capsys.readouterr()
     attrappen.rot = {"suite", "andere"}
     b = datei("b.py")
-    assert _stdin(monkeypatch, dispatcher, _edit(b)) == 2
-    fehler = capsys.readouterr().err
+    assert _stdin(monkeypatch, dispatcher, _edit(b)) == 0
+    fehler = kontext_hinweis(capsys)
     assert f"andere rot: {b}" in fehler
     assert "Prüfpause" not in fehler
 
@@ -149,8 +149,9 @@ def test_ohne_session_id_laeuft_alles_wie_ohne_pause(monkeypatch, capsys, attrap
     attrappen.rot = {"suite"}
     daten = _edit(a)
     del daten["session_id"]
-    assert _stdin(monkeypatch, dispatcher, daten) == 2
-    assert "Prüfpause" not in capsys.readouterr().err
+    assert _stdin(monkeypatch, dispatcher, daten) == 0
+    hinweis = kontext_hinweis(capsys)
+    assert "suite rot" in hinweis and "Prüfpause" not in hinweis
     assert not pruefpause.VERZEICHNIS.exists()
 
 
@@ -161,8 +162,8 @@ def test_subagent_und_hauptagent_pausieren_getrennt(monkeypatch, capsys, attrapp
     _stdin(monkeypatch, dispatcher, _edit(a, agent=AGENT))
     capsys.readouterr()
 
-    assert _stdin(monkeypatch, dispatcher, _edit(b)) == 2
-    assert f"suite rot: {b}" in capsys.readouterr().err
+    assert _stdin(monkeypatch, dispatcher, _edit(b)) == 0
+    assert f"suite rot: {b}" in kontext_hinweis(capsys)
     assert pruefpause.dateien(f"{SESSION}_{AGENT}") == [a]
     assert pruefpause.dateien(SESSION) == [b]
 
@@ -392,8 +393,8 @@ def test_gestoerte_ablage_laesst_alle_checks_laufen_und_meldet(monkeypatch, caps
     pruefpause.vormerken(SESSION, a)  # eine laufende Pause, die nicht mehr lesbar ist
     _kaputte_ablage(monkeypatch, wo)
     attrappen.rot = {"andere"}
-    assert _stdin(monkeypatch, dispatcher, _edit(a)) == 2
-    fehler = capsys.readouterr().err
+    assert _stdin(monkeypatch, dispatcher, _edit(a)) == 0
+    fehler = kontext_hinweis(capsys)
     assert dispatcher.ABLAGE_FEHLER.format(fehler="kein Zugriff") in fehler
     assert [n for n, _ in attrappen.aufrufe] == ["andere", "suite", "ruff", "eslint", "danach"]
 
@@ -402,8 +403,8 @@ def test_gestoerte_ablage_beim_pausenbeginn_meldet_statt_hinweis(monkeypatch, ca
                                                                 datei):
     attrappen.rot = {"suite"}
     _kaputte_ablage(monkeypatch, "vormerken")
-    assert _stdin(monkeypatch, dispatcher, _edit(datei())) == 2
-    fehler = capsys.readouterr().err
+    assert _stdin(monkeypatch, dispatcher, _edit(datei())) == 0
+    fehler = kontext_hinweis(capsys)
     assert dispatcher.ABLAGE_FEHLER.format(fehler="kein Zugriff") in fehler
     assert "⏸" not in fehler
 

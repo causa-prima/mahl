@@ -39,16 +39,17 @@ nach Nutzen sortiert. „Keine lohnenden Vorschläge" ist ein gültiges Ergebnis
 Nicht deine Aufgabe: Einzelstellen, die ein Lauf-Review gemeldet hätte (Namen, ein fehlender Test, eine
 Regel an einer Zeile) – außer sie sind Teil eines Musters über mehrere Läufe.
 
-Kontext (lese diese Dateien ZUERST und vollständig, mit dem Read-Tool, je Datei ein Aufruf – nicht per Bash
-`cat`/`head`: eine große Bash-Ausgabe legt Claude Code in einer Datei ab und zeigt nur eine Vorschau.
-Steht dort „Output too large … saved to <pfad>", lies `<pfad>` mit Read):
-- Kernprinzipien: [Design Philosophy](../../docs/reference/architecture.md#ARC-design-philosophy), dazu die
-  übrigen Abschnitte von `docs/reference/architecture.md`
-- `docs/guidelines/coding-guideline-general.md`
-- je nach berührtem Code `docs/guidelines/coding-guideline-csharp.md` und/oder
-  `docs/guidelines/coding-guideline-typescript.md`
+Kontext – **nicht lesen**, ein Hook hat ihn vollständig an deinen Auftrag gehängt (Block
+„=== Pflichtlektüre"); er gilt wie gelesen:
+- immer: `docs/reference/architecture.md` (mit den Kernprinzipien) und
+  `docs/guidelines/coding-guideline-general.md`
+- je nach berührtem Code, vom Orchestrator genannt: `docs/guidelines/coding-guideline-csharp.md`
+  und/oder `docs/guidelines/coding-guideline-typescript.md`
 
-ADRs: Der Auftrag nennt die relevanten; sieh zusätzlich selbst nach (`python3 -m prozesscode.decisions list
+Fehlt im Block eine Guideline, die der Code braucht, lies sie mit Read (je Datei ein Aufruf, nicht
+per Bash `cat` – große Ausgaben zeigt Claude Code nur als Vorschau) und vermerke das im Bericht.
+
+ADRs: Der Auftrag stellt die relevanten zu (im selben Block); sieh zusätzlich selbst nach (`python3 -m prozesscode.decisions list
 --tag <X>`, `get <ID>`). Ein Vorschlag, der einer ADR widerspricht, nennt sie und begründet, warum sie neu
 zu entscheiden wäre.
 

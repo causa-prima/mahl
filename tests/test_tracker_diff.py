@@ -1,8 +1,9 @@
 """Tests für tracker_diff.py – was ein Tracker-Schreibbefehl ändern würde, fertig zum Zeichnen.
 
-Gegen das echte Artefakt (CGP-echtes-artefakt): Die Werkzeuge laufen mit ihrem echten `main()`,
-die Fixtures sind Kopien der Bestandsdateien. Umgebogen werden nur die Pfade – auf die Kopien,
-damit kein Lauf die echten Tracker berührt.
+Die Werkzeuge und die Edit-Prüfungen laufen echt (CGP-echtes-artefakt), aber gegen einen festen
+Testbestand (`tests/fixtures/tracker/`), kopiert in ein Mini-Repo. Früher lasen die Tests die
+echten Tracker und wurden rot, sobald deren Arbeitsstand selbst einen Befund trug (OBS-S154-1).
+Umgebogen werden die Pfade der Werkzeuge und die Repo-Wurzeln der Prüfungen.
 """
 import io
 import json
@@ -20,29 +21,34 @@ from prozesscode import td_entry as tde
 obs_mod = import_module("prozesscode.obs")
 td_diff = import_module("prozesscode.tracker_diff")
 
+oq_mod = import_module("prozesscode.oq")
+
 REPO = Path(__file__).resolve().parent.parent
+
+FESTER_BESTAND = Path(__file__).resolve().parent / "fixtures" / "tracker"
+TID = "TD-S001-1"  # der TD-Eintrag des festen Bestands
+OID = "OQ-S001-1"  # die Frage des festen Bestands
 
 
 @pytest.fixture
-def kopien(tmp_path, monkeypatch):
-    """Kopien von tech-debt.md, AGENT_MEMORY.md und observations.md; die Werkzeuge lesen nur sie."""
-    for datei in (tde.TD_FILE, tde.MEMORY_FILE, "docs/kaizen/observations.md"):
-        ziel = tmp_path / datei
-        ziel.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(REPO / datei, ziel)
+def bestand(tmp_path, monkeypatch):
+    """Mini-Repo aus dem festen Testbestand; Werkzeuge und Prüfungen sehen nur ihn.
+
+    Zwei Prüfungen lesen ihre Repo-Wurzel aus einer Modulvariablen, die übrigen entscheiden am
+    Pfadende. Ob jede im Mini-Repo wirklich zuständig ist, sichert
+    `test_jede_tracker_pruefung_schlaegt_im_bestand_an` ab.
+    """
+    shutil.copytree(FESTER_BESTAND, tmp_path, dirs_exist_ok=True)
+    git_repo(tmp_path, [])
     monkeypatch.setattr(tde, "td_path", lambda root=None: tmp_path / tde.TD_FILE)
     monkeypatch.setattr(tde, "memory_path", lambda root=None: tmp_path / tde.MEMORY_FILE)
     monkeypatch.setattr(obs_mod, "obs_path",
                         lambda root=None: tmp_path / "docs/kaizen/observations.md")
-    # Diese Tests prüfen die Darstellung, nicht die Edit-Prüfungen – die laufen gegen die echten
-    # Tracker (eigener Block unten). An den Kopien schlügen sie teils an (Verweise im Repo),
-    # teils gar nicht (Zuständigkeit am Repo-Pfad); beides sagte hier nichts aus.
-    monkeypatch.setattr(td_diff, "edit_pruefungen", lambda _geschrieben, ohne=frozenset(): [])
+    monkeypatch.setattr(oq_mod, "oq_path", lambda root=None: tmp_path / "docs/open-questions.md")
+    monkeypatch.setattr(import_module("prozesscode.anchors"), "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(import_module("prozesscode.hooks.check-dangling-refs"), "_REPO_ROOT",
+                        tmp_path)
     return tmp_path
-
-
-def _erste_td_id(root: Path) -> str:
-    return next(iter(tde.entry_spans((root / tde.TD_FILE).read_text(encoding="utf-8"))))
 
 
 def _text(zeile, *, ohne=()) -> str:
@@ -55,9 +61,9 @@ def _stuecke(zeile, stil) -> list[str]:
 
 
 # --- Was der Befehl schriebe ------------------------------------------------------
-def test_ein_geaenderter_titel_zeigt_nur_die_geaenderten_woerter(kopien):
-    tid = _erste_td_id(kopien)
-    befund = td_diff.befund(f'python3 -m prozesscode.td set {tid} --titel "Neuer Titel"', kopien)
+def test_ein_geaenderter_titel_zeigt_nur_die_geaenderten_woerter(bestand):
+    tid = TID
+    befund = td_diff.befund(f'python3 -m prozesscode.td set {tid} --titel "Neuer Titel"', bestand)
     assert befund["fehler"] is None
     [datei] = befund["dateien"]
     assert datei["datei"] == tde.TD_FILE
@@ -69,12 +75,12 @@ def test_ein_geaenderter_titel_zeigt_nur_die_geaenderten_woerter(kopien):
     assert tid not in "".join(_stuecke(zeile, "weg"))
 
 
-def test_ein_geaendertes_feld_steht_unter_der_ueberschrift_seines_eintrags(kopien):
-    tid = _erste_td_id(kopien)
-    eintrag = tde.get((kopien / tde.TD_FILE).read_text(encoding="utf-8"), tid)
+def test_ein_geaendertes_feld_steht_unter_der_ueberschrift_seines_eintrags(bestand):
+    tid = TID
+    eintrag = tde.get((bestand / tde.TD_FILE).read_text(encoding="utf-8"), tid)
     problem = re.search(r"^\*\*Problem:\*\* (.*)$", eintrag, re.M).group(1)
     befund = td_diff.befund(
-        f"python3 -m prozesscode.td set {tid} --problem '{problem} Dazu ein Satz.'", kopien)
+        f"python3 -m prozesscode.td set {tid} --problem '{problem} Dazu ein Satz.'", bestand)
     kopf, feld = befund["dateien"][0]["bloecke"]
     assert kopf["art"] == "kopf"
     assert _text(kopf["zeilen"][0]).startswith(f"{tid} — ")
@@ -82,46 +88,46 @@ def test_ein_geaendertes_feld_steht_unter_der_ueberschrift_seines_eintrags(kopie
     assert _stuecke(feld["zeilen"][0], "fett")[0] == "Problem:"
 
 
-def test_der_diff_schreibt_nichts(kopien):
+def test_der_diff_schreibt_nichts(bestand):
     """Gegenprobe zum Zweck: Der Befehl wird ausgewertet, nicht ausgeführt."""
-    vorher = {p: p.read_text(encoding="utf-8") for p in kopien.rglob("*.md")}
-    td_diff.befund(f'python3 -m prozesscode.td set {_erste_td_id(kopien)} --titel "X"', kopien)
-    assert {p: p.read_text(encoding="utf-8") for p in kopien.rglob("*.md")} == vorher
+    vorher = {p: p.read_text(encoding="utf-8") for p in bestand.rglob("*.md")}
+    td_diff.befund(f'python3 -m prozesscode.td set {TID} --titel "X"', bestand)
+    assert {p: p.read_text(encoding="utf-8") for p in bestand.rglob("*.md")} == vorher
 
 
-def test_jede_geschriebene_datei_erscheint_einzeln(kopien):
+def test_jede_geschriebene_datei_erscheint_einzeln(bestand):
     """`td set … --faellig jetzt` schreibt zusätzlich den Prioritäten-Punkt in AGENT_MEMORY."""
-    tid = _erste_td_id(kopien)
+    tid = TID
     befund = td_diff.befund(f'python3 -m prozesscode.td set {tid} --faellig "jetzt – Test" '
-                            f'--done "erledigt, wenn X"', kopien)
+                            f'--done "erledigt, wenn X"', bestand)
     assert [d["datei"] for d in befund["dateien"]] == [tde.TD_FILE, tde.MEMORY_FILE]
 
 
-def test_ein_neuer_eintrag_kommt_als_neue_zeilen(kopien):
+def test_ein_neuer_eintrag_kommt_als_neue_zeilen(bestand):
     befund = td_diff.befund(
         "python3 -m prozesscode.obs add --titel T --quelle User --impact MITTEL "
         "--haeufigkeit gelegentlich --beobachtung B "
-        "--zusammen-erledigen keiner --aufschubgrund 'User – später'", kopien)
+        "--zusammen-erledigen keiner --aufschubgrund 'User – später'", bestand)
     bloecke = befund["dateien"][0]["bloecke"]
     assert {b["art"] for b in bloecke} == {"neu"}
     zeilen = [_text(z) for b in bloecke for z in b["zeilen"]]
     assert "• Beobachtung: B" in zeilen
 
 
-def test_ein_neuer_eintrag_ist_als_ganzer_eintrag_markiert(kopien):
+def test_ein_neuer_eintrag_ist_als_ganzer_eintrag_markiert(bestand):
     """Der Mod zeigt dann einen Hinweis „neuer Eintrag" statt jede Zeile grün zu hinterlegen (S143)."""
     befund = td_diff.befund(
         "python3 -m prozesscode.obs add --titel T --quelle User --impact MITTEL "
         "--haeufigkeit gelegentlich --beobachtung B "
-        "--zusammen-erledigen keiner --aufschubgrund 'User – später'", kopien)
+        "--zusammen-erledigen keiner --aufschubgrund 'User – später'", bestand)
     [block] = [b for b in befund["dateien"][0]["bloecke"]
                if any(_text(z).startswith("OBS-") for z in b["zeilen"])]
     assert block["eintrag"] is True
 
 
-def test_ein_entfernter_eintrag_ist_als_ganzer_eintrag_markiert(kopien):
-    tid = _erste_td_id(kopien)
-    befund = td_diff.befund(f"python3 -m prozesscode.td remove {tid}", kopien)
+def test_ein_entfernter_eintrag_ist_als_ganzer_eintrag_markiert(bestand):
+    tid = TID
+    befund = td_diff.befund(f"python3 -m prozesscode.td remove {tid}", bestand)
     assert befund["fehler"] is None
     [block] = [b for b in befund["dateien"][0]["bloecke"] if b["art"] == "weg"]
     assert block["eintrag"] is True
@@ -136,105 +142,116 @@ def test_neue_zeilen_in_einem_eintrag_sind_kein_ganzer_eintrag():
     assert block["eintrag"] is False
 
 
-def test_ein_scheiternder_befehl_nennt_den_grund_statt_eines_diffs(kopien):
-    befund = td_diff.befund("python3 -m prozesscode.td set TD-S000-0 --titel X", kopien)
+def test_ein_scheiternder_befehl_nennt_den_grund_statt_eines_diffs(bestand):
+    befund = td_diff.befund("python3 -m prozesscode.td set TD-S000-0 --titel X", bestand)
     assert befund["dateien"] == []
     assert "TD-S000-0" in befund["fehler"]
 
 
 # --- Edit-Prüfungen vor der Freigabe (OBS-S136-3) ------------------------------------
-# Gegen die echten Tracker im Repo statt gegen Kopien: Die Edit-Prüfungen entscheiden ihre
-# Zuständigkeit am Pfad relativ zum Repo, eine Kopie unter tmp_path sähen sie nie – der Test
-# wäre grün, ohne dass eine Prüfung lief. Sicher, weil befund() nichts schreibt (siehe
-# test_der_diff_schreibt_nichts).
-
 def _obs_add(beobachtung: str) -> str:
     return ("python3 -m prozesscode.obs add --titel T --quelle User --impact MITTEL "
             f"--haeufigkeit gelegentlich --beobachtung '{beobachtung}' --zusammen-erledigen keiner "
             "--aufschubgrund 'User – später'")
 
 
-def test_text_der_eine_edit_pruefung_verletzt_wird_vor_der_freigabe_abgewiesen():
+def test_text_der_eine_edit_pruefung_verletzt_wird_vor_der_freigabe_abgewiesen(bestand):
     # // Given ein Eintrag, der auf einen Abschnitt per Nummer statt per Name verweist
     befehl = _obs_add("siehe [Schritt 5](process.md#KPR-drain)")  # ordinal-ok – Testeingabe
     # // When der Mod den Befehl vor dem Freigabedialog berechnet
-    befund = td_diff.befund(befehl)
+    befund = td_diff.befund(befehl, bestand)
     # // Then weist er ihn mit der Meldung der Gliederungsprüfung ab, statt einen Diff zu zeigen
     assert befund["dateien"] == []
     assert befund["fehler"].startswith(td_diff.PRUEFUNG_SCHLAEGT_AN)
     assert "Gliederungsnummer" in befund["fehler"]
 
 
-def test_sauberer_obs_text_besteht_die_edit_pruefungen():
+def test_sauberer_obs_text_besteht_die_edit_pruefungen(bestand):
     # // Given ein gewöhnlicher neuer Eintrag ohne Regelverstoß
-    # // When der Mod ihn gegen den echten Tracker berechnet
-    befund = td_diff.befund(_obs_add("Ein Werkzeug meldet zu wenig."))
+    # // When der Mod ihn gegen den festen Testbestand berechnet
+    befund = td_diff.befund(_obs_add("Ein Werkzeug meldet zu wenig."), bestand)
     # // Then lässt keine Edit-Prüfung ihn scheitern – auch die für Handeinträge gebauten nicht
     assert befund["fehler"] is None
     assert befund["dateien"]
 
 
-def test_sauberer_td_text_besteht_die_edit_pruefungen():
+def test_sauberer_td_text_besteht_die_edit_pruefungen(bestand):
     # // Given ein neuer TD-Eintrag mit gültiger Fälligkeit (td pflegt AGENT_MEMORY nicht mit)
     befehl = ("python3 -m prozesscode.td add --titel T --faellig 'Phase:MVP – vorher nicht nötig' "
               "--problem P --behebung B --aufschubgrund 'User – später'")
-    # // When der Mod ihn gegen den echten Tracker berechnet
-    befund = td_diff.befund(befehl)
+    # // When der Mod ihn gegen den festen Testbestand berechnet
+    befund = td_diff.befund(befehl, bestand)
     # // Then lässt keine Edit-Prüfung ihn scheitern
     assert befund["fehler"] is None
 
 
-def _erste_id(datei: str, muster: str) -> str:
-    ids = re.findall(muster, (REPO / datei).read_text(encoding="utf-8"), re.M)
-    assert ids, f"Testvoraussetzung: {datei} braucht mindestens einen Eintrag"
-    return ids[0]
+@pytest.mark.parametrize(("befehl", "meldung"), [
+    (_obs_add("Lösungsvorschlag: X"), "OBS-Erfassung"),
+    (_obs_add("siehe [Abschnitt](../process/fehlt.md#DEV-fehlt)"), "Anker-Verweise"),
+])
+def test_jede_tracker_pruefung_schlaegt_im_bestand_an(bestand, befehl, meldung):
+    """Gegenprobe zu den sauberen Texten: Grün dort heißt nur etwas, wenn jede Prüfung, die
+    Tracker-Schreibbefehle trifft, im Mini-Repo zuständig ist. Liest eine Prüfung ihre Wurzel
+    künftig woanders her, schweigt sie hier – und ihr Fall wird rot. Gliederungsnummern,
+    TD-Format und Verweise haben eigene Tests in diesem Block."""
+    # // When der Befehl gegen den festen Bestand berechnet wird
+    befund = td_diff.befund(befehl, bestand)
+    # // Then weist genau die zuständige Prüfung ihn ab
+    assert befund["fehler"].startswith(td_diff.PRUEFUNG_SCHLAEGT_AN)
+    assert meldung in befund["fehler"]
 
 
-@pytest.fixture
-def verweis_auf(tmp_path, monkeypatch):
-    """Ein Mini-Repo, in dem genau eine Datei auf die übergebene ID verweist.
-
-    Die Verweissuche liest ihre Repo-Wurzel aus einer Modulvariablen; umgebogen auf tmp_path
-    findet sie genau diesen Verweis, unabhängig davon, was der echte Bestand gerade enthält –
-    sonst müsste der Test still überspringen, sobald kein Eintrag mehr referenziert ist.
-    """
-    refs = import_module("prozesscode.hooks.check-dangling-refs")
-    monkeypatch.setattr(refs, "_REPO_ROOT", tmp_path)
-    git_repo(tmp_path, [])
-
-    def anlegen(eid: str) -> None:
-        (tmp_path / "docs").mkdir(exist_ok=True)
-        (tmp_path / "docs" / "verweis.md").write_text(f"Siehe {eid}.\n", encoding="utf-8")
-    return anlegen
+def test_jetzt_samt_prioritaet_besteht_die_vorpruefung(bestand):
+    # // Given ein Befehl, der den TD-Eintrag auf `jetzt` setzt und dafür den
+    # //       Prioritäten-Punkt in AGENT_MEMORY mitschreibt
+    befehl = "python3 -m prozesscode.td set TD-S001-1 --faellig 'jetzt – Test' --done X"
+    # // When die Vorprüfung ihn berechnet
+    befund = td_diff.befund(befehl, bestand)
+    # // Then sieht die TD-Prüfung den mitgeschriebenen Punkt, statt AGENT_MEMORY im alten Stand
+    assert befund["fehler"] is None
+    assert [d["datei"] for d in befund["dateien"]] == [tde.TD_FILE, tde.MEMORY_FILE]
 
 
-def test_td_remove_eines_referenzierten_eintrags_wird_vor_der_freigabe_abgewiesen(verweis_auf):
+def test_ohne_mitgeschriebenen_punkt_bleibt_jetzt_gesperrt(bestand):
+    # // Given ein Befehl, der den Punkt nicht mitschreibt (Gegenprobe zum vorigen Test)
+    neu = (bestand / tde.TD_FILE).read_text(encoding="utf-8").replace(
+        "Phase:MVP – Testeintrag", "jetzt – Testeintrag")
+    memory = (bestand / tde.MEMORY_FILE).read_text(encoding="utf-8")
+    # // When die Prüfkette tech-debt.md und danach ein unverändertes AGENT_MEMORY sieht
+    befunde = td_diff.edit_pruefungen({bestand / tde.TD_FILE: neu, bestand / tde.MEMORY_FILE: memory})
+    # // Then fehlt der Punkt, und der Befund der ersten Datei geht über die zweite nicht verloren
+    assert any("TD-Format" in b for b in befunde)
+
+
+def _verweis_auf(bestand: Path, eid: str) -> None:
+    """Eine Datei im Mini-Repo, die auf `eid` verweist."""
+    (bestand / "docs" / "verweis.md").write_text(f"Siehe {eid}.\n", encoding="utf-8")
+
+
+def test_td_remove_eines_referenzierten_eintrags_wird_vor_der_freigabe_abgewiesen(bestand):
     # // Given ein TD-Eintrag, auf den noch verwiesen wird
-    tid = _erste_id(tde.TD_FILE, r"^## (TD-S\d{3}-\d+)")
-    verweis_auf(tid)
+    _verweis_auf(bestand, TID)
     # // When `td remove` ihn löschen will
-    befund = td_diff.befund(f"python3 -m prozesscode.td remove {tid}")
+    befund = td_diff.befund(f"python3 -m prozesscode.td remove {TID}", bestand)
     # // Then greift die Verweisprüfung, die bisher nur bei Edit lief
     assert "Dangling-Referenzen" in befund["fehler"]
     assert "docs/verweis.md" in befund["fehler"]
 
 
-def test_trotz_verweisen_wird_von_der_verweispruefung_nicht_kassiert(verweis_auf):
+def test_trotz_verweisen_wird_von_der_verweispruefung_nicht_kassiert(bestand):
     # // Given ein OQ-Eintrag, auf den noch verwiesen wird
-    oid = _erste_id("docs/open-questions.md", r"^## (OQ-S\d{3}-\d+)")
-    verweis_auf(oid)
+    _verweis_auf(bestand, OID)
     # // When er ausdrücklich trotz Verweisen gelöscht wird
-    befund = td_diff.befund(f"python3 -m prozesscode.oq remove {oid} --trotz-verweisen")
+    befund = td_diff.befund(f"python3 -m prozesscode.oq remove {OID} --trotz-verweisen", bestand)
     # // Then lässt die Prüfkette den Befehl durch – über die echte Kette, nicht über eine Attrappe
     assert befund["fehler"] is None
 
 
-def test_ohne_trotz_verweisen_bleibt_das_loeschen_gesperrt(verweis_auf):
+def test_ohne_trotz_verweisen_bleibt_das_loeschen_gesperrt(bestand):
     # // Given derselbe referenzierte OQ-Eintrag
-    oid = _erste_id("docs/open-questions.md", r"^## (OQ-S\d{3}-\d+)")
-    verweis_auf(oid)
+    _verweis_auf(bestand, OID)
     # // When er ohne den Schalter gelöscht werden soll
-    befund = td_diff.befund(f"python3 -m prozesscode.oq remove {oid}")
+    befund = td_diff.befund(f"python3 -m prozesscode.oq remove {OID}", bestand)
     # // Then weist schon das Werkzeug ihn ab (Gegenstück zum vorigen Test)
     assert "wird noch referenziert" in befund["fehler"]
 
@@ -245,19 +262,19 @@ def test_die_auslassung_nennt_einen_check_den_es_gibt():
     assert td_diff._OHNE_TROTZ_VERWEISEN <= set(td_diff._dispatch.CHECKS)
 
 
-def test_jede_geschriebene_datei_geht_durch_die_pruefkette(monkeypatch):
+def test_jede_geschriebene_datei_geht_durch_die_pruefkette(bestand, monkeypatch):
     # // Given ein Befehl, der zwei Dateien schreibt (`td set --faellig jetzt` pflegt AGENT_MEMORY mit)
-    tid = _erste_id(tde.TD_FILE, r"^## (TD-S\d{3}-\d+)")
     geprueft: list[str] = []
     monkeypatch.setattr(td_diff._dispatch, "collect_reasons", lambda data, ohne=frozenset():
                         geprueft.append(Path(data["tool_input"]["file_path"]).name) or [])
     # // When der Mod ihn berechnet
-    td_diff.befund(f'python3 -m prozesscode.td set {tid} --faellig "jetzt – Test" --done "X"')
+    td_diff.befund(f'python3 -m prozesscode.td set {TID} --faellig "jetzt – Test" --done "X"',
+                   bestand)
     # // Then wird jede der beiden Dateien geprüft, nicht nur die erste
     assert sorted(geprueft) == ["AGENT_MEMORY.md", "tech-debt.md"]
 
 
-def test_ein_werfender_check_faellt_nicht_still_aus(monkeypatch):
+def test_ein_werfender_check_faellt_nicht_still_aus(bestand, monkeypatch):
     # // Given eine Prüfkette mit einem Check, der wirft (fail-open: er darf nichts blockieren)
     class Kaputt:
         @staticmethod
@@ -266,14 +283,14 @@ def test_ein_werfender_check_faellt_nicht_still_aus(monkeypatch):
     monkeypatch.setattr(td_diff._dispatch, "CHECKS", ["check-kaputt"])
     monkeypatch.setattr(td_diff._dispatch, "import_module", lambda _name: Kaputt)
     # // When ein Tracker-Befehl berechnet wird
-    befund = td_diff.befund(_obs_add("Ein Werkzeug meldet zu wenig."))
+    befund = td_diff.befund(_obs_add("Ein Werkzeug meldet zu wenig."), bestand)
     # // Then blockiert er nicht, aber die Warnung im Pane nennt den ausgefallenen Check
     assert befund["fehler"] is None
     assert "check-kaputt" in befund["warnung"]
 
 
-def test_ungueltige_argumente_nennen_die_meldung_von_argparse(kopien):
-    befund = td_diff.befund("python3 -m prozesscode.obs add --titel nur", kopien)
+def test_ungueltige_argumente_nennen_die_meldung_von_argparse(bestand):
+    befund = td_diff.befund("python3 -m prozesscode.obs add --titel nur", bestand)
     assert befund["dateien"] == []
     assert "required" in befund["fehler"]
 
@@ -284,14 +301,14 @@ def test_ungueltige_argumente_nennen_die_meldung_von_argparse(kopien):
     "python3 -m prozesscode.td list",
     'python3 -m prozesscode.td set "unbalanciert',
 ])
-def test_kein_tracker_schreibbefehl_liefert_nichts(kopien, befehl):
-    assert td_diff.befund(befehl, kopien) is None
+def test_kein_tracker_schreibbefehl_liefert_nichts(bestand, befehl):
+    assert td_diff.befund(befehl, bestand) is None
 
 
-def test_shell_metazeichen_tragen_eine_warnung(kopien):
+def test_shell_metazeichen_tragen_eine_warnung(bestand):
     """Die Shell wertet `$(…)` aus, bevor das Script es sieht – der Diff zeigt es literal."""
     befund = td_diff.befund(
-        f'python3 -m prozesscode.td set {_erste_td_id(kopien)} --titel "$(date)"', kopien)
+        f'python3 -m prozesscode.td set {TID} --titel "$(date)"', bestand)
     assert "Shell" in befund["warnung"]
 
 
@@ -349,9 +366,8 @@ def test_markdown_wird_aufgeloest_und_unbekanntes_bleibt_roh(roh, gezeigt, stile
 
 # --- Aufrufpfad ----------------------------------------------------------------------
 @pytest.mark.aufrufpfad("tracker_diff")
-def test_main_liest_den_befehl_von_stdin_und_gibt_json_aus(kopien, monkeypatch, capsys):
-    tid = _erste_td_id(kopien)
-    monkeypatch.setattr(sys, "stdin", io.StringIO(f'python3 -m prozesscode.td set {tid} --titel "Y"'))
+def test_main_liest_den_befehl_von_stdin_und_gibt_json_aus(bestand, monkeypatch, capsys):
+    monkeypatch.setattr(sys, "stdin", io.StringIO(f'python3 -m prozesscode.td set {TID} --titel "Y"'))
     assert td_diff.main([]) == 0
     befund = json.loads(capsys.readouterr().out)
     assert befund["dateien"][0]["datei"].endswith(tde.TD_FILE)

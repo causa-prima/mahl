@@ -102,7 +102,9 @@ Die Abbruchbedingung trat nicht ein; jede Gegenprobe von Hand schlug an.
   applied"). Teilanwendung also nur bei einzelnen `edit()`-Aufrufen, deren Wurf abgefangen wird.
 - **Hinweis nach dem Edit:** Im Skript liefert `edit()` `ok: true`; der Hinweis kommt erst nach
   Skript-Ende als „PostToolUse:Edit hook blocking error", einmal, **ohne Zuordnung** zum
-  auslösenden Edit.
+  auslösenden Edit. Der Hook meldet heute per `additionalContext` statt Exit 2 (das Etikett
+  „blocking error" ließ Subagenten Zwischenstände für gescheiterte Edits halten) – bei
+  Wiederaufnahme prüfen, ob der Hinweis nach einem `edit()` im Skript weiterhin ankommt.
 - **Verzeichniswechsel:** `` $`…`.cwd("Client") `` kommt als `cd 'Client' && <cmd>` an, die
   npm-Regel blockt zu Recht. Das Präfix `cd '<Start-cwd>' &&` setzt Code Mode vor einen Befehl,
   wenn vorher im selben Skript ein Befehl das Verzeichnis gewechselt hat; beim Subagenten

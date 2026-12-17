@@ -326,7 +326,7 @@ def test_der_aufrufpfad_meldet_den_teillauf(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(mr, "MUTMUT", binaer)
     monkeypatch.setattr(mr, "BASELINE", tmp_path / "b.json")
     mr.schreibe_baseline({"prozesscode.a": {"getoetet": 1, "beurteilbar": 2}})
-    monkeypatch.setattr(mr, "_laufe", lambda *argv: subprocess.CompletedProcess(argv, 0, "", ""))
+    monkeypatch.setattr(mr, "_laufe", lambda *argv, **_: subprocess.CompletedProcess(argv, 0, "", ""))
     monkeypatch.setattr(mr, "lies_ergebnisse", lambda _a=None: [
         ("prozesscode.a.x_f__mutmut_1", "killed"),
         ("prozesscode.a.x_f__mutmut_2", mr.NICHT_BEWERTET)])
@@ -380,7 +380,7 @@ def test_der_aufrufpfad_traegt_die_messung_ein(tmp_path, monkeypatch):
     monkeypatch.setattr(mr, "MUTMUT", binaer)
     monkeypatch.setattr(mr, "BASELINE", tmp_path / "b.json")
     monkeypatch.setattr(mr, "messung", lambda: "m-test")
-    monkeypatch.setattr(mr, "_laufe", lambda *argv: subprocess.CompletedProcess(argv, 0, "", ""))
+    monkeypatch.setattr(mr, "_laufe", lambda *argv, **_: subprocess.CompletedProcess(argv, 0, "", ""))
     monkeypatch.setattr(mr, "lies_ergebnisse", lambda _a=None: [
         ("prozesscode.a.x_f__mutmut_1", "killed")])
     assert mr.main(["--mutate", "prozesscode.a", "--ratchet"]) == 0
@@ -523,7 +523,7 @@ def _klinke_ueber_main(tmp_path, monkeypatch, basis, ergebnisse, *zusatz, roh=""
     monkeypatch.setattr(mr, "UNTER_MUTMUT_UEBERSPRUNGEN", {})
     monkeypatch.setattr(mr, "messung", lambda: "m")
     mr.schreibe_baseline(basis)
-    monkeypatch.setattr(mr, "_laufe", lambda *argv: subprocess.CompletedProcess(argv, 0, roh, ""))
+    monkeypatch.setattr(mr, "_laufe", lambda *argv, **_: subprocess.CompletedProcess(argv, 0, roh, ""))
     monkeypatch.setattr(mr, "lies_ergebnisse", lambda _a=None: ergebnisse)
     return mr.main(["--ratchet", *zusatz])
 

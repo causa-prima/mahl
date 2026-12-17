@@ -47,6 +47,7 @@ import resource
 import shutil
 import subprocess
 import sys
+import time
 import tokenize
 from collections import Counter
 from pathlib import Path
@@ -81,6 +82,15 @@ TIMEOUT_S = 4 * 60 * 60
 WORKER = 4
 SPEICHERGRENZE = ("systemd-run", "--user", "--scope", "--quiet",
                   "-p", "MemoryHigh=10G", "-p", "MemoryMax=12G", "-p", "MemorySwapMax=4G")
+
+# Ob ein Lauf an MemoryHigh stößt, zeigt der Zähler von app.slice nicht – er zählt die
+# Stryker-Gruppen mit (memory.events ist hierarchisch). Deshalb liest der Wrapper während des
+# Laufs die Gruppe seines Kindes: Sie verschwindet mit dem Prozess, die letzte Abfrage zählt.
+CGROUP_WURZEL = Path("/sys/fs/cgroup")
+ABFRAGE_S = 5
+SPEICHER = "\n  Speicher: Spitze {spitze:.1f} GB (gedrosselt ab 10G, beendet bei 12G), {gedrosselt}× gedrosselt"
+GEBREMST = (" – der Lauf wurde gebremst. Läuft das öfter: WORKER senken oder klären, welcher "
+            "Test so viel Speicher braucht.")
 
 MAX_ZEILEN = 15
 _ALLE_ZEIGEN = (" – alle ohne neuen Lauf: python3 -m prozesscode.mutmut-run --ergebnisse "
@@ -624,9 +634,71 @@ def _auswerten(ausschnitt: str | None, grenze: int | None = MAX_ZEILEN):
     return eintraege, *baue_verdikt(eintraege, pragmas, grenze)
 
 
-def _laufe(*argv: str) -> subprocess.CompletedProcess:
-    return subprocess.run(_befehl(argv), cwd=ROOT, capture_output=True,
-                          text=True, timeout=TIMEOUT_S, preexec_fn=_ohne_core_dump)
+class Lauf(subprocess.CompletedProcess):
+    """Ein beendeter Prozess samt (Spitze in Byte, Anzahl Drosselungen) seiner Speichergruppe."""
+    speicher: tuple[int, int] | None = None
+
+
+def _text(pfad: Path) -> str:
+    return pfad.read_text(encoding="utf-8")  # pragma: no mutate – „UTF-8"/None (Locale UTF-8) lesen dasselbe
+
+
+def _gruppenpfad(cgroup: str) -> Path | None:
+    """Die cgroup-v2-Gruppe aus dem Inhalt von /proc/<pid>/cgroup (Zeile `0::/<pfad>`)."""
+    for zeile in cgroup.splitlines():
+        if zeile.startswith("0::"):
+            return Path(str(CGROUP_WURZEL) + zeile[3:])
+    return None
+
+
+def _gruppe_des_laufs(pid: int) -> Path | None:
+    """Die eigene Gruppe des Kindes – keine, solange es noch die des Aufrufers teilt."""
+    try:
+        kind = _gruppenpfad(_text(Path(f"/proc/{pid}/cgroup")))
+        eigene = _gruppenpfad(_text(Path("/proc/self/cgroup")))
+    except OSError:
+        return None
+    return None if kind == eigene else kind
+
+
+def _lies_speicher(gruppe: Path) -> tuple[int, int] | None:
+    try:
+        spitze = int(_text(gruppe / "memory.peak"))
+        ereignisse = dict(zeile.split() for zeile in _text(gruppe / "memory.events").splitlines())
+        return spitze, int(ereignisse["high"])
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+def _laufe(*argv: str, messen: bool = False) -> Lauf:
+    """Startet mutmut; mit `messen` liest es dabei die Speichergruppe des Laufs ab."""
+    prozess = subprocess.Popen(_befehl(argv), cwd=ROOT, stdout=subprocess.PIPE,
+                               stderr=subprocess.PIPE, text=True, preexec_fn=_ohne_core_dump)
+    speicher, ende = None, time.monotonic() + TIMEOUT_S
+    while True:
+        try:
+            # Nach einem Timeout geht beim erneuten Aufruf keine Ausgabe verloren (subprocess-Doku).
+            ausgabe, fehler = prozess.communicate(timeout=ABFRAGE_S)
+            break
+        except subprocess.TimeoutExpired:
+            if time.monotonic() > ende:  # pragma: no mutate – „>="/">" unterscheidet nur ein Nanosekunden-Gleichstand
+                prozess.kill()
+                prozess.communicate()
+                raise
+            gruppe = _gruppe_des_laufs(prozess.pid) if messen else None
+            speicher = (_lies_speicher(gruppe) if gruppe else None) or speicher
+    lauf = Lauf(prozess.args, prozess.returncode, ausgabe, fehler)
+    lauf.speicher = speicher
+    return lauf
+
+
+def _speicher_zeile(lauf: subprocess.CompletedProcess) -> str:
+    speicher = getattr(lauf, "speicher", None)  # die Tests reichen auch schlichte Prozesse
+    if speicher is None:
+        return ""
+    spitze, gedrosselt = speicher
+    zeile = SPEICHER.format(spitze=spitze / 2**30, gedrosselt=gedrosselt)
+    return zeile + GEBREMST if gedrosselt else zeile
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -684,7 +756,7 @@ def main(argv: list[str] | None = None) -> int:
     filter_ = []
     if args.mutate:
         filter_ = [args.mutate if _ist_mutantenname(args.mutate) else f"{args.mutate}.*"]
-    lauf = _laufe("run", "--max-children", str(WORKER), *filter_)
+    lauf = _laufe("run", "--max-children", str(WORKER), *filter_, messen=True)
     lauf_ausgabe = lauf.stdout + lauf.stderr
 
     # Bricht der Lauf ab (kaputte Suite, fehlende Stats, Absturz), sagt jede Zahl danach
@@ -701,6 +773,7 @@ def main(argv: list[str] | None = None) -> int:
                                   zeile=zeilen[-1] if zeilen else "keine Ausgabe")
         if lauf.returncode in (-9, 137):  # SIGKILL – direkt oder über eine Shell
             verdikt += _SPEICHER_VOLL
+        verdikt += _speicher_zeile(lauf)
         emit(verbose=args.verbose, output=lauf_ausgabe, verdict=verdikt)
         return 1
 
@@ -726,7 +799,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.mutate:
         verdikt += f"\n  (Ausschnitt: {args.mutate})"
-    verdikt += ausnahmen_nachsatz()
+    verdikt += _speicher_zeile(lauf) + ausnahmen_nachsatz()
 
     emit(verbose=args.verbose, output=lauf_ausgabe, verdict=verdikt, details=details)
     return code

@@ -337,3 +337,16 @@ Kombinationen, Anker und CM-Bezug.
   Was: Client/src/domain/shoppingList.ts, Kommentar an lastTapOn: Das Gerät weiche vom Server „nur ab, wenn die Uhr zwischen zwei Tipps rückwärts springt“. Ein zweiter Fall fehlte: zwei Tipps mit demselben Zeitpunkt, die vertauscht ankommen. Korrigiert im Kommentar und in ADR-S168-1.
   Warum: Die Abweichung wurde aus der Richtung der Uhr abgeleitet, ohne den Gleichstand des Server-Vergleichs als eigenen Fall zu betrachten.
   Behandelt: behoben im Review-Loop S168; begründet keine Maßnahme: Allaussage in einem Kommentar, ohne Verhaltensfolge, vom Review vor dem Commit gefangen
+
+## Session 169 – 2026-12-17
+
+- **LL-S169-1 – Tracker-Vorprüfung wies td … --faellig jetzt immer ab**
+  Quelle: Orchestrator
+  Stufe: DURCHGERUTSCHT seit S152 (in Betrieb)
+  Gefunden durch: SELBST; durchgelassen von: test_jede_geschriebene_datei_geht_durch_die_pruefkette – nutzte genau diesen Befehl, aber mit attrappierter Prüfkette
+  Tätigkeit: PROZESSCODE
+  Fehlgriff: UNVOLLSTÄNDIG
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: Commit e900762 (S152): Docstring von tracker_diff.edit_pruefungen nennt die Einschränkung 'sieht die Prüfung der einen die andere noch im alten Stand' als hingenommen; der einzige Test mit einem Zwei-Datei-Befehl ersetzte collect_reasons durch eine Attrappe. S169 am echten Repo nachgerechnet: td set TD-S044-1 --faellig 'jetzt – Probe' --done … → TD-Format-Befund 'steht nicht in docs/AGENT_MEMORY.md'.)
+  Was: Die Vorprüfung (bis S168 im Mod tracker-diff, seit S169 im Bash-Guard) wies jeden td-Befehl mit --faellig jetzt ab: Das Werkzeug schreibt den Prioritäten-Punkt in AGENT_MEMORY mit, die TD-Prüfung las AGENT_MEMORY aber im alten Stand von der Platte. Ob es seit S152 live auftrat: ungeprüft.
+  Warum: Die Einschränkung war erkannt und als hingenommen dokumentiert, ihre Folge aber nicht für die Befehle durchgerechnet, die tatsächlich zwei Dateien schreiben – genau einer davon ist td … jetzt, und gerade dessen Prüfung verlangt die zweite Datei.
+  Behandelt: Fix S169 (uncommittet): edit_pruefungen lässt jede Prüfung die übrigen geschriebenen Dateien im neuen Stand lesen; Tests test_jetzt_samt_prioritaet_besteht_die_vorpruefung und Gegenprobe test_ohne_mitgeschriebenen_punkt_bleibt_jetzt_gesperrt gegen den festen Testbestand.

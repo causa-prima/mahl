@@ -4,6 +4,10 @@
 Schutzziel: Befunde, die ein Urteil brauchen (Lint, Test-Muster, rote Werkzeug-Suite), erscheinen
 gleich nach dem Edit statt erst im Gate. Ein Hinweis, keine Sperre.
 
+Kanal: `additionalContext`, Exit 0. Exit 2 + stderr kam zwar ebenso an, Claude Code beschriftete es
+aber als „PostToolUse:Edit hook blocking error" – Subagenten hielten Zwischenstände deshalb für
+einen gescheiterten Edit.
+
 Werkzeug-Suite, ruff und ESLint reagieren auf Zwischenstände einer Änderung aus mehreren Edits:
 Nach ihrem ersten Rot ruhen sie, bis die Änderung fertig ist (`checks/pruefpause.py`).
 """
@@ -23,6 +27,15 @@ CHECKS = [test_patterns.check, primitives_nonblocking,
 
 ABLAGE_FEHLER = ("⚠️ Prüfpause gestört ({fehler}) – Werkzeug-Suite, ruff und ESLint laufen ohne "
                  "Pause nach jedem Edit. Ablage prüfen: .claude/tmp/pruefpause/")
+CHECK_FEHLER = ("check-code-quality-nonblocking: Werkzeugfehler in {modul}, kein Befund zu deinem "
+                "Edit: {fehler} – dieser Check lief nicht. Prüfen: python3 -m pytest "
+                "tests/test_dispatcher_hinweise.py; liegt es nicht an deiner Änderung, dem User melden.")
+TRENNER = "\n" + "─" * 60 + "\n"
+
+
+def _kontext(text: str) -> str:
+    return json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse",
+                                              "additionalContext": text}})
 
 
 def _pause(merker: str | None, datei: str) -> tuple[bool, str | None]:
@@ -60,7 +73,7 @@ def _laufe(inp, pausiert: bool) -> tuple[list[str], bool]:
         try:
             treffer = check_fn(inp)
         except Exception as e:
-            print(f"check-code-quality-nonblocking: Fehler in {check_fn.__module__}: {e}", file=sys.stderr)
+            warnings.append(CHECK_FEHLER.format(modul=check_fn.__module__, fehler=e))
             continue
         if treffer:
             # Wer gefeuert hat, wird protokolliert – ein Guard ohne jede Auslösung ist
@@ -90,9 +103,7 @@ def main() -> None:
         warnings.append(zur_pause)
 
     if warnings:
-        separator = "\n" + "─" * 60 + "\n"
-        print(separator.join(warnings), file=sys.stderr)
-        sys.exit(2)
+        print(_kontext(TRENNER.join(warnings)))
 
 
 if __name__ == "__main__":

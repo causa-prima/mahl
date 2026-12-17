@@ -54,15 +54,16 @@ PRÜFPUNKTE:
 
 Abschluss: Zusammenfassung (Anzahl ❌/⚠️/✅) + klare Handlungsempfehlung.
 
-Kontext (lese diese Dateien ZUERST und vollständig, bevor du reviewst – mit dem Read-Tool, je Datei ein
-Aufruf, nicht per Bash `cat`/`head`: eine große Bash-Ausgabe, erst recht gebündelt mit einem Diff, legt
-Claude Code in einer Datei ab und zeigt nur eine kurze Vorschau. Steht dort „Output too large … saved to
-<pfad>", lies `<pfad>` mit Read):
-- Kernprinzipien: [Design Philosophy](../../docs/reference/architecture.md#ARC-design-philosophy)
-- C#-Code: docs/guidelines/coding-guideline-csharp.md
-- TypeScript/React-Code: docs/guidelines/coding-guideline-typescript.md
-- Python unter `prozesscode/` (Prozess-Code): docs/guidelines/coding-guideline-python.md
-- Fachbegriffe: docs/reference/glossary.md
+Kontext – **nicht lesen**, ein Hook hat ihn vollständig an deinen Auftrag gehängt (Block
+„=== Pflichtlektüre"); er gilt wie gelesen:
+- immer: Kernprinzipien ([Design Philosophy](../../docs/reference/architecture.md#ARC-design-philosophy)),
+  Fachbegriffe (`docs/reference/glossary.md`)
+- je nach Diff, vom Orchestrator genannt: C# `docs/guidelines/coding-guideline-csharp.md`,
+  TypeScript/React `docs/guidelines/coding-guideline-typescript.md`, Prozess-Code unter `prozesscode/`
+  `docs/guidelines/coding-guideline-python.md`
+
+Fehlt im Block eine Guideline, die dein Diff braucht, lies sie mit Read (je Datei ein Aufruf, nicht
+per Bash `cat` – große Ausgaben zeigt Claude Code nur als Vorschau) und vermerke das im Bericht.
 
 Bei Prozess-Code gelten **nicht** die Produktcode-Maßgaben: keine Szenario-Bindung, keine
 Coverage-Schwelle, kein Mutation Score, kein Value-Object-/ROP-Katalog. Was stattdessen zählt,

@@ -13,6 +13,7 @@ from importlib import import_module
 import pytest
 
 from prozesscode.hooks.checks import mengenangaben
+from tests.conftest import kontext_hinweis
 
 
 def _mit_stdin(monkeypatch, modul, daten: dict, *argv) -> int:
@@ -154,14 +155,14 @@ def test_dispatcher_gibt_den_grund_eines_checks_als_deny_aus(tmp_path, monkeypat
 
 
 @pytest.mark.aufrufpfad("check-code-quality-nonblocking")
-def test_nicht_blockierender_hook_meldet_per_exit_2_auf_stderr(tmp_path, monkeypatch, capsys):
+def test_nicht_blockierender_hook_meldet_per_additional_context(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(mengenangaben, "LOG", tmp_path / "mengen.log")
     daten = {"tool_name": "Write", "tool_input": {
         "file_path": "docs/aufrufpfad-probe.md", "content": "Das gilt für alle vier Agenten.\n"}}
     code = _mit_stdin(monkeypatch, import_module("prozesscode.hooks.check-code-quality-nonblocking"),
                       daten)
-    assert code == 2  # Exit 2 ist der Kanal, über den Claude Code den Hinweis zeigt
-    assert "alle vier Agenten" in capsys.readouterr().err
+    assert code == 0  # Exit 2 beschriftete Claude Code als „blocking error" (OBS-S166-2)
+    assert "alle vier Agenten" in kontext_hinweis(capsys)
 
 
 @pytest.mark.aufrufpfad("commit_msg")

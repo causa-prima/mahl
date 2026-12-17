@@ -43,4 +43,4 @@ PRÜFPUNKTE:
 
 Abschluss: Zusammenfassung (Anzahl ❌/⚠️/✅).
 Für jeden ❌-Fund: konkreter Testfall oder Code-Änderung als Empfehlung.
-Kontext: docs/stories/user-stories.md (relevante Story), docs/reference/glossary.md
+Kontext – nicht lesen, ein Hook hat ihn an deinen Auftrag gehängt (Block „=== Pflichtlektüre"): `docs/reference/glossary.md`. Die relevante Story aus `docs/stories/user-stories.md` liest du selbst, sofern der Auftrag sie nicht mitliefert.

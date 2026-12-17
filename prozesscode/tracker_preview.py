@@ -4,8 +4,8 @@
 Warum (OBS-S116-1): Seit S114 entstehen Einträge über `obs.py`/`lessons.py` statt über `Edit`.
 Das spart den erzwungenen Vor-Edit-Read der ganzen Datei (CM-S114-2), kostet aber die
 Prüfbarkeit: Ein `Edit` zeigt im Freigabedialog einen Diff, ein Script-Aufruf nur eine lange
-Kommandozeile. Den Diff zeigt heute der Mod `tracker-diff` im Pane neben dem Prompt
-(`tracker_diff.py`); den Prompt selbst kann kein Mod gestalten.
+Kommandozeile. Deshalb rechnet der Bash-Guard den Befehl mit `tracker_diff.py` vor und fragt nur
+im Rückfall.
 
 `vorschau()` liefert dafür nur die Kopfzeile für `permissionDecisionReason`: Werkzeug, Eintrag,
 Datei. Sie bleibt, damit ohne Pane – Mod aus, Terminal zu schmal, andere Oberfläche – wenigstens
@@ -39,7 +39,9 @@ _TRACKER = {
 
 _SCHREIBT = ("add", "set", "remove")
 
-_PANE = "Änderung im Pane (Mod tracker-diff)"
+# Die Vorschau erscheint nur im Rückfall-Dialog des Bash-Guards (`_tracker_schreiben`):
+# Dort lief die Vorprüfung nicht, und der Mod `tracker-diff` ist abgeschaltet.
+_PANE = "ohne Vorprüfung (Grund darunter)"
 _ERSATZLOS = "⚠ Löscht den Eintrag ersatzlos – die Datei behält keine Kopie."
 _SHELL = ("⚠ Shell-Metazeichen im Befehl (` oder $(…)): Die Shell wertet sie aus, bevor das "
           "Script sie sieht – der geschriebene Text kann vom Befehl abweichen.")
@@ -61,7 +63,8 @@ def schreibaufruf(command: str) -> tuple[str, str, list[str]] | None:
     unparsbaren Kommandozeile – lieber keine Auskunft als eine falsche.
     """
     try:
-        teile = shlex.split(command)
+        # Zeilenfortsetzung verbindet nur – shlex machte den Umbruch sonst zu einem Argument.
+        teile = shlex.split(command.replace("\\\n", " "))
     except ValueError:
         return None
     for i, wort in enumerate(teile):

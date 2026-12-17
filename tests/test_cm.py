@@ -101,6 +101,90 @@ def test_eintrag_ohne_statuszeile_wird_mit_fragezeichen_gelistet():
     assert (cm_id, titel, status) == ("CM-S001-1", "Ohne Status", "?")
 
 
+_LL_NEU = (
+    "## Session 160\n\n"
+    "- **LL-S160-2 – Kausalaussage ungemessen weitergegeben**\n"
+    "  Quelle: Orchestrator\n"
+    "  Stufe: DURCHGERUTSCHT seit S160 (an den User)\n"
+    "  Fehlgriff: UNGEPRÜFT\n"
+    "  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: Log)\n"
+    "  CM-Bezug: CM-S064-1\n"
+)
+_LL_ALT = (
+    "## Session 85\n\n"
+    "- **[MITTEL] [PROZESS] [Doku] LL-S085-1 – Doku-Form am Zielort ausrichten**\n"
+    "  Quelle: User\n"
+    "  Was: …\n"
+)
+_OBS = (
+    "## OBS-S154-2 – Guard blockt git rm\n"
+    "- Quelle: Subagent\n"
+    "- Status: UMGESETZT (S169)\n"
+)
+_MASSNAHME = (
+    "### CM-S064-1 – Tool-Verhalten als Wissen\n"
+    "**Status:** AKTIV | **Seit:** S064\n"
+    "**Rückfälle:** LL-S160-2, LL-S085-1, OBS-S154-2, S169 selbst gefangen – Satz, mit Komma\n"
+)
+
+
+def test_rueckfaelle_werden_aus_lesson_und_beobachtung_aufgeloest():
+    # // Given eine Maßnahme mit Rückfällen aus neuer Lesson, alter Lesson und Beobachtung
+    # // When ihre Rückfälle aufgelöst werden
+    zeilen = cm.rueckfall_zeilen(_MASSNAHME, [_LL_ALT, _LL_NEU], [_OBS])
+    # // Then steht je ID eine Zeile da – mit den Merkmalen, die der Eintrag trägt
+    assert zeilen == [
+        "- LL-S160-2 – Kausalaussage ungemessen weitergegeben · DURCHGERUTSCHT seit S160 "
+        "(an den User) · UNGEPRÜFT · IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation",
+        "- LL-S085-1 – Doku-Form am Zielort ausrichten",
+        "- OBS-S154-2 – Guard blockt git rm · UMGESETZT (S169)",
+    ]
+
+
+def test_unbekannter_rueckfall_wird_genannt_statt_abzubrechen():
+    # // Given ein Rückfall, dessen Eintrag nirgends steht
+    block = "### CM-S001-1 – X\n**Rückfälle:** LL-S999-9, OBS-S999-9\n"
+    # // When aufgelöst
+    # // Then bleibt die Zeile, mit dem Hinweis, dass der Eintrag fehlt
+    assert cm.rueckfall_zeilen(block, [_LL_NEU], [_OBS]) == ["- LL-S999-9 – nicht gefunden",
+                                                             "- OBS-S999-9 – nicht gefunden"]
+
+
+def test_eintraege_ohne_titel_oder_status_werden_trotzdem_genannt():
+    # // Given eine Lesson, deren Kopf den Titel nicht mit Gedankenstrich trägt, und eine
+    # // Beobachtung ohne Status-Zeile
+    lesson = "## Session 70\n\n- **LL-S070-1** Titel ohne Gedankenstrich\n  Quelle: User\n"
+    obs = "## OBS-S070-2 – Ohne Status\n- Quelle: User\n"
+    block = "### CM-S001-1 – X\n**Rückfälle:** LL-S070-1, OBS-S070-2\n"
+    # // Then steht der Titel als ? da, der Status fehlt ohne Trenner
+    assert cm.rueckfall_zeilen(block, [lesson], [obs]) == ["- LL-S070-1 – ?", "- OBS-S070-2 – Ohne Status"]
+
+
+def test_massnahme_ohne_rueckfaelle_hat_keine_zeilen():
+    # // Given eine Maßnahme ohne Feld Rückfälle, die aber im Text eine Lesson nennt
+    block = "### CM-S001-1 – X\n**Problem:** wie LL-S160-2\n"
+    # // Then wird nichts aufgelöst – nur das Feld zählt
+    assert cm.rueckfall_zeilen(block, [_LL_NEU], [_OBS]) == []
+
+
+def test_get_haengt_die_aufgeloesten_rueckfaelle_an(monkeypatch, capsys):
+    # // Given eine Maßnahme des Bestands, deren Feld Rückfälle auch eine Beobachtung nennt
+    text = _bestand()
+    mit_feld = [cm_id for cm_id, _t, _s, block in cm.eintraege(text)
+                if re.search(r"^\*\*Rückfälle:\*\*.*OBS-", block, re.M)]
+    assert mit_feld, "Bestand ohne OBS im Feld Rückfälle – Test braucht einen solchen Eintrag"
+    # // When sie abgerufen wird
+    assert cli_aufruf(monkeypatch, cm, "get", mit_feld[0]) == 0
+    ausgabe = capsys.readouterr().out
+    # // Then folgt dem Eintrag je Rückfall eine Zeile, keine davon unaufgelöst
+    eintrag, _, anhang = ausgabe.partition(cm.RUECKFAELLE_KOPF)
+    assert eintrag.startswith(f"### {mit_feld[0]} ")
+    zeilen = anhang.strip().splitlines()
+    assert zeilen and all(z.startswith("- ") for z in zeilen)
+    assert [z for z in zeilen if z.startswith("- OBS-")]
+    assert not [z for z in zeilen if z.endswith("nicht gefunden")]
+
+
 def test_get_einer_unbekannten_id_nennt_den_weg_zur_liste(monkeypatch, capsys):
     # // When eine ID abgerufen wird, die es nicht gibt
     assert cli_aufruf(monkeypatch, cm, "get", "CM-S000-0") == 1

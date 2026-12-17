@@ -139,6 +139,20 @@ def cli_aufruf(monkeypatch, modul, *argumente) -> int:
     return code or 0
 
 
+def kontext_hinweis(capsys) -> str:
+    """Der Hinweis, den ein PostToolUse-Hook per `additionalContext` an das Modell gibt – leer,
+    wenn er nichts ausgab. Prüft den Ereignisnamen mit: Er gehört zum Format, das am Modell
+    ankommt (docs/process/claude-code-anknuepfung.md, Zeile „PostToolUse-Rückmeldung")."""
+    import json
+
+    ausgabe = capsys.readouterr().out
+    if not ausgabe:
+        return ""
+    spezifisch = json.loads(ausgabe)["hookSpecificOutput"]
+    assert spezifisch["hookEventName"] == "PostToolUse"
+    return spezifisch["additionalContext"]
+
+
 def make_input(
     file_path: str,
     new_content: str,

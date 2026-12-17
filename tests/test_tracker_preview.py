@@ -36,8 +36,16 @@ def test_die_kopfzeile_nennt_werkzeug_eintrag_und_datei(befehl, kopf):
     assert tp.vorschau(befehl).splitlines()[0].startswith(kopf)
 
 
-def test_die_kopfzeile_verweist_auf_das_pane():
-    assert "Pane" in tp.vorschau("python3 -m prozesscode.td set TD-S080-1 --titel X")
+def test_die_kopfzeile_sagt_dass_nicht_vorgeprueft_wurde():
+    """Die Vorschau erscheint seit S169 nur noch im Rückfall-Dialog – dort lief die Vorprüfung nicht."""
+    assert "ohne Vorprüfung" in tp.vorschau("python3 -m prozesscode.td set TD-S080-1 --titel X")
+
+
+def test_zeilenfortsetzung_ist_kein_argument():
+    """Ein `\\` am Zeilenende verbindet die Zeilen; als Wort wurde der Umbruch ein unsichtbares
+    Argument, und argparse wies den gültigen Befehl ab (OBS-S156-4)."""
+    befehl = "python3 -m prozesscode.td set TD-S080-1 \\\n  --titel X"
+    assert tp.schreibaufruf(befehl) == ("td", "set", ["TD-S080-1", "--titel", "X"])
 
 
 def test_feldwerte_stehen_nicht_mehr_im_dialog():

@@ -7,6 +7,7 @@ Ein echter Mutationslauf kommt hier nicht vor – er dauert Minuten bis Stunden 
 pytest aus pytest heraus.
 """
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -169,6 +170,141 @@ def test_ein_vom_kernel_beendeter_lauf_nennt_die_speichergrenze(tmp_path, monkey
     assert _main_mit_lauf(monkeypatch, tmp_path, lauf) == 1
     ausgabe = capsys.readouterr().out
     assert "Speichergrenze" in ausgabe and "dmesg" in ausgabe
+
+
+# --- Speicher der Gruppe (S169) -----------------------------------------------------
+# Ob ein Lauf an MemoryHigh stößt, zeigte bisher nur der Zähler von app.slice – und der zählt die
+# Stryker-Gruppen mit. Deshalb misst der Wrapper die Gruppe seines eigenen Laufs.
+def test_die_gruppe_steht_in_der_v2_zeile_von_proc_cgroup():
+    text = "0::/user.slice/user-1000.slice/user@1000.service/app.slice/run-r1.scope\n"
+    assert mr._gruppenpfad(text) == Path(
+        "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/run-r1.scope")
+
+
+def test_ohne_v2_zeile_gibt_es_keine_gruppe():
+    assert mr._gruppenpfad("1:name=systemd:/x\n") is None
+
+
+def test_die_gruppe_liefert_spitze_und_drosselungen(tmp_path):
+    (tmp_path / "memory.peak").write_text("3758096384\n")
+    (tmp_path / "memory.events").write_text("low 0\nhigh 17\nmax 0\noom 0\noom_kill 0\n")
+    assert mr._lies_speicher(tmp_path) == (3758096384, 17)
+
+
+def test_eine_verschwundene_gruppe_liefert_nichts(tmp_path):
+    assert mr._lies_speicher(tmp_path / "weg.scope") is None
+
+
+def test_ereignisse_ohne_drosselzaehler_liefern_nichts(tmp_path):
+    (tmp_path / "memory.peak").write_text("1\n")
+    (tmp_path / "memory.events").write_text("low 0\n")
+    assert mr._lies_speicher(tmp_path) is None
+
+
+def _proc(monkeypatch, inhalte):
+    def text(pfad):
+        if str(pfad) not in inhalte:
+            raise FileNotFoundError(pfad)
+        return inhalte[str(pfad)]
+    monkeypatch.setattr(mr, "_text", text)
+
+
+def test_ein_kind_in_eigener_gruppe_liefert_deren_pfad(monkeypatch):
+    _proc(monkeypatch, {"/proc/42/cgroup": "0::/app.slice/run-r1.scope\n",
+                        "/proc/self/cgroup": "0::/app.slice/claude.scope\n"})
+    assert mr._gruppe_des_laufs(42) == Path("/sys/fs/cgroup/app.slice/run-r1.scope")
+
+
+def test_ein_kind_in_der_gruppe_des_aufrufers_liefert_keine(monkeypatch):
+    _proc(monkeypatch, {"/proc/42/cgroup": "0::/app.slice/claude.scope\n",
+                        "/proc/self/cgroup": "0::/app.slice/claude.scope\n"})
+    assert mr._gruppe_des_laufs(42) is None
+
+
+def test_ein_beendetes_kind_liefert_keine_gruppe(monkeypatch):
+    _proc(monkeypatch, {"/proc/self/cgroup": "0::/app.slice/claude.scope\n"})
+    assert mr._gruppe_des_laufs(42) is None
+
+
+def test_der_eigene_prozess_hat_keine_fremde_gruppe():
+    """Am echten /proc: Der Testprozess teilt seine Gruppe mit sich selbst."""
+    assert mr._gruppe_des_laufs(os.getpid()) is None
+
+
+def _gemessen(code, spitze, gedrosselt):
+    lauf = mr.Lauf([], code, stdout="", stderr="")
+    lauf.speicher = (spitze, gedrosselt)
+    return lauf
+
+
+@pytest.mark.aufrufpfad("mutmut-run")
+def test_das_verdikt_nennt_spitze_und_drosselungen_der_gruppe(tmp_path, monkeypatch, capsys):
+    assert _main_mit_lauf(monkeypatch, tmp_path, _gemessen(0, 3 * 2**30, 0)) == 0
+    ausgabe = capsys.readouterr().out
+    assert mr.SPEICHER.format(spitze=3.0, gedrosselt=0) in ausgabe
+    assert mr.GEBREMST not in ausgabe
+
+
+@pytest.mark.aufrufpfad("mutmut-run")
+def test_nur_der_mutationslauf_wird_gemessen(tmp_path, monkeypatch):
+    aufrufe = []
+    _main_mit_lauf(monkeypatch, tmp_path, subprocess.CompletedProcess([], 0, "", ""))
+    monkeypatch.setattr(mr, "_laufe", lambda *a, **kw: aufrufe.append((a[0], kw))
+                        or subprocess.CompletedProcess([], 0, "", ""))
+    mr.main([])
+    assert aufrufe == [("run", {"messen": True})]
+
+
+@pytest.mark.aufrufpfad("mutmut-run")
+def test_ein_gedrosselter_lauf_sagt_dass_er_gebremst_wurde(tmp_path, monkeypatch, capsys):
+    assert _main_mit_lauf(monkeypatch, tmp_path, _gemessen(0, 10 * 2**30, 412)) == 0
+    ausgabe = capsys.readouterr().out
+    assert mr.SPEICHER.format(spitze=10.0, gedrosselt=412) + mr.GEBREMST in ausgabe
+
+
+@pytest.mark.aufrufpfad("mutmut-run")
+def test_ein_gekillter_lauf_nennt_auch_die_spitze(tmp_path, monkeypatch, capsys):
+    assert _main_mit_lauf(monkeypatch, tmp_path, _gemessen(-9, 12 * 2**30, 3)) == 1
+    ausgabe = capsys.readouterr().out
+    assert mr.SPEICHER.format(spitze=12.0, gedrosselt=3) in ausgabe and "dmesg" in ausgabe
+
+
+@pytest.mark.aufrufpfad("mutmut-run")
+def test_ohne_messung_steht_keine_speicherzeile_da(tmp_path, monkeypatch, capsys):
+    lauf = subprocess.CompletedProcess([], 0, stdout="", stderr="")
+    assert _main_mit_lauf(monkeypatch, tmp_path, lauf) == 0
+    assert "Speicher:" not in capsys.readouterr().out
+
+
+def test_der_lauf_misst_die_gruppe_seines_kindes(monkeypatch, tmp_path):
+    """Am echten Prozessstart: Das Kind läuft länger als ein Abfrageintervall; die Messung liest
+    die Gruppe, die /proc/<pid>/cgroup des Kindes nennt – hier auf eine Fixture umgebogen,
+    weil das Kind ohne systemd-run in der Gruppe des Tests bleibt."""
+    (tmp_path / "memory.peak").write_text("1073741824\n")
+    (tmp_path / "memory.events").write_text("high 2\n")
+    monkeypatch.setattr(mr, "MUTMUT", Path(sys.executable))
+    monkeypatch.setattr(mr, "ABFRAGE_S", 0.05)
+    monkeypatch.setattr(mr, "_gruppe_des_laufs", lambda pid: tmp_path if pid else None)
+    lauf = mr._laufe("-c", "import time; time.sleep(0.3)", messen=True)
+    assert lauf.speicher == (1073741824, 2)
+
+
+def test_ohne_messauftrag_bleibt_der_lauf_ungemessen(monkeypatch, tmp_path):
+    """`show` und `tests-for-mutant` laufen ohne Speichergruppe – dort gäbe es nichts zu messen."""
+    (tmp_path / "memory.peak").write_text("1\n")
+    (tmp_path / "memory.events").write_text("high 0\n")
+    monkeypatch.setattr(mr, "MUTMUT", Path(sys.executable))
+    monkeypatch.setattr(mr, "ABFRAGE_S", 0.05)
+    monkeypatch.setattr(mr, "_gruppe_des_laufs", lambda pid: tmp_path)
+    assert mr._laufe("-c", "import time; time.sleep(0.3)").speicher is None
+
+
+def test_ohne_eigene_gruppe_bleibt_der_lauf_ungemessen(monkeypatch):
+    """Ohne systemd-run teilt das Kind die Gruppe des Aufrufers – deren Zahlen wären fremd."""
+    monkeypatch.setattr(mr, "MUTMUT", Path(sys.executable))
+    monkeypatch.setattr(mr, "ABFRAGE_S", 0.05)
+    lauf = mr._laufe("-c", "import time; time.sleep(0.3)", messen=True)
+    assert lauf.speicher is None
 
 
 @pytest.mark.aufrufpfad("mutmut-run")
@@ -460,7 +596,7 @@ def _lauf_mit(monkeypatch, tmp_path, ergebnisse, *argv,
         (tmp_path / "prozesscode").mkdir()
         (tmp_path / "prozesscode" / "a.py").write_text(quelle, encoding="utf-8")
     lauf = lauf or subprocess.CompletedProcess([], 0, stdout="", stderr="")
-    monkeypatch.setattr(mr, "_laufe", lambda *a: lauf)
+    monkeypatch.setattr(mr, "_laufe", lambda *a, **_: lauf)
     ausschnitte = []
 
     def fake_lies(ausschnitt):
@@ -654,12 +790,43 @@ def test_der_mutmut_prozess_laeuft_im_repo_mit_zeitdeckel_und_ohne_dumps(monkeyp
     beliebig lange. Das Core-Limit lässt sich im Mutantenbaum nicht am Kind prüfen: mutmut
     setzt es dort schon für den Testprozess, das Kind erbt es auch ohne `preexec_fn`."""
     aufrufe = []
-    monkeypatch.setattr(mr.subprocess, "run",
-                        lambda cmd, **kw: aufrufe.append((cmd, kw)) or "lauf")
-    assert mr._laufe("show", "x") == "lauf"
+
+    class Prozess:
+        args, returncode, pid = ["mutmut"], 0, 1
+
+        def communicate(self, timeout=None):
+            return "aus", "err"
+
+    monkeypatch.setattr(mr.subprocess, "Popen",
+                        lambda cmd, **kw: aufrufe.append((cmd, kw)) or Prozess())
+    lauf = mr._laufe("show", "x")
+    assert (lauf.args, lauf.returncode, lauf.stdout, lauf.stderr, lauf.speicher) == (
+        ["mutmut"], 0, "aus", "err", None)
     assert aufrufe == [([str(mr.MUTMUT), "show", "x"], {
-        "cwd": mr.ROOT, "capture_output": True, "text": True,
-        "timeout": mr.TIMEOUT_S, "preexec_fn": mr._ohne_core_dump})]
+        "cwd": mr.ROOT, "stdout": subprocess.PIPE, "stderr": subprocess.PIPE, "text": True,
+        "preexec_fn": mr._ohne_core_dump})]
+
+
+def test_ein_lauf_ueber_dem_zeitdeckel_wird_beendet(monkeypatch):
+    """Ohne Deckel hinge ein Volllauf beliebig lange."""
+    beendet = []
+
+    class Haengt:
+        args, returncode, pid = ["mutmut"], None, 1
+
+        def communicate(self, timeout=None):
+            if beendet:
+                return "", ""
+            raise subprocess.TimeoutExpired("mutmut", timeout)
+
+        def kill(self):
+            beendet.append(True)
+
+    monkeypatch.setattr(mr.subprocess, "Popen", lambda cmd, **kw: Haengt())
+    monkeypatch.setattr(mr, "TIMEOUT_S", 0)
+    with pytest.raises(subprocess.TimeoutExpired):
+        mr._laufe("run")
+    assert beendet == [True]
 
 
 def test_das_core_limit_wird_auf_eins_gesetzt_und_das_harte_bleibt(monkeypatch):

@@ -10,7 +10,11 @@ Je Datei der Scheibe: Zeichen und wie oft sie in den jüngsten Sessions geladen 
 (Hauptsession und Subagenten getrennt; ein Log zählt einmal). Geladen heißt: Read der Datei,
 Aufruf des Skills, Spawn eines Subagenten dieses Typs oder einer ihrer Anker kam in den Kontext
 (wie bei regelquellen, über den ganzen Log statt seit dem letzten Compact). Je Abschnitt mit
-Anker: Zeichen, Zahl der LL und der CM, die ihn nennen, und eingehende Verweise.
+Anker: Zeichen, Zahl der CM, die ihn nennen, eingehende Verweise, die IDs der LL, die ihn nennen,
+und darunter seine Änderungsgeschichte – je Commit, der eine seiner heutigen Zeilen berührte
+(`git log -L`): Hash, Datum, Modell(e) aus `Co-Authored-By`, hinzugefügte und entfernte Zeilen.
+Im Kopf das heutige Modell und seit wann (Commit und Session), damit ablesbar ist, welche Fassung
+und welche LL unter einem älteren Modell entstanden.
 
 Grenzen (bewusst):
 - Geladen ist nicht angewendet, und ein fehlender LL-Bezug belegt keine Wirkungslosigkeit –
@@ -24,8 +28,11 @@ Grenzen (bewusst):
 - Die laufende Session liegt im Fenster: Die Retro selbst lädt Kaizen-Skill, process.md und
   principles.md mit. Sortiert wird nach letzter Änderung des Logs.
 - LL nennen einen Anker unter dem Namen, den er damals trug; ein umbenannter zählt dort nicht.
-- Keine Herkunft (Prüfpunkt „Herkunft und Wirkung"): 326 Anker kamen mit einem Sammel-Commit (26e2429, S124), die Anker-Zeile
-  sagt nichts über das Alter der Regel. Herkunft per `git log -S '<kennzeichnender Satz>'`.
+- Geschichte: `git log -L` über die Zeilen des Abschnitts im letzten Commit (uncommittete
+  Abschnitte haben keine). Es folgt keinem Umzug zwischen Dateien – der älteste Commit ist dann
+  der Umzug, nicht die Entstehung (markiert als Einstieg; weiter per `git log -S '<Satz>'`). Der
+  Sammel-Commit 26e2429 (S124) setzte 326 Anker; er erscheint je Abschnitt als +1. Frühe Commits
+  bündeln mehrere Sessions; zwei Commits tragen keinen Trailer.
 
 Beispiele:
   python3 -m prozesscode.regel-inventur                  # fällige Scheibe
@@ -179,31 +186,122 @@ class Bezuege:
     """Wie oft LL, CM und andere Dateien einen Anker nennen – ganz, nicht nur seinen Anfang."""
 
     def __init__(self, ll_texte: list[str], cm_text: str, bestand_texte: dict[str, str]):
-        self._ll = [text[von:bis] for text in ll_texte
-                    for von, bis in lessons_entry.entry_spans(text).values()]
+        self._ll = [(lid, text[von:bis]) for text in ll_texte
+                    for lid, (von, bis) in lessons_entry.entry_spans(text).items()]
         self._cm = [block for *_kopf, block in cm.eintraege(cm_text)]
         if not self._ll or not self._cm:
             raise Unvollstaendig(KEINE_EINTRAEGE)
         self._verweise = Counter((ziel, datei) for datei, text in bestand_texte.items()
                                  for ziel, _nr, _pfad in anchors.verweise_aus(datei, text))
 
-    def je_anker(self, anker: str, eigene_datei: str) -> tuple[int, int, int]:
+    def je_anker(self, anker: str, eigene_datei: str) -> tuple[list[str], int, int]:
+        """(IDs der LL, Zahl der CM, Zahl der Verweise), die diesen Anker nennen."""
         # Verweise aus der eigenen Datei (Inhaltstabelle, Rückverweise) zählen nicht.
         verweise = sum(n for (ziel, datei), n in self._verweise.items()
                        if ziel == anker and datei != eigene_datei)
-        return (sum(1 for e in self._ll if regelquellen.genannt(anker, e)),
+        return (sorted({lid for lid, e in self._ll if regelquellen.genannt(anker, e)}),
                 sum(1 for e in self._cm if regelquellen.genannt(anker, e)), verweise)
 
 
-def _datei_zeilen(datei: str, text: str, ladung_: Ladung, bezuege: Bezuege) -> list[str]:
+class Aenderung(NamedTuple):
+    commit: str
+    datum: str
+    modelle: str
+    plus: int
+    minus: int
+
+
+class Modellstand(NamedTuple):
+    modell: str
+    commit: str
+    datum: str
+    session: str
+
+
+SATZ, FELD = "\x1e", "\x1f"
+TRAILER = "%(trailers:key=Co-Authored-By,valueonly,separator=;)"
+_SESSION_ENDE = re.compile(r"^Session-Ende:\s*S?(\d+)", re.M)
+
+
+def _modelle(trailer: str) -> str:
+    """„Claude Opus 5.5 <…>;…" → „Opus 5.5" – mehrere mit +, ohne Trailer ausgewiesen."""
+    namen = [re.sub(r"\s*<[^>]*>$", "", teil.strip()).removeprefix("Claude ")
+             for teil in trailer.split(";") if teil.strip()]
+    return "+".join(dict.fromkeys(namen)) or OHNE_TRAILER
+
+
+def geschichte(root: Path, datei: str, von: int, bis: int) -> list[Aenderung]:
+    """Jeder Commit, der eine der Zeilen von..bis (1-basiert, in HEAD) berührte, jüngster zuerst."""
+    ausgabe = repo_kontext.git(root, "log", f"-L{von},{bis}:{datei}", "--date=short",
+                               f"--format={SATZ}%h{FELD}%ad{FELD}{TRAILER}")
+    aenderungen = []
+    for satz in ausgabe.split(SATZ)[1:]:
+        kopf, _, diff = satz.partition("\n")
+        commit, datum, trailer = kopf.split(FELD)
+        zeilen = diff.splitlines()
+        # Die Kopfzeilen des Diffs (--- a/…, +++ b/…) stehen vor dem ersten Hunk; `git log -L`
+        # zeigt je Commit mindestens einen
+        rumpf = zeilen[next(i for i, z in enumerate(zeilen) if z.startswith("@@ ")):]
+        aenderungen.append(Aenderung(commit, datum, _modelle(trailer),
+                                     sum(z.startswith("+") for z in rumpf),
+                                     sum(z.startswith("-") for z in rumpf)))
+    return aenderungen
+
+
+def historie(root: Path, datei: str) -> dict[str, list[Aenderung]]:
+    """Anker → Geschichte, für die Abschnitte der Datei im letzten Commit.
+
+    Die Zeilen kommen aus HEAD, nicht aus dem Arbeitsbaum: `git log -L` rechnet mit HEAD, und
+    uncommittete Zeilen verschöben den Bereich still auf einen anderen Abschnitt."""
+    if not repo_kontext.git(root, "ls-tree", "HEAD", datei).strip():
+        return {}
+    text = repo_kontext.git(root, "show", f"HEAD:{datei}")
+    ergebnis = {}
+    for abschnitt in doc.toc(text):
+        if abschnitt["anker"]:
+            erste, erste_nach = doc.grenzen(abschnitt["anker"], text)
+            ergebnis[abschnitt["anker"]] = geschichte(root, datei, erste + 1, erste_nach)
+    return ergebnis
+
+
+def modell_seit(root: Path) -> Modellstand | None:
+    """Das Modell des jüngsten Commits mit Trailer und sein ältester Commit in Folge.
+
+    Session ist die nächste Session-Ende-Marke ab diesem Commit – frühe Commits bündeln mehrere."""
+    ausgabe = repo_kontext.git(root, "log", "--date=short",
+                               f"--format={SATZ}%h{FELD}%ad{FELD}{TRAILER}{FELD}%B")
+    stand, session = None, "–"
+    for satz in ausgabe.split(SATZ)[1:]:
+        commit, datum, trailer, nachricht = satz.split(FELD)
+        if marke := _SESSION_ENDE.search(nachricht):
+            session = f"S{marke.group(1)}"
+        if not trailer.strip():
+            continue
+        if stand is not None and _modelle(trailer) != stand.modell:
+            break
+        stand = Modellstand(_modelle(trailer), commit, datum, session)
+    return stand
+
+
+def _geschichte_zeilen(aenderungen: list[Aenderung] | None) -> list[str]:
+    if aenderungen is None:
+        return [NICHT_COMMITTET]
+    # Ein Abschnitt im letzten Commit hat mindestens den Commit, der ihn anlegte
+    zeilen = [AENDERUNG.format(**a._asdict()) for a in aenderungen]
+    return zeilen[:-1] + [zeilen[-1] + EINSTIEG]
+
+
+def _datei_zeilen(datei: str, text: str, ladung_: Ladung, bezuege: Bezuege,
+                  historie_: dict[str, list[Aenderung]]) -> list[str]:
     zeilen = [DATEI.format(pfad=datei, zeichen=len(text),
                            haupt=f"{ladung_.haupt.get(datei, 0)}/{ladung_.n_haupt}",
                            sub=f"{ladung_.sub.get(datei, 0)}/{ladung_.n_sub}")]
     for abschnitt in doc.toc(text):
-        if abschnitt["anker"]:
-            ll, cms, verweise = bezuege.je_anker(abschnitt["anker"], datei)
-            zeilen.append(ABSCHNITT.format(anker=abschnitt["anker"], zeichen=abschnitt["zeichen"],
-                                           ll=ll, cm=cms, verweise=verweise))
+        if anker := abschnitt["anker"]:
+            ll, cms, verweise = bezuege.je_anker(anker, datei)
+            zeilen.append(ABSCHNITT.format(anker=anker, zeichen=abschnitt["zeichen"],
+                                           ll=", ".join(ll) or "–", cm=cms, verweise=verweise))
+            zeilen += _geschichte_zeilen(historie_.get(anker))
     return zeilen
 
 
@@ -221,9 +319,11 @@ def bericht(root: Path, name: str, zuletzt: str | None, dateien: list[str], sess
     ausgelassen = AUSGELASSEN.format(n=ladung_.ausgelassen) if ladung_.ausgelassen else ""
     zeilen = [KOPF.format(name=name, nr=list(SCHEIBEN).index(name) + 1, gesamt=len(SCHEIBEN),
                           zuletzt=zuletzt or "–"),
-              LADUNG.format(n=sessions, ausgelassen=ausgelassen), SPALTEN]
+              LADUNG.format(n=sessions, ausgelassen=ausgelassen),
+              MODELL.format(**stand._asdict()) if (stand := modell_seit(root)) else MODELL_UNBEKANNT,
+              SPALTEN]
     for datei in dateien:
-        zeilen += _datei_zeilen(datei, _lies(root / datei), ladung_, bezuege)
+        zeilen += _datei_zeilen(datei, _lies(root / datei), ladung_, bezuege, historie(root, datei))
     return zeilen + [GRENZEN]
 
 
@@ -278,12 +378,19 @@ HILFE_UEBERSICHT = "alle Scheiben mit Umfang"
 KOPF = "Regel-Inventur – Scheibe „{name}“ ({nr}/{gesamt}); zuletzt geprüft: {zuletzt}"
 LADUNG = "Geladen in den jüngsten {n} Sessions (Hauptlogs | Subagenten-Logs){ausgelassen}:"
 AUSGELASSEN = "; {n} Logs ohne gerendertes Format nicht gezählt"
-SPALTEN = f"{'Datei / Abschnitt':<62} {'Zeichen':>8} {'Haupt':>7} {'Sub':>7}   LL  CM  Verw."
+MODELL = ("Heutiges Modell: {modell} seit {commit} vom {datum} (Session {session}) – was davor "
+          "entstand, schrieb ein anderes Modell.")
+MODELL_UNBEKANNT = "Heutiges Modell: unbekannt – kein Commit trägt Co-Authored-By."
+SPALTEN = f"{'Datei / Abschnitt':<62} {'Zeichen':>8} {'Haupt':>7} {'Sub':>7}   CM  Verw.  LL"
 DATEI = "{pfad:<62} {zeichen:>8} {haupt:>7} {sub:>7}"
 # Die Spalten Haupt und Sub bleiben je Abschnitt leer: Geladen wird gezählt je Datei.
-ABSCHNITT = "  {anker:<60} {zeichen:>8}" + " " * 16 + "  {ll:>3} {cm:>3} {verweise:>5}"
+ABSCHNITT = "  {anker:<60} {zeichen:>8}" + " " * 16 + "  {cm:>3} {verweise:>5}  {ll}"
+AENDERUNG = "      {commit} {datum} {modelle:<14} +{plus} −{minus}"
+EINSTIEG = "  ← Einstieg: Herkunft ggf. älter (Umzug?) – git log -S"
+NICHT_COMMITTET = "      (noch nicht committet – keine Geschichte)"
+OHNE_TRAILER = "ohne Trailer"
 GRENZEN = ("Rohdaten, kein Urteil – geladen ist nicht angewendet; ein fehlender LL-Bezug belegt keine "
-           "Wirkungslosigkeit; Herkunft per git log -S auf einen kennzeichnenden Satz (Grenzen: --help).")
+           "Wirkungslosigkeit; die Geschichte folgt keinem Umzug zwischen Dateien (Grenzen: --help).")
 UEBERSICHT = "{name:<20} {dateien:>3} Dateien {zeichen:>8} Zeichen  {marke}"
 FAELLIG = "← fällig"
 ZULETZT = "(zuletzt geprüft)"

@@ -35,7 +35,8 @@ Sperrklinke, Testlauf nach einer Freigabe. **Nicht erfasst** wird, was der Hande
 bemerkt, bevor es seine Arbeit verlässt – im Entwurf, im Arbeitsbaum, in der eigenen
 Gesamtprüfung vor dem Commit, im eigenen TDD-Lauf vor der Freigabe; bei einem Subagenten alles,
 was er in seinem Lauf vor dem Report selbst fängt. Trifft so ein Fall eine Maßnahme, wird der
-Rückfall trotzdem an ihr vermerkt (eine Zeile), wie bei einer Abweichung ohne Schaden; wäre er
+Rückfall trotzdem an ihr vermerkt – als Kurzeintrag „S\<NNN\> selbst gefangen – \<ein Satz\>" im
+Feld **Rückfälle** –, wie bei einer Abweichung ohne Schaden; wäre er
 mit vertretbarem Aufwand mechanisch zu verhindern gewesen ([Rückblick](#KPR-arbeitsende)), geht er als Abweichung mit Ursache und Folge in den
 Session-Commit ([Umwege](../../.claude/skills/closing-session/SKILL.md#CLS-umwege)).
 Ob ein erfasster Defekt eine Maßnahme braucht, entscheidet die [Wahl der Maßnahme](#KPR-massnahme)
@@ -289,7 +290,8 @@ SRE-Book). Sonst kommt in der Retro zu viel auf einmal zur Entscheidung. Zwei ge
   Reaktion darauf entscheidet die Retro ([Rückfall](#KPR-rueckfall)).
 - **Rückfall sofort vermerken, unabhängig vom Track:** Tritt die Situation ein, die eine Maßnahme
   verhindern soll, wird das sofort an der Maßnahme vermerkt – gleich ob mit Schaden und ob als LL
-  oder OBS erfasst. Sonst sähe eine Maßnahme rückfallfrei aus, deren Lücke sich nur in einer
+  oder OBS erfasst: die ID im Feld **Rückfälle**, ohne Fallschilderung (die steht in der Lesson;
+  Format: Kopf von `countermeasures.md`). Sonst sähe eine Maßnahme rückfallfrei aus, deren Lücke sich nur in einer
   Abweichung ohne Schaden zeigte (S154: Ein Subagent übersprang die Test-Freigabe; der Blob-Anker
   der zugehörigen Maßnahme erkennt nur Teständerungen nach einer Freigabe, nicht eine ausgelassene).
 - **Ohne Maßnahme bleibt ein Defekt nur aus einem dieser Gründe:** (a) **kein zuverlässiger Fix
@@ -598,8 +600,9 @@ zurückstellt – eine behauptete Arbeit. Mit Story-Filter fielen sie ganz herau
 vorgelegt – eine behauptete Vollständigkeit. Den Schnitt macht deshalb nicht die Story, sondern
 die **Phase**: Jeder Lauf trägt eine, und beansprucht wird nur, was das Projekt erreicht hat.
 Die Story bleibt Sortierkriterium (sie kommt zuerst, damit eine Story am Stück gebaut wird),
-nicht Filter. Was danach noch offen ist, meldet `ungeclusterte-szenarien` – und zwar als das,
-was es ist: eingeplant, aber ohne Lauf-Clustering.
+nicht Filter. Szenarien ohne Lauf-Clustering meldet `ungeclusterte-szenarien` – als das, was sie
+sind: eingeplant, aber ungeclustert. Es schneidet wie der Resolver nach erreichter Phase; ein
+Szenario einer späteren Phase erschiene sonst als anstehende Arbeit.
 
 **Warum der Drain nicht an der Backlog-Größe hängt:** s. [„Lanes und Trigger"](#KPR-lanes-trigger) oben.
 
@@ -873,9 +876,11 @@ und die Retro nennt sie ausdrücklich, sofern sie nicht schon beim Auftreten fie
   Dauerrisiko eines Urteils, das sich nicht mechanisieren lässt, und der Rückfall wurde von einem
   nachgelagerten Gate gefangen).
 
-Ein Nachtrag, der den Rückfall nur verzeichnet und mit „Bleibt AKTIV" endet, ist keine dieser
-beiden. Grund: So wuchsen Maßnahmen wie CM-S064-1 auf rund zehn Rückfall-Nachträge an, ohne dass
-sich an ihrer Form etwas änderte.
+Die Entscheidung steht als eine Zeile im Feld **Reaktionen** der Maßnahme (`- S<NNN>: verschärft –
+…` bzw. `begründet beibehalten – <Grund>`), den Fall selbst trägt die Lesson. Ein Vermerk, der den
+Rückfall nur verzeichnet und mit „Bleibt AKTIV" endet, ist keine dieser beiden. Grund: So wuchsen
+Maßnahmen zu Changelogs – CM-S064-1 auf rund 19.000 Zeichen mit zehn Session-Nachträgen, die die
+Lessons wiederholten, ohne dass sich an ihrer Form etwas änderte.
 
 <a id="KPR-obsolet"></a>
 ## Obsolet-Kriterien für Countermeasures

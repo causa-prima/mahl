@@ -412,32 +412,105 @@ CROSS_FEATURE = (
 
 
 def test_uncluster_scenario_is_reported_regardless_of_story_tag():
-    anzahl, befunde = agenda.ungeclusterte_szenarien([("cross.feature", CROSS_FEATURE)], set())
+    anzahl, befunde = agenda.ungeclusterte_szenarien([("cross.feature", CROSS_FEATURE)], set(), "V1")
     assert anzahl == 1
     assert any("Waise" in z for z in befunde)
     assert any("nie geclustert" in z for z in befunde)
 
 
 def test_clustered_story_scenario_is_not_unplanned():
-    assert agenda.ungeclusterte_szenarien([("s.feature", STORY_FEATURE)], set())[0] == 0
+    assert agenda.ungeclusterte_szenarien([("s.feature", STORY_FEATURE)], set(), "V1")[0] == 0
 
 
 def test_story_scenario_without_a_run_tag_is_unplanned():
     ohne_run = "@US-904\nFeature: Zutaten\n\n  # @phase: SKELETON\n\n  Scenario: Ungeclustert\n    Given x\n"
-    anzahl, befunde = agenda.ungeclusterte_szenarien([("s.feature", ohne_run)], set())
+    anzahl, befunde = agenda.ungeclusterte_szenarien([("s.feature", ohne_run)], set(), "SKELETON")
     assert anzahl == 1
     assert any("nie geclustert" in z for z in befunde)
 
 
 def test_implemented_scenarios_are_not_reported():
     """Erledigtes ist kein offener Plan – sonst stünde die Meldung für immer da."""
-    assert agenda.ungeclusterte_szenarien([("cross.feature", CROSS_FEATURE)], {"Waise"})[0] == 0
+    assert agenda.ungeclusterte_szenarien([("cross.feature", CROSS_FEATURE)], {"Waise"}, "V1")[0] == 0
 
 
 def test_no_findings_yields_no_stub():
     assert callable(agenda.modul_ungeclusterte_szenarien)  # Modul existiert
-    anzahl, befunde = agenda.ungeclusterte_szenarien([], set())
+    anzahl, befunde = agenda.ungeclusterte_szenarien([], set(), "V1")
     assert anzahl == 0 and befunde == []
+
+
+# OBS-S164-1: In SKELETON meldete der Stub acht Szenarien aus V1 und MVP, der User las sie als
+# anstehende Arbeit. Gemeldet wird nur, was das Projekt erreicht hat – derselbe Schnitt wie im
+# Resolver (`next_run.next_run_global`): ohne Phase gilt ein Szenario als erreicht.
+MVP_FEATURE = "@CROSS-resilience\nFeature: Fehlerfälle\n\n  # @phase: MVP\n\n  Scenario: Später\n    Given x\n"
+OHNE_PHASE = "@CROSS-x\nFeature: Ohne Phase\n\n  Scenario: Phasenlos\n    Given x\n"
+
+
+@pytest.mark.parametrize(("projektphase", "erwartet"), [
+    ("SKELETON", 0),  # Phase noch nicht erreicht → kein Befund
+    ("MVP", 1),       # genau erreicht
+    ("V1", 1),        # überschritten
+    (None, 1),        # Projektphase unbekannt → nichts zurückhalten, wie der Resolver
+])
+def test_scenarios_of_an_unreached_phase_are_not_reported(projektphase, erwartet):
+    anzahl, befunde = agenda.ungeclusterte_szenarien([("r.feature", MVP_FEATURE)], set(), projektphase)
+    assert anzahl == erwartet
+    assert any("Später" in z for z in befunde) == bool(erwartet)
+
+
+def test_scenario_without_phase_counts_as_reached():
+    anzahl, _ = agenda.ungeclusterte_szenarien([("x.feature", OHNE_PHASE)], set(), "SKELETON")
+    assert anzahl == 1
+
+
+def test_reached_and_unreached_files_are_separated():
+    dateien = [("r.feature", MVP_FEATURE), ("x.feature", OHNE_PHASE)]
+    anzahl, befunde = agenda.ungeclusterte_szenarien(dateien, set(), "SKELETON")
+    assert anzahl == 1
+    assert not any("r.feature" in z for z in befunde)
+
+
+def test_open_scenarios_of_several_files_add_up():
+    dateien = [("r.feature", MVP_FEATURE), ("x.feature", OHNE_PHASE)]
+    anzahl, _ = agenda.ungeclusterte_szenarien(dateien, set(), "V1")
+    assert anzahl == 2
+
+
+def _repo_mit_features(tmp_path, monkeypatch, phase: str, **features: str) -> None:
+    """Echter Aufrufpfad des Moduls: Feature-Dateien und AGENT_MEMORY im Bestandsformat."""
+    (tmp_path / "features").mkdir()
+    for name, text in features.items():
+        (tmp_path / "features" / f"{name}.feature").write_text(text, encoding="utf-8")
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "AGENT_MEMORY.md").write_text(
+        f"# Agent Memory\n\n**Phase:** {phase} 🔄\n**Aktuelle Story:** US-602 (Rezepte)\n", encoding="utf-8")
+    monkeypatch.setattr(agenda, "ROOT", tmp_path)
+    monkeypatch.setattr(import_module("prozesscode.next_run"), "_gather_implemented", lambda: set())
+
+
+def test_modul_reads_the_project_phase_from_agent_memory(tmp_path, monkeypatch):
+    _repo_mit_features(tmp_path, monkeypatch, "SKELETON", r=MVP_FEATURE, x=OHNE_PHASE)
+    block = agenda.modul_ungeclusterte_szenarien()
+    assert block.stub == "Ungeclusterte Szenarien: 1 offen, ohne `# @run-N` – je ein Einzel-Lauf"
+    assert block.inhalt.splitlines()[-2:] == [
+        "  x.feature (kein `# @run-N` – nie geclustert):",
+        "    - „Phasenlos\"",
+    ]
+
+
+def test_modul_is_silent_when_only_unreached_phases_are_open(tmp_path, monkeypatch):
+    _repo_mit_features(tmp_path, monkeypatch, "SKELETON", r=MVP_FEATURE)
+    assert agenda.modul_ungeclusterte_szenarien().stub == ""
+
+
+def test_der_drain_block_traegt_den_drain_satz_als_inhalt():
+    """Der Inhalt ist die `obs-drain`-Ausgabe, gleich ob der Drain den Slot gerade beansprucht.
+    Am echten Bestand: Bis S169 prüfte das nur die gerenderte Agenda – und nur, solange der
+    Backlog den Drain auslöste."""
+    block = agenda.modul_obs_drain()
+    assert block.inhalt == agenda._modulausgabe("obs-drain")
+    assert block.inhalt.startswith("OBS-Drain – Backlog:")
 
 
 # --- Nächster Lauf und Phasenstand -------------------------------------------
@@ -466,7 +539,8 @@ def test_faelliger_lauf_beansprucht_die_aufgabe(monkeypatch):
     block = agenda.modul_next_run()
     assert block.beansprucht
     assert block.inhalt == ("Nächster fälliger Lauf (wie im Zustandskopf):\n  " + FAELLIGER_LAUF.strip()
-                            + "\n→ Skill `implementing-scenario` (ein Lauf pro Durchlauf).")
+                            + "\n→ Skill `implementing-scenario` (ein Lauf pro Durchlauf, "
+                              "vermerkte Bündel gemeinsam).")
     assert block.stub == "Nächster Lauf: fällig"
 
 

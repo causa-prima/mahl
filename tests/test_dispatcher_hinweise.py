@@ -3,7 +3,8 @@
 Die Checks selbst haben eigene Tests. Hier stehen Attrappen an ihrer Stelle, damit sichtbar
 wird, was der Dispatcher entscheidet: ob nach einem werfenden Check die übrigen noch laufen,
 unter welchem Namen eine Auslösung ins Guard-Protokoll geht und wie die Hinweise bei Claude
-Code ankommen (Exit 2, stderr).
+Code ankommen (`additionalContext`, Exit 0 – nicht Exit 2: Den beschriftet Claude Code als
+„blocking error", obwohl der Edit ausgeführt ist, OBS-S166-2).
 """
 import io
 import json
@@ -13,6 +14,7 @@ from importlib import import_module
 import pytest
 
 from prozesscode.hooks.checks import guard_log
+from tests.conftest import kontext_hinweis
 
 dispatcher = import_module("prozesscode.hooks.check-code-quality-nonblocking")
 
@@ -42,11 +44,19 @@ def test_nach_einem_werfenden_check_laufen_die_uebrigen_weiter(monkeypatch, caps
     """Sonst fiele mit einem kaputten Check jeder spätere aus – darunter die Werkzeug-Suite."""
     code = _lauf(monkeypatch, [_check("prozesscode.hooks.checks.kaputt", wirft="kein Zugriff"),
                                _check("prozesscode.hooks.checks.spaeter", meldet=["Hinweis"])])
-    fehler = capsys.readouterr().err
-    assert code == 2
-    assert "check-code-quality-nonblocking: Fehler in prozesscode.hooks.checks.kaputt: " \
-           "kein Zugriff" in fehler
-    assert "Hinweis" in fehler
+    hinweis = kontext_hinweis(capsys)
+    assert code == 0
+    assert dispatcher.CHECK_FEHLER.format(modul="prozesscode.hooks.checks.kaputt",
+                                    fehler="kein Zugriff") in hinweis
+    assert "Hinweis" in hinweis
+
+
+def test_ein_werfender_check_allein_kommt_als_werkzeugfehler_an(monkeypatch, capsys):
+    """Vorher stand der Absturz auf stderr und war nur sichtbar, wenn ein anderer Check meldete.
+    Im Kontext des Agenten muss er als Werkzeugfehler erkennbar sein, nicht als Befund zum Edit."""
+    _lauf(monkeypatch, [_check("prozesscode.hooks.checks.kaputt", wirft="kein Zugriff")])
+    assert kontext_hinweis(capsys) == dispatcher.CHECK_FEHLER.format(
+        modul="prozesscode.hooks.checks.kaputt", fehler="kein Zugriff")
 
 
 def test_protokolliert_eine_ausloesung_unter_dem_letzten_namensteil(monkeypatch):
@@ -58,13 +68,13 @@ def test_protokolliert_eine_ausloesung_unter_dem_letzten_namensteil(monkeypatch)
 
 def test_trennt_hinweise_durch_eine_linie(monkeypatch, capsys):
     _lauf(monkeypatch, [_check("prozesscode.hooks.checks.a", meldet=["erster", "zweiter"])])
-    assert capsys.readouterr().err == "erster\n" + "─" * 60 + "\nzweiter\n"
+    assert kontext_hinweis(capsys) == "erster\n" + "─" * 60 + "\nzweiter"
 
 
 @pytest.mark.parametrize("stdin", [json.dumps(EINGABE), "kein JSON", "[1, 2]"])
-def test_ohne_hinweis_endet_er_mit_exit_0(monkeypatch, stdin):
-    """Exit 2 hieße für Claude Code: Hinweis da. Ohne Eingabe gibt es auch keinen."""
+def test_ohne_hinweis_gibt_er_nichts_aus(monkeypatch, capsys, stdin):
     assert _lauf(monkeypatch, [_check("prozesscode.hooks.checks.still")], stdin) == 0
+    assert capsys.readouterr().out == ""
 
 
 def test_unlesbare_eingabe_nennt_den_grund_auf_stderr(monkeypatch, capsys):

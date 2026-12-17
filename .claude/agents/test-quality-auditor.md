@@ -49,14 +49,15 @@ PRÜFPUNKTE:
 
 Abschluss: Zusammenfassung (Anzahl ❌/⚠️/✅) + konkrete Verbesserungsvorschläge.
 
-Kontext (lese diese Dateien ZUERST und vollständig, bevor du reviewst – mit dem Read-Tool, je Datei ein
-Aufruf, nicht per Bash `cat`/`head`: eine große Bash-Ausgabe, erst recht gebündelt mit einem Diff, legt
-Claude Code in einer Datei ab und zeigt nur eine kurze Vorschau. Steht dort „Output too large … saved to
-<pfad>", lies `<pfad>` mit Read):
-- Kernprinzipien: [Design Philosophy](../../docs/reference/architecture.md#ARC-design-philosophy)
-- C#-Tests: docs/guidelines/coding-guideline-csharp.md
-- TypeScript-Tests: docs/guidelines/coding-guideline-typescript.md
-- Tests für Prozess-Code (`tests/`): docs/guidelines/coding-guideline-python.md
+Kontext – **nicht lesen**, ein Hook hat ihn vollständig an deinen Auftrag gehängt (Block
+„=== Pflichtlektüre"); er gilt wie gelesen:
+- immer: Kernprinzipien ([Design Philosophy](../../docs/reference/architecture.md#ARC-design-philosophy))
+- je nach Diff, vom Orchestrator genannt: C#-Tests `docs/guidelines/coding-guideline-csharp.md`,
+  TypeScript-Tests `docs/guidelines/coding-guideline-typescript.md`, Tests für Prozess-Code (`tests/`)
+  `docs/guidelines/coding-guideline-python.md`
+
+Fehlt im Block eine Guideline, die dein Diff braucht, lies sie mit Read (je Datei ein Aufruf, nicht
+per Bash `cat` – große Ausgaben zeigt Claude Code nur als Vorschau) und vermerke das im Bericht.
 
 Bei Prozess-Code-Tests entfallen US-Tag, Szenario-Bindung und Traceability – es gibt keine
 Story. Die tragende Frage ist stattdessen: Würde der Test rot, wenn der geprüfte Mechanismus

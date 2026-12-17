@@ -475,13 +475,44 @@ WRONG_APPROACH_PATTERNS: list[tuple[re.Pattern[str], str]] = [
 # Scripte, die inhaltliche Einträge in versionierte Projektdokumente schreiben.
 #
 # Sie sind fachlich erwünscht – sie garantieren die Eintragsform und ersparen den vom Harness
-# erzwungenen Vor-Edit-Read der ganzen Datei. Genau dadurch umgehen sie aber den Freigabe-Dialog,
-# den `Edit`/`Write` auslösen: Der geschriebene Text liefe sonst nirgends am User vorbei. Deshalb
-# `ask` statt `allow`. Der Prompt nennt, was angefasst wird (`tracker_preview`); die Änderung
-# selbst zeigt der Mod `tracker-diff` im Pane daneben.
+# erzwungenen Vor-Edit-Read der ganzen Datei. Genau dadurch umgehen sie aber die Edit-Prüfkette.
+# Ein `ask` mit Diff gab der User ungelesen frei. Deshalb entscheidet eine Vorprüfung
+# (`_tracker_schreiben`): ohne Befund erlaubt, mit Befund abgewiesen; `ask` nur, wo sie nichts
+# belegen kann.
 #
 # Bewusst NICHT hier: rein mechanische Umbauten ohne neuen Text (`obs-archive.py` verschiebt
 # aufgelöste Einträge ins Archiv) und alle `get`-Unterbefehle (read-only).
+_TRACKER_GEPRUEFT = "Tracker-Schreibbefehl: Werkzeug und Doku-Prüfungen ohne Befund (tracker_diff)."
+_TRACKER_ABGEWIESEN = ("Tracker-Schreibbefehl abgewiesen – das Werkzeug scheitert oder eine "
+                       "Doku-Prüfung schlägt am neuen Inhalt an. Befehl korrigieren:\n\n")
+
+
+def _tracker_schreiben(command: str, reason: str, nur_lesend: bool) -> tuple[str, str, str]:
+    """Erlauben ohne Rückfrage, wenn die Vorprüfung nichts findet. Die Vorprüfung ist
+    `tracker_diff.befund`: Das Werkzeug läuft mit abgefangenem Schreiben, der neue Inhalt geht
+    durch die Edit-Prüfkette.
+
+    Zurück zur Rückfrage, wo die Prüfung nichts belegt: für Auditoren (dort wird sie zum Deny),
+    bei Shell-Auswertung im Argument (läuft vor dem Script, ungeprüft), wenn die Vorprüfung den
+    Befehl nicht erkennt oder wirft.
+    """
+    rueckfrage = ("ask", _mit_vorschau(command, reason), "WRITE_ACCESS")
+    if nur_lesend or tracker_preview is None or tracker_preview.metazeichen(command):
+        return rueckfrage
+    try:
+        from .. import tracker_diff  # lokal: zieht die ganze Edit-Prüfkette nach
+        befund = tracker_diff.befund(command)
+    except Exception:  # noqa: BLE001 – eine gescheiterte Vorprüfung darf nie still erlauben
+        return rueckfrage
+    if befund is None:
+        return rueckfrage
+    if befund["fehler"]:
+        return ("deny", _TRACKER_ABGEWIESEN + befund["fehler"], "WRITE_ACCESS_ABGEWIESEN")
+    # Eigener Schlüssel: Im Guard-Log trennt er die belegten Läufe von den Rückfällen auf die
+    # Rückfrage (WRITE_ACCESS) – deren Rate zeigt, ob die Vorprüfung still ausfällt.
+    return ("allow", _TRACKER_GEPRUEFT, "WRITE_ACCESS_GEPRUEFT")
+
+
 def _mit_vorschau(command: str, reason: str) -> str:
     """Stellt dem Freigabe-Grund die Kopfzeile aus `tracker_preview` voran (OBS-S116-1).
 
@@ -499,9 +530,9 @@ def _mit_vorschau(command: str, reason: str) -> str:
 
 _TRACKER_KETTE_HINT = (
     "Tracker-Schreibbefehle (obs/lessons/td/oq add|set|remove) nur als einzelnen Bash-Aufruf: "
-    "Den Diff der Änderung zeigt der Mod `tracker-diff` nur für einen Befehl, der allein steht – "
-    "in einer Kette gäbe der User ohne Diff frei. Den Tracker-Befehl allein aufrufen, die "
-    "übrigen Befehle in einem eigenen Aufruf davor oder danach."
+    "Die Vorprüfung (Werkzeug + Doku-Prüfungen) rechnet nur einen Befehl durch, der allein "
+    "steht. Den Tracker-Befehl allein aufrufen, die übrigen Befehle in einem eigenen Aufruf "
+    "davor oder danach."
 )
 
 # Ein echtes Hilfe-Argument: eigenständiges Token, nicht Teil eines längeren Wortes.
@@ -528,6 +559,10 @@ WRITE_ACCESS_PATTERNS: list[tuple[re.Pattern[str], str]] = [
     ),
 ]
 
+# Ein Rekursiv-Flag irgendwo im Befehl: gebündelt (`-rf`, `-fR`), einzeln an späterer Stelle
+# (`rm -f -r`, `rm x -r` – GNU rm nimmt Optionen auch nach den Operanden) oder lang.
+_REKURSIV = r'\s(?:-[a-zA-Z]*[rR]|--recursive\b)'
+
 DESTRUCTIVE_PATTERNS: list[tuple[re.Pattern[str], str, str]] = [
     (
         re.compile(r'\bfind\b.*\s-delete\b'),
@@ -539,11 +574,14 @@ DESTRUCTIVE_PATTERNS: list[tuple[re.Pattern[str], str, str]] = [
         "Destruktiver Befehl.",
         'find ... -exec rm|bash|sh|dash|ksh',
     ),
+    # Das Flag an jeder Stelle (`rm -rf`, `rm -f -r`, `rm x -r`, `--recursive`), auch hinter
+    # `git` oder `xargs`. Unverankert ohne Fehlalarm-Risiko: Die Allow-Liste läuft vorher, ein
+    # erlaubtes `grep … rm … -r` kommt hier nie an.
     (
-        re.compile(r'\brm\s+-[a-zA-Z]*[rR]'),
-        "Destruktiver Befehl.\n"
+        re.compile(rf'\brm\b.*{_REKURSIV}'),
+        "Destruktiver Befehl (rekursives Löschen).\n"
         "  Beispiel: rm -rf Client/dist/ # --allow-once",
-        'rm -r/-rf',
+        'rm / git rm rekursiv (-r an beliebiger Stelle, --recursive)',
     ),
     (
         re.compile(r'\bgit\s+push\s+--force\b'),
@@ -732,9 +770,13 @@ ALLOW_PATTERNS: list[tuple[re.Pattern[str], str | None, str]] = [
     (re.compile(r'^mkdir\b'), 'Dateiverwaltung', 'mkdir'),
     (re.compile(r'^touch\b'), 'Dateiverwaltung', 'touch'),
     (re.compile(r'^chmod\s+\+x\b'), 'Dateiverwaltung', 'chmod +x'),  # nur +x, nicht 755/-R/andere
-    (re.compile(r'^rm\b(?!\s+-[a-zA-Z]*[rR])'), 'Dateiverwaltung', 'rm (ohne -r/-R)'),  # rm -r/-rf → DESTRUCTIVE_PATTERNS
+    (re.compile(rf'^rm\b(?!.*{_REKURSIV})'), 'Dateiverwaltung', 'rm (ohne -r/-R)'),  # rekursiv → DESTRUCTIVE_PATTERNS
+    # Spiegel von `rm` für versionierte Dateien. Ohne Pfadmuster: `git rm '*.md'`
+    # löscht in git rekursiv, auch ohne -r. Kategorie wie `rm`, sonst liefe es im Schleifenrumpf.
+    (re.compile(rf'^git\s+(?:-C\s+\S+\s+)?rm\b(?!.*{_REKURSIV})(?!.*[*?\[])'), 'Dateiverwaltung',
+     'git [-C <pfad>] rm <datei>…  (ohne -r, ohne Pfadmuster)'),
     (re.compile(r'^mv\b'), 'Dateiverwaltung', 'mv'),                   # mv ist nicht-rekursiv (kein -r)
-    (re.compile(r'^cp\b(?!\s+-[a-zA-Z]*[rR])'), 'Dateiverwaltung', 'cp (ohne -r/-R)'),  # rekursiv → deny
+    (re.compile(rf'^cp\b(?!.*{_REKURSIV})'), 'Dateiverwaltung', 'cp (ohne -r/-R)'),  # rekursiv → deny
     # Eigenständige Runner der Werkzeug-Suite. `pytest tests/` deckt sie über einen
     # Wrapper-Test mit ab; für die Fehleranalyse braucht es den Direktstart, auf den die
     # Fehlermeldung selbst verweist.
@@ -979,7 +1021,10 @@ _ALLOW_REASON = "Auto-approved by bash permission hook"
 _GLIED_ANFANG = "Abgelehnt wurde dieses Glied: "
 _GLIED_KOPF = (
     _GLIED_ANFANG + "{glied}\n"
-    "Die Glieder davor sind erlaubt, die danach ungeprüft – einzeln aufrufen.\n\n"
+    # „erlaubt" allein lasen Subagenten als „ausgeführt" – deshalb zuerst, dass nichts lief.
+    "Nichts aus dieser Kette lief – auch die Glieder davor nicht (sie stehen auf der Allow-Liste, "
+    "die danach sind ungeprüft). Neu aufrufen: ohne dieses Glied, mit einer erlaubten Alternative "
+    "dafür oder die Glieder einzeln.\n\n"
 )
 
 _ONE_TIME_UNNEEDED_HINT = (
@@ -1531,11 +1576,11 @@ def _entscheide(command: str, nur_lesend: bool, scratchpad: str | None) -> tuple
     if not _HILFE_ARGUMENT.search(mask_data_strings(command)):
         for pattern, reason in WRITE_ACCESS_PATTERNS:
             if pattern.search(command):
-                # Nur als Einzelbefehl: Der Diff im Pane (Mod `tracker-diff`) erkennt ihn
-                # nur am Anfang des Befehls; in einer Kette gäbe der User blind frei.
+                # Nur als Einzelbefehl: Die Vorprüfung rechnet genau einen Befehl durch;
+                # in einer Kette liefen die übrigen Glieder ungeprüft mit.
                 if len(split_compound_command(command)) > 1:
                     return ("deny", _TRACKER_KETTE_HINT, "WRONG_APPROACH")
-                return ("ask", _mit_vorschau(command, reason), "WRITE_ACCESS")
+                return _tracker_schreiben(command, reason, nur_lesend)
 
     # Compound-Split + Segment-Check (check_simple_command ohne WRONG_APPROACH)
     segments = split_compound_command(command)
@@ -1682,13 +1727,14 @@ _SCRATCHPAD_TEXT = (
     "  Vorher die Werkzeugfrage: Edit/Read, grep/find und die prozesscode-Werkzeuge\n"
     "  zuerst; ein Script lohnt nur, wenn es effizienter oder weniger fehleranfällig ist.\n"
 )
-_KOPF_SCHREIBEN = "Schreiben in Projektdokumente (User-Freigabe nötig, kein Marker):"
+_KOPF_SCHREIBEN = "Schreiben in Projektdokumente (Vorprüfung statt Freigabe, kein Marker):"
 _SCHREIBEN_TEXT = (
     "  python3 -m prozesscode.obs add|set …       → docs/kaizen/observations.md\n"
     "  python3 -m prozesscode.lessons add …       → docs/kaizen/lessons_learned.md\n"
     "  python3 -m prozesscode.td add|set|remove … → docs/tech-debt.md (+ AGENT_MEMORY bei `jetzt`)\n"
     "  python3 -m prozesscode.oq add|set|remove … → docs/open-questions.md\n"
-    "  Die Freigabe nennt Eintrag und Datei; die Änderung zeigt der Mod tracker-diff im Pane.\n"
+    "  Nur als einzelner Aufruf. Der Hook rechnet ihn vorab durch (Werkzeug + Doku-Prüfungen):\n"
+    "  ohne Befund läuft er, mit Befund wird er abgewiesen – den Befund beheben, nicht umgehen.\n"
     "  Überblick über alle Tracker: python3 -m prozesscode.tracker\n"
 )
 _KOPF_DESTRUKTIV = "Destruktive Befehle (nur mit # --allow-once, User-Freigabe nötig):"

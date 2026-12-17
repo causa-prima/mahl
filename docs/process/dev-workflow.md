@@ -575,13 +575,18 @@ python3 -m prozesscode.stryker-frontend --verbose
 | Exit-Code | Bedeutung | Claude sieht Meldung? |
 |-----------|-----------|----------------------|
 | `0` | OK – kein Problem | Nein |
+| `0` + JSON `hookSpecificOutput.additionalContext` (stdout) | Hinweis an Claude | **Ja** („… hook additional context") |
 | `1` | Fehler – Terminal-Ausgabe | Nein |
-| `2` + stderr | Feedback an Claude | **Ja** (system-reminder) |
+| `2` + stderr | Feedback an Claude | **Ja** („… hook blocking error") |
 
 - **PreToolUse + exit 2**: blockiert die Tool-Ausführung und zeigt Claude das Feedback
-- **PostToolUse + exit 2**: Tool hat bereits ausgeführt, Claude sieht Feedback (advisory)
+- **PostToolUse + exit 2**: Tool hat bereits ausgeführt, Claude sieht Feedback – aber als
+  „blocking error" beschriftet. Subagenten lasen das als gescheiterten Edit.
 
-→ Immer `exit 2` + stderr verwenden, wenn Claude die Meldung sehen und darauf reagieren soll.
+→ Ein **Hinweis** nach dem Werkzeugaufruf geht per `additionalContext`, Exit 0
+(`check-code-quality-nonblocking`, `merke-rueckgaben`). `exit 2` + stderr nur, wo die Meldung
+wirklich einen Block bedeutet. Beleg: [Claude-Code-Anknüpfung](claude-code-anknuepfung.md),
+Zeile „PostToolUse-Rückmeldung".
 
 <a id="DEV-project-dir"></a>
 ### `$CLAUDE_PROJECT_DIR` in settings.json

@@ -1,8 +1,9 @@
 """Grenze, an der Claude Code eine Hook-Ausgabe still gegen eine Vorschau tauscht.
 
-Geteilt von allen Hooks, die Text in den Kontext einspielen (`session-agenda.py`,
-`hooks/spiele-pflichtlektuere-ein.py`): Die Grenze ist eine Eigenschaft von Claude Code, nicht
-eines einzelnen Hooks – zwei Kopien liefen beim nächsten Nachmessen auseinander.
+Geteilt von allen Hooks, die Text in den Kontext einspielen (heute `session-agenda.py`): Die
+Grenze ist eine Eigenschaft von Claude Code, nicht eines einzelnen Hooks – zwei Kopien liefen
+beim nächsten Nachmessen auseinander. Nicht betroffen ist ein per `updatedInput` umgeschriebener
+Agent-Auftrag (`hooks/stelle-pflichtlektuere-zu.py`, live S169: 162.874 Zeichen vollständig).
 """
 
 # Claude Code verwirft Hook-stdout oberhalb dieser Grenze KOMMENTARLOS: Der Text wandert in

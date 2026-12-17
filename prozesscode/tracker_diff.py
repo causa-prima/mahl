@@ -212,15 +212,33 @@ def edit_pruefungen(geschrieben: dict[Path, str], ohne: frozenset[str] = frozens
     der neue Inhalt schon vor der Freigabe fertig vor; ein nachgebildeter Write-Aufruf geht durch
     dieselbe Prüfkette wie ein echter, also auch durch jede, die dort später hinzukommt.
 
-    Zwei Unterschiede zum echten Edit, beide hingenommen: Schreibt ein Befehl zwei Dateien, sieht
-    die Prüfung der einen die andere noch im alten Stand. Und ein Anschlagen landet im
+    Schreibt ein Befehl zwei Dateien, sieht die Prüfung der einen die andere schon im neuen
+    Stand: `td set … --faellig jetzt` schreibt den Prioritäten-Punkt in AGENT_MEMORY mit, und die
+    TD-Prüfung verlangt genau ihn. Mit dem alten Stand wiese die Vorprüfung jeden solchen Befehl
+    ab. Ein Unterschied zum echten Edit bleibt, hingenommen: Ein Anschlagen landet im
     Guard-Protokoll wie ein abgewiesener Edit – als Wirkungsnachweis gewollt, nur ist die Quelle
     dort nicht unterscheidbar.
     """
-    return [befund for pfad, neu in geschrieben.items()
-            for befund in _dispatch.collect_reasons(
+    befunde = []
+    for pfad, neu in geschrieben.items():
+        with _liest_neu({p.resolve(): t for p, t in geschrieben.items() if p != pfad}):
+            befunde += _dispatch.collect_reasons(
                 {"tool_name": "Write", "tool_input": {"file_path": str(pfad), "content": neu}},
-                ohne=ohne)]
+                ohne=ohne)
+    return befunde
+
+
+@contextlib.contextmanager
+def _liest_neu(andere: dict[Path, str]):
+    """Jede Datei in `andere` liest sich mit dem Inhalt, den der Befehl ihr geben würde."""
+    lesen = Path.read_text
+
+    def read_text(pfad, *args, **kwargs):
+        neu = andere.get(pfad.resolve())
+        return lesen(pfad, *args, **kwargs) if neu is None else neu
+
+    with mock.patch.object(Path, "read_text", read_text):
+        yield
 
 
 def befund(command: str, root: Path = REPO_ROOT) -> dict | None:

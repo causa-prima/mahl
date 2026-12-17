@@ -12,7 +12,7 @@
 |---------|------|
 | Session starten / Status prüfen | `docs/AGENT_MEMORY.md` |
 | User Story spezifizieren / Szenarien finden oder ergänzen | Skill `gherkin-workshop` verwenden (Feature-File samt Lauf-Clustering – Voraussetzung für `implementing-scenario`) |
-| Szenario implementieren | Skill `implementing-scenario` verwenden (ein Lauf – ein Szenario-Cluster – pro Durchlauf, Double-Loop TDD) |
+| Szenario implementieren | Skill `implementing-scenario` verwenden (ein Lauf – ein Szenario-Cluster – pro Durchlauf, vermerkte Bündel gemeinsam; Double-Loop TDD) |
 | Backend-Endpoint schreiben | `docs/reference/architecture.md` (inkl. [Hexagonal Architecture](docs/reference/architecture.md#ARC-hexagonal)) → `docs/reference/skeleton-spec.md` ([API-Sektion](docs/reference/skeleton-spec.md#SKE-api-routen)) |
 | E2E Testing / BDD/Gherkin / Outside-In ATDD | `docs/process/e2e-testing.md` |
 | C#-Code schreiben (Backend, Tests) | `docs/guidelines/coding-guideline-general.md` → `docs/guidelines/coding-guideline-csharp.md` (enthält Verweise auf ROP/SumTypes/Stryker-Ergänzungen) |

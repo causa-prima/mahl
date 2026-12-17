@@ -36,4 +36,4 @@ PRÜFPUNKTE:
    - Wurden neue NuGet/npm-Pakete hinzugefügt? Sind sie bekannt vertrauenswürdig?
 
 Abschluss: Zusammenfassung (Anzahl ❌/⚠️/✅).
-Kontext: [Authentifizierung](../../docs/reference/architecture.md#ARC-auth) + docs/process/nfr.md ([Sektion Security](../../docs/process/nfr.md#NFR-security))
+Kontext – nicht lesen, ein Hook hat ihn an deinen Auftrag gehängt (Block „=== Pflichtlektüre"): [Authentifizierung](../../docs/reference/architecture.md#ARC-auth) + [Sektion Security](../../docs/process/nfr.md#NFR-security) aus `docs/process/nfr.md`

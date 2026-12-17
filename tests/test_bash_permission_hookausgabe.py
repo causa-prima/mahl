@@ -228,7 +228,8 @@ def test_ohne_ziel_schreibt_das_protokoll_ins_deny_log(logs):
     ("echo $'a'", "deny", "UNSUPPORTED_QUOTING"),
     ("dotnet test", "deny", "WRONG_APPROACH"),
     ("cd Client && npm ci", "deny", "WRONG_APPROACH"),
-    ("python3 -m prozesscode.td set TD-S080-1 --titel X", "ask", "WRITE_ACCESS"),
+    # Eine ID aus Session 999 gibt es nicht: Die Vorprüfung scheitert am Werkzeug selbst.
+    ("python3 -m prozesscode.td set TD-S999-99 --titel X", "deny", "WRITE_ACCESS_ABGEWIESEN"),
     ("frobnicate", "deny", "UNKNOWN"),
     ("ls; frobnicate", "deny", "COMPOUND_UNKNOWN"),
     ("ls && rm -rf x", "deny", "COMPOUND_DESTRUCTIVE"),
@@ -334,14 +335,61 @@ def test_schleifentiefe_folgt_den_segmenten(befehl, entscheidung):
 _TRACKER = "python3 -m prozesscode.td set TD-S080-1 --titel X"
 
 
-def test_freigabe_stellt_die_vorschau_vor_den_grund():
+@pytest.fixture
+def befund(monkeypatch):
+    """Attrappe für `tracker_diff.befund` – der echte rechnet gegen den lebenden Tracker, dessen
+    Stand mit der Arbeit wechselt (OBS-S154-1)."""
+    from prozesscode import tracker_diff
+    ergebnis = {"wert": {"dateien": [], "fehler": None, "warnung": None}}
+
+    def attrappe(_command):
+        if isinstance(ergebnis["wert"], Exception):
+            raise ergebnis["wert"]
+        return ergebnis["wert"]
+    monkeypatch.setattr(tracker_diff, "befund", attrappe)
+    return ergebnis
+
+
+# Der User gibt Tracker-Schreibbefehle ungelesen frei (S169) – statt des Dialogs entscheidet die
+# Vorprüfung, die bisher der Mod `tracker-diff` fuhr: Werkzeug-Fehler und Doku-Prüfungen weisen ab.
+def test_tracker_schreibbefehl_ohne_befund_laeuft_ohne_rueckfrage(befund):
+    assert hook.check_command(_TRACKER) == ("allow", hook._TRACKER_GEPRUEFT, "WRITE_ACCESS_GEPRUEFT")
+
+
+def test_tracker_schreibbefehl_mit_befund_wird_abgewiesen(befund):
+    befund["wert"] = {"dateien": [], "fehler": "Anker kaputt", "warnung": None}
+    assert hook.check_command(_TRACKER) == (
+        "deny", hook._TRACKER_ABGEWIESEN + "Anker kaputt", "WRITE_ACCESS_ABGEWIESEN")
+
+
+@pytest.mark.parametrize("wert", [RuntimeError("kaputt"), None])
+def test_ohne_vorpruefung_entscheidet_wieder_der_user(befund, wert):
+    """Wirft die Vorprüfung oder erkennt sie den Befehl nicht: Rückfrage wie früher, nie still erlaubt."""
+    befund["wert"] = wert
+    grund = next(r for p, r in hook.WRITE_ACCESS_PATTERNS if p.search(_TRACKER))
+    assert hook.check_command(_TRACKER) == ("ask", hook._mit_vorschau(_TRACKER, grund), "WRITE_ACCESS")
+
+
+def test_shell_auswertung_im_argument_bleibt_rueckfrage(befund):
+    """`$(…)` im Eintragstext führt die Shell aus, bevor das Script ihn sieht – ungeprüft."""
+    befehl = 'python3 -m prozesscode.obs set OBS-S1-1 --entscheidung "$(ls)"'
+    assert hook.check_command(befehl)[::2] == ("ask", "WRITE_ACCESS")
+
+
+def test_auditor_darf_keinen_tracker_schreiben(befund):
+    assert hook.check_command(_TRACKER, nur_lesend=True)[0] == "deny"
+
+
+def test_freigabe_stellt_die_vorschau_vor_den_grund(befund):
+    befund["wert"] = None
     vorschau = hook.tracker_preview.vorschau(_TRACKER)
     grund = next(r for p, r in hook.WRITE_ACCESS_PATTERNS if p.search(_TRACKER))
     assert hook.check_command(_TRACKER)[1] == f"{vorschau}\n\n{grund}"
 
 
-# Der Mod `tracker-diff` erkennt einen Tracker-Schreibbefehl nur am Anfang des Befehls; in einer
-# Kette fehlte der Diff im Pane, und der User gab in S152 eine Änderung frei, ohne sie zu sehen.
+# Die Vorprüfung rechnet nur einen allein stehenden Tracker-Befehl durch (`tracker_diff.befund`);
+# in einer Kette liefen die übrigen Glieder ungeprüft mit. Ursprung: S152, damals fehlte der Diff
+# im Pane des Mods `tracker-diff`.
 @pytest.mark.parametrize("befehl", [
     "python3 -m prozesscode.rueckgaben erledigt b1 --ausgang x; " + _TRACKER,
     _TRACKER + " && git status",
@@ -352,9 +400,9 @@ def test_tracker_schreibbefehl_in_einer_kette_wird_abgelehnt(befehl):
     assert hook.check_command(befehl) == ("deny", hook._TRACKER_KETTE_HINT, "WRONG_APPROACH")
 
 
-def test_trennzeichen_im_eintragstext_machen_keine_kette():
+def test_trennzeichen_im_eintragstext_machen_keine_kette(befund):
     befehl = 'python3 -m prozesscode.obs set OBS-S1-1 --entscheidung "erst a; dann b && c | d"'
-    assert hook.check_command(befehl)[0] == "ask"
+    assert hook.check_command(befehl)[0] == "allow"
 
 
 def test_ohne_vorschau_bleibt_der_grund_allein(monkeypatch):

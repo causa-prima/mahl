@@ -1,7 +1,8 @@
 # Szenario-Clustering
 
 Gruppiert die fertigen Szenarien einer User Story in **Implementierungs-Läufe** –
-ein Lauf = ein Implementierungs-Durchlauf. Ziel ist nicht „möglichst wenige Läufe",
+ein Lauf = ein Implementierungs-Durchlauf (ausdrücklich vermerkte Läufe werden gemeinsam gebaut,
+siehe [Zusammen bauen vermerken](#CLU-zusammen-bauen)). Ziel ist nicht „möglichst wenige Läufe",
 sondern **möglichst homogene** Läufe.
 
 ## Worum es geht
@@ -27,7 +28,7 @@ Szenario isoliert, bleibt es ein eigener Lauf (siehe [Hinweis „Singletons"](#C
 Eingabe: alle Szenarien der Story. Ein resultierender Cluster = ein Lauf. Die Schritte in
 Reihenfolge anwenden. Sie zerfallen in zwei Gruppen: die **Split-Schritte** zerteilen die
 Szenario-Menge (Capability, Ergebnisklasse, Validierung, Schicht), die **Ordnungs-Schritte**
-ordnen und flaggen das fertige Ergebnis (Zustands-Abhängigkeiten, Erstmaligkeiten).
+ordnen und flaggen das fertige Ergebnis (Zustands-Abhängigkeiten, Erstmaligkeiten, Zusammen bauen).
 
 1. <a id="CLU-capability"></a>**Nach Capability gruppieren** (aus dem `When` / der Hauptaktion): Lesen/Liste, Anlegen,
    Ändern, Löschen – plus story-spezifische Operationen (z.B. Reaktivierung). Jede Capability
@@ -94,6 +95,24 @@ ordnen und flaggen das fertige Ergebnis (Zustands-Abhängigkeiten, Erstmaligkeit
    Schicht-Subagenten mitten im Lauf hoch und erzwingt eine Scope-Diskussion im laufenden
    Betrieb. Bewusst als offene Frage formuliert statt als feste Klassenliste – eine solche Liste
    wäre nie vollständig.
+
+7. <a id="CLU-zusammen-bauen"></a>**Zusammen bauen vermerken** – Läufe bleiben getrennt, werden aber
+   in einem Durchgang gebaut. Prüffrage je Lauf: *Entsteht in diesem Workshop wegen dieser Story ein
+   weiterer Lauf – in dieser oder einer anderen Datei –, der erst zusammen mit diesem ein für den
+   Nutzer vollständiges Ergebnis ergibt?* Typisch: eine neue Seite und das Navigationsszenario dorthin
+   in `navigation.feature` (ADR-S103-1) – getrennt gebaut, fehlt der Seite der Weg, und das Review des
+   Seiten-Laufs meldet ihn als Lücke. Dann am **ersten Szenario beider Läufe**, direkt unter dem
+   Run-Tag, eine Kommentarzeile (mehrere Ziele kommasepariert, Ziel-Form wie bei `braucht:`):
+
+   ```gherkin
+     # @run-4 · Vorgemerkt-Seite · Full-Stack
+     # Zusammen bauen mit: CROSS-navigation/run-7 – ohne Weg ist die Seite nicht erreichbar
+   ```
+
+   Abgrenzung: `braucht:` heißt nur „muss vorher gebaut sein" und begründet kein Bündel – ein
+   Querschnittslauf, den dieser Lauf voraussetzt (etwa die Navigationsleiste selbst), bleibt eine
+   Kante. Die Zeile trägt kein `@`, ist also keine Direktive; kein Werkzeug wertet sie aus – sie ist
+   ein Hinweis an `implementing-scenario` ([IMP-buendel](../../implementing-scenario/SKILL.md#IMP-buendel)).
 
 <a id="CLU-hinweise"></a>
 ## Hinweise
