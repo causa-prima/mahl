@@ -45,7 +45,8 @@ async function readTiles(tiles: Readonly<Locator>, section: Section): Promise<re
   return texts.map((text) => {
     const [name = '', ...quantity] = text.split('\n').filter((line) => line.trim() !== '')
     // Das geschützte Leerzeichen zwischen Zahl und Einheit liest sich wie ein gewöhnliches, so wie es das Szenario
-    // schreibt („250 g“); dass es geschützt ist, prüft der Komponententest der Einkaufsliste.
+    // schreibt („250 g“); dass es geschützt ist, prüft der eigene Test „Zahl und Einheit einer Menge brechen nicht
+    // auseinander“ (shoppingList.spec.ts).
     return { section, name, quantity: quantity.length === 0 ? '–' : quantity.join('\n').replaceAll(String.fromCodePoint(0xa0), ' ') }
   })
 }
