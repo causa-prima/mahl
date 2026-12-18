@@ -29,6 +29,20 @@ async function planPancakesAndWaffles(request: Readonly<APIRequestContext>, panc
   await Promise.all(ids.map((id) => planRecipeViaApi(request, id)))
 }
 
+// Given: das Rezept "Pfannkuchen" mit <Zeilen> ist vorgemerkt / And: danach sind zusätzlich 11 Rezepte mit je
+// "9999,999 g Mehl" vorgemerkt – ihre Summe sprengt die Mengengrenze, das Übernehmen scheitert. Alle Rezepte entstehen
+// in einem Aufruf (jede Zutat wird einmal angelegt); vorgemerkt werden die elf erst mit `planHeavyRecipes`,
+// nacheinander.
+async function seedPancakesAndHeavyRecipes(request: Readonly<APIRequestContext>, pancakesLines: readonly string[]) {
+  const heavyRecipes = Array.from({ length: 11 }, (_, index) => ({ title: `Großbrot ${String(index + 1)}`, lines: ['9999,999 g Mehl'] }))
+  const [pancakesId, ...heavyIds] = await seedRecipesWithIngredientsViaApi(request, { title: 'Pfannkuchen', lines: pancakesLines }, ...heavyRecipes)
+  const planHeavyRecipes = () => heavyIds.reduce(async (previous, id) => {
+    await previous
+    await planRecipeViaApi(request, id)
+  }, Promise.resolve())
+  return { pancakesId, planHeavyRecipes }
+}
+
 // @US-201-happy-path
 test.describe('US201_HappyPath: Einkaufsliste', () => {
   // Szenario: Eine noch nie gefüllte Einkaufsliste zeigt einen Hinweis
@@ -422,24 +436,15 @@ test.describe('US201_EdgeCase: Übernehmen', () => {
 
   // Szenario: Scheitert das Übernehmen, bleibt die bisherige Einkaufsliste
   test('US201_EdgeCase_Generate_TotalTooLarge_StaysOnPlannedPageAndKeepsList', async ({ page, request }) => {
-    // Given: das Rezept "Pfannkuchen" mit den Zutaten "250 g Mehl" und "0,5 l Milch" ist vorgemerkt – die elf
-    //   Rezepte des dritten Schritts entstehen im selben Aufruf: Jede Zutat wird einmal angelegt.
-    const heavyRecipes = Array.from({ length: 11 }, (_, index) => ({ title: `Großbrot ${String(index + 1)}`, lines: ['9999,999 g Mehl'] }))
-    const [pancakesId, ...heavyIds] = await seedRecipesWithIngredientsViaApi(
-      request,
-      { title: 'Pfannkuchen', lines: ['250 g Mehl', '0,5 l Milch'] },
-      ...heavyRecipes,
-    )
+    // Given: das Rezept "Pfannkuchen" mit den Zutaten "250 g Mehl" und "0,5 l Milch" ist vorgemerkt
+    const { pancakesId, planHeavyRecipes } = await seedPancakesAndHeavyRecipes(request, ['250 g Mehl', '0,5 l Milch'])
     await planRecipeViaApi(request, pancakesId)
 
     // And: die Zutaten der vorgemerkten Rezepte sind auf die Einkaufsliste übernommen
     await generateShoppingListViaApi(request)
 
-    // And: danach sind zusätzlich 11 Rezepte mit je "9999,999 g Mehl" vorgemerkt – nacheinander
-    await heavyIds.reduce(async (previous, id) => {
-      await previous
-      await planRecipeViaApi(request, id)
-    }, Promise.resolve())
+    // And: danach sind zusätzlich 11 Rezepte mit je "9999,999 g Mehl" vorgemerkt
+    await planHeavyRecipes()
 
     // When: ich zur Vorgemerkt-Seite navigiere / And: ich auf "Auf die Einkaufsliste" klicke
     const generated = page.waitForResponse((r) => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/shopping-list/generate')
@@ -456,5 +461,26 @@ test.describe('US201_EdgeCase: Übernehmen', () => {
 
     // Then: zeigt die Einkaufsliste genau diese Einträge in dieser Reihenfolge
     await expectShoppingList(page, [{ name: 'Mehl', quantity: '250 g' }, { name: 'Milch', quantity: '0,5 l' }])
+  })
+
+  // Szenario: Scheitert das Übernehmen, ist „Auf die Einkaufsliste" wieder bedienbar
+  test('US201_EdgeCase_Generate_TotalTooLarge_ButtonUsableAgainAfterResponse', async ({ page, request }) => {
+    // Given: das Rezept "Pfannkuchen" mit der Zutat "250 g Mehl" ist vorgemerkt
+    const { pancakesId, planHeavyRecipes } = await seedPancakesAndHeavyRecipes(request, ['250 g Mehl'])
+    await planRecipeViaApi(request, pancakesId)
+
+    // And: danach sind zusätzlich 11 Rezepte mit je "9999,999 g Mehl" vorgemerkt
+    await planHeavyRecipes()
+    // Das Übernehmen (POST) bleibt zurückgehalten, bis der Test es freigibt: „wieder bedienbar" ist ein Übergang
+    //   gesperrt → frei, und die Sperre wird vorher gesehen.
+    const generate = await holdNextRequest(page, '/api/shopping-list/generate', 'POST')
+
+    // When: ich zur Vorgemerkt-Seite navigiere / And: ich auf "Auf die Einkaufsliste" klicke
+    await transferFromPlannedPage(page)
+    await expect(toShoppingListButton(page)).toBeDisabled()
+
+    // Then: ist "Auf die Einkaufsliste" nach der Antwort wieder bedienbar – die Antwort ist der Fehler
+    await generate.complete()
+    await expect(toShoppingListButton(page)).toBeEnabled()
   })
 })
