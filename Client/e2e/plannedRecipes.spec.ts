@@ -346,6 +346,32 @@ test.describe('US803_EdgeCase: Vormerkung aufheben', () => {
     // Then: sehe ich den Hinweis "Noch keine Rezepte vorgemerkt."
     await expect(noPlannedRecipesHint(page)).toBeVisible()
   })
+
+  // Szenario: Der Umschalter springt erst mit der Antwort des Servers auf „Vormerken"
+  test('US803_EdgeCase_UnplanRecipe_ResponsePending_ShowsPlannedUntilServerAnswers', async ({ page, request }) => {
+    // Given: das Rezept "Pfannkuchen" ist vorgemerkt, und sonst ist kein Rezept vorgemerkt (DB-Reset der Auto-Fixture)
+    const [pancakesId] = await seedRecipesWithSaltViaApi(request, 'Pfannkuchen')
+    await planRecipeViaApi(request, pancakesId)
+
+    // When: ich zur Rezepte-Seite navigiere – geladen, sobald der Umschalter steht
+    await page.goto('/recipes')
+    await expect(planningToggle(page, 'Pfannkuchen', 'vorgemerkt')).toBeVisible()
+
+    // And: ich bei "Pfannkuchen" auf "Vorgemerkt" klicke – die Antwort des Servers wird zurückgehalten, damit
+    // „solange die Antwort aussteht" kein Wettlauf ist
+    const unplanning = await holdNextRequest(page, `/api/planned-recipes/${pancakesId}`, 'DELETE')
+    await planningToggle(page, 'Pfannkuchen', 'vorgemerkt').click()
+
+    // Then: zeigt die Rezept-Liste bei "Pfannkuchen", solange die Antwort aussteht, "Vorgemerkt"
+    await unplanning.arrived
+    await waitForRender(page)
+    await expect(planningToggle(page, 'Pfannkuchen', 'vorgemerkt')).toBeVisible()
+    await expect(planningToggle(page, 'Pfannkuchen', 'vormerken')).toBeHidden()
+
+    // And: danach zeigt die Rezept-Liste bei "Pfannkuchen" "Vormerken"
+    await unplanning.complete()
+    await expect(planningToggle(page, 'Pfannkuchen', 'vormerken')).toBeVisible()
+  })
 })
 
 // „sehe ich den Toast "<Text>" mit "Rückgängig"-Aktion“
