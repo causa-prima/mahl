@@ -6,10 +6,10 @@ Feature: Querschnittliches Ladeverhalten
 
   # @phase: SKELETON
   #
-  # Gilt für jede Seite, die Daten lädt: Rezept-Liste und Detailansicht (US-602), Vorgemerkt-Seite
-  # (US-803), Einkaufsliste (US-201). Die Szenarien nutzen die Rezept-Liste als Vertreter. Dass die
-  # anderen Seiten sich gleich verhalten, sichert ADR-S112-5: eine Suite, die je Seite über ein
-  # Page Object läuft (Registry wie Client/e2e/pages/interactionPages.ts). Je Seite meldet die
+  # Gilt für jede Seite, die Daten lädt: Zutaten-Seite (US-904), Rezept-Liste und Detailansicht
+  # (US-602), Vorgemerkt-Seite (US-803), Einkaufsliste (US-201). Die Szenarien nutzen die Rezept-Liste
+  # als Vertreter. Dass die anderen Seiten sich gleich verhalten, sichert ADR-S112-5: eine Suite, die
+  # je Seite über eine Registry läuft (Client/e2e/pages/loadingPages.ts). Je Seite meldet die
   # Registry, welcher Text nie erscheinen darf – der Leerzustand der Seite, bei der Detailansicht
   # „Rezept nicht gefunden.".
   #

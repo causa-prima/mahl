@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Container from '@mui/material/Container'
+import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import Dialog from '@mui/material/Dialog'
 import DialogTitle from '@mui/material/DialogTitle'
@@ -163,10 +165,25 @@ function CreateIngredientDialog(props: Readonly<CreateIngredientDialogProps>) {
 }
 
 type IngredientListProps = {
-  // undefined, solange die Liste nicht geladen ist – dann steht wie bei leerer Liste der Leerzustand.
+  // undefined, solange die Liste nicht geladen ist – auch nach einem Ladefehler, useResultQuery trennt beides
+  // nicht (Fehlerfall: features/loading.feature, „Ein Ladefehler zeigt nie den Leerzustand"). Dann steht
+  // weder Leerzustand noch Liste.
   readonly ingredients: readonly Ingredient[] | undefined
   readonly deletingId: IngredientId | null
   readonly onDelete: (ingredient: Readonly<Ingredient>) => void
+}
+
+// "Zutat anlegen" steht über der Liste (UX-Guideline, Visuelle Baseline): Man muss nicht durch die Liste
+// scrollen, und der Button springt nicht, wenn die Liste nach dem Laden erscheint.
+function IngredientsBody({ onCreate, ...listProps }: Readonly<IngredientListProps & { onCreate: () => void }>) {
+  return (
+    <Stack spacing={2}>
+      <Box>
+        <Button variant="contained" onClick={onCreate}>Zutat anlegen</Button>
+      </Box>
+      <IngredientList {...listProps} />
+    </Stack>
+  )
 }
 
 // UX-Prinzip „Least Surprise": die destruktive Aktion steht am Zeilenende (secondaryAction). Das aria-label
@@ -175,7 +192,8 @@ type IngredientListProps = {
 // übrigen Zeilen (CROSS-interaction run-3 „Löschen·Pending").
 // Leerzustand hier statt als Ternary in IngredientsPage – Muster wie ReactivationConflictToast.
 function IngredientList({ ingredients, deletingId, onDelete }: Readonly<IngredientListProps>) {
-  if (!ingredients || ingredients.length === 0) return <Typography gutterBottom>Noch keine Zutaten angelegt.</Typography>
+  if (ingredients === undefined) return null
+  if (ingredients.length === 0) return <Typography>Noch keine Zutaten angelegt.</Typography>
   return (
     <List data-testid="ingredient-list">
       {ingredients.map((ingredient) => (
@@ -243,8 +261,8 @@ export default function IngredientsPage() {
   return (
     <Container component="main" maxWidth="sm">
       <Typography variant="h5" component="h1" gutterBottom>Zutaten</Typography>
-      <IngredientList ingredients={ingredients} deletingId={deletingId} onDelete={requestDelete} />
-      <Button variant="contained" onClick={() => { setNewIngredient(emptyNewIngredient) }}>Zutat anlegen</Button>
+      <IngredientsBody onCreate={() => { setNewIngredient(emptyNewIngredient) }}
+        ingredients={ingredients} deletingId={deletingId} onDelete={requestDelete} />
       <CreateIngredientDialog
         newIngredient={newIngredient}
         nameError={nameError}
