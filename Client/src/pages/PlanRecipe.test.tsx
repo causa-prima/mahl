@@ -3,6 +3,8 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { delay, http, HttpResponse } from 'msw'
 import { server } from '../mocks/server'
 import { renderApp } from '../test/renderApp'
+import { gate } from '../test/gate'
+import { plannedRecipesServer } from '../test/plannedRecipesServer'
 import type { RecipeId } from '../domain/recipe'
 
 type Summary = { readonly id: RecipeId; readonly title: string }
@@ -11,40 +13,18 @@ const pancakes: Summary = { id: '3f2b8c1e-0000-4000-8000-000000000401' as Recipe
 const potatoSoup: Summary = { id: '3f2b8c1e-0000-4000-8000-000000000402' as RecipeId, title: 'Kartoffelsuppe' }
 
 // Given (Szenario): die Rezepte existieren; der Server hält die Vormerkungen, anfangs `planned` (sonst keine). Gibt den
-// Spion auf die schreibenden Requests zurück (ruft mit "PUT" bzw. "DELETE" auf). `planElsewhere` merkt vor, ohne dass
+// Spione auf die schreibenden Requests zurück (`put`, `deleted`, je mit der Rezept-ID). `planElsewhere` merkt vor, ohne dass
 // der Client es erfährt (anderes Gerät). `writeGate` hält die Antwort auf Vormerken und Aufheben offen, bis der Test es freigibt.
 function givenServer(options: Readonly<{ writeGate?: Promise<void>; recipes?: readonly Summary[]; planned?: readonly Summary[] }> = {}) {
   const recipes = options.recipes ?? [potatoSoup, pancakes]
-  const state: { planned: Summary[] } = { planned: [...(options.planned ?? [])] }
-  const writes = vi.fn()
   server.use(
     http.get('/api/recipes', () => HttpResponse.json(recipes)),
     http.get('/api/recipes/:id', ({ params }) => {
       const recipe = recipes.find((r) => r.id === params.id)
       return HttpResponse.json({ ...recipe, ingredients: [{ name: 'Mehl', quantity: 250, unit: 'g' }], steps: [{ instruction: 'Rühren.' }] })
     }),
-    http.get('/api/planned-recipes', () => HttpResponse.json(state.planned)),
-    http.put('/api/planned-recipes/:id', async ({ params }) => {
-      writes('PUT')
-      await options.writeGate
-      const recipe = recipes.find((r) => r.id === params.id)
-      // eslint-disable-next-line functional/no-conditional-statements -- Server-Zustand des Tests
-      if (recipe && !state.planned.some((p) => p.id === recipe.id)) state.planned.push(recipe)
-      return new HttpResponse(null, { status: 204 })
-    }),
-    http.delete('/api/planned-recipes/:id', async ({ params }) => {
-      writes('DELETE')
-      await options.writeGate
-      state.planned = state.planned.filter((p) => p.id !== params.id)
-      return new HttpResponse(null, { status: 204 })
-    }),
   )
-  return {
-    writes,
-    planElsewhere: (recipe: Summary) => {
-      state.planned.push(recipe)
-    },
-  }
+  return plannedRecipesServer(recipes, { planned: options.planned, putGate: options.writeGate, deleteGate: options.writeGate })
 }
 
 function expectNoToast() {
@@ -179,18 +159,18 @@ describe('Rezepte vormerken', () => {
     { richtung: 'Aufheben', method: 'DELETE', planned: [pancakes], before: { name: 'Pfannkuchen vorgemerkt', text: 'Vorgemerkt' }, after: { name: 'Pfannkuchen vormerken', text: 'Vormerken' } },
   ] as const)('US803_EdgeCase_PlanningToggle_ResponsePending_ShowsOldStateUntilServerAnswers ($richtung)', async ({ method, planned, before, after }) => {
     // Given: der Server hält die Antwort auf das Vormerken bzw. Aufheben offen, bis der Test sie freigibt
-    const gate: { release: () => void } = { release: () => undefined }
-    const writeGate = new Promise<void>((resolve) => { gate.release = resolve })
-    const { writes } = givenServer({ writeGate, planned })
+    const writeGate = gate()
+    const { put, deleted } = givenServer({ writeGate: writeGate.opened, planned })
+    const spies = { PUT: put, DELETE: deleted }
     renderApp('/recipes')
 
     // When: ich bei "Pfannkuchen" auf den Umschalter klicke
     fireEvent.click(await screen.findByRole('button', { name: before.name }))
-    await waitFor(() => { expect(writes).toHaveBeenCalledExactlyOnceWith(method) })
+    await waitFor(() => { expect(spies[method]).toHaveBeenCalledExactlyOnceWith(pancakes.id) })
 
     // Then: bis zur Antwort steht dort weiter der alte Zustand (kein optimistisches Update), danach der neue
     expect(screen.getByRole('button', { name: before.name })).toHaveTextContent(before.text)
-    gate.release()
+    writeGate.open()
     expect(await screen.findByRole('button', { name: after.name })).toHaveTextContent(after.text)
   })
 

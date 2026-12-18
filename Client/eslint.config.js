@@ -141,8 +141,11 @@ export default defineConfig([
   // „prefer-immutable-types übersieht …" (docs/tech-debt.md). Guideline: CGT-test-code.
   // Die Optionen außer `variables` wiederholen die aus functional.configs.recommended (Stand 10.0.1);
   // eine Regel-Angabe ersetzt die Optionen, statt sie zu ergänzen.
+  // Testhelfer unter src/test/ sind Test-Setup und gelten wie Testdateien; ohne Unterordner, wie
+  // allowDefaultProject oben. src/mocks/ bleibt draußen: Der MSW-Server dort ist eine geteilte, veränderliche
+  // Instanz auf Modulebene, die die Variablen-Regel unten nicht zulässt.
   {
-    files: ['**/*.{test,spec}.{ts,tsx}'],
+    files: ['**/*.{test,spec}.{ts,tsx}', 'src/test/*.{ts,tsx}'],
     rules: {
       'functional/immutable-data': 'off',
       'functional/no-let': 'off',

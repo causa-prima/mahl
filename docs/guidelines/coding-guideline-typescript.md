@@ -460,7 +460,7 @@ Diese Richtlinie gilt für Test-Code mit den folgenden Abschwächungen:
 - Factory Functions dürfen in Tests mit `.unwrap()` oder `._unsafeUnwrap()` aufgerufen werden, wenn der Wert bekannt gültig ist
 - `as` Type Assertions sind in Tests für bekannte Mock-Daten erlaubt
 - `try/catch` ist in Tests erlaubt – Vitest/Jest-Assertions werfen Exceptions, das ist gewollt
-- `let` und Mutation sind im Test und in Setup-Funktionen erlaubt (`functional/no-let`, `functional/immutable-data` für Testdateien aus): MSW-Handler-Zustand, Capture-Objekte, Deferreds
+- `let` und Mutation sind im Test und in Setup-Funktionen erlaubt (`functional/no-let`, `functional/immutable-data` für Testdateien und die Testhelfer unter `src/test/` aus): MSW-Handler-Zustand, Capture-Objekte, Deferreds
 
 ```typescript
 // Test-Beispiel – Brands auch in Testdaten; die Vergabe ist nominal, nichts zu entpacken

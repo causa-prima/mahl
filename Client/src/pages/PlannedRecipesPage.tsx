@@ -44,23 +44,29 @@ function PlannedRecipeRow({ recipe, removing, onRemove }: Readonly<PlannedRecipe
   )
 }
 
-type PlannedRecipeActions = {
+type PlannedRecipeListProps = {
+  readonly planned: readonly RecipeSummary[] | undefined
   readonly deletingId: RecipeSummary['id'] | null
   readonly onRemove: (recipe: Readonly<RecipeSummary>) => void
   readonly onGenerate: () => void
   readonly generating: boolean
 }
 
-type PlannedRecipeListProps = PlannedRecipeActions & {
-  readonly planned: readonly RecipeSummary[] | undefined
-}
-
-type PlannedRecipesWithGenerateProps = PlannedRecipeActions & {
-  readonly planned: readonly RecipeSummary[]
-}
-
-// Die Liste der Vormerkungen mit der Hauptaktion darunter (CGU-visuelle-baseline: Stack spacing={2}).
-function PlannedRecipesWithGenerate({ planned, deletingId, onRemove, onGenerate, generating }: Readonly<PlannedRecipesWithGenerateProps>) {
+// Solange die Antwort fehlt (Laden oder Fehler), steht unter der Überschrift nichts: kein Leerzustand, kein Spinner.
+// Leerzustand hier statt als Ternary in der Seite – Muster wie IngredientList.
+function PlannedRecipeList({ planned, deletingId, onRemove, onGenerate, generating }: Readonly<PlannedRecipeListProps>) {
+  if (planned === undefined) return null
+  if (planned.length === 0) {
+    return (
+      <Stack spacing={2}>
+        <Typography>Noch keine Rezepte vorgemerkt.</Typography>
+        <Box>
+          <Button component={RouterLink} to="/recipes" variant="contained">Zur Rezept-Liste</Button>
+        </Box>
+      </Stack>
+    )
+  }
+  // Die Liste der Vormerkungen mit der Hauptaktion darunter (CGU-visuelle-baseline: Stack spacing={2}).
   return (
     <Stack spacing={2}>
       <List aria-labelledby="planned-heading" disablePadding>
@@ -78,31 +84,6 @@ function PlannedRecipesWithGenerate({ planned, deletingId, onRemove, onGenerate,
         Auf die Einkaufsliste
       </Button>
     </Stack>
-  )
-}
-
-// Solange die Antwort fehlt (Laden oder Fehler), steht unter der Überschrift nichts: kein Leerzustand, kein Spinner.
-// Leerzustand hier statt als Ternary in der Seite – Muster wie IngredientList.
-function PlannedRecipeList({ planned, deletingId, onRemove, onGenerate, generating }: Readonly<PlannedRecipeListProps>) {
-  if (planned === undefined) return null
-  if (planned.length === 0) {
-    return (
-      <Stack spacing={2}>
-        <Typography>Noch keine Rezepte vorgemerkt.</Typography>
-        <Box>
-          <Button component={RouterLink} to="/recipes" variant="contained">Zur Rezept-Liste</Button>
-        </Box>
-      </Stack>
-    )
-  }
-  return (
-    <PlannedRecipesWithGenerate
-      planned={planned}
-      deletingId={deletingId}
-      onRemove={onRemove}
-      onGenerate={onGenerate}
-      generating={generating}
-    />
   )
 }
 

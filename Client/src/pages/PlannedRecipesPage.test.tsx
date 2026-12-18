@@ -6,43 +6,14 @@ import { renderApp } from '../test/renderApp'
 import { aShoppingListItem, listedItems } from '../test/shoppingListItems'
 import { nbsp } from '../test/nbsp'
 import { gate } from '../test/gate'
+import { plannedRecipesServer } from '../test/plannedRecipesServer'
 
 const hint = 'Noch keine Rezepte vorgemerkt.'
 const potatoSoup = { id: '3f2b8c1e-0000-4000-8000-000000000503', title: 'Kartoffelsuppe' } as const
 const pancakes = { id: '3f2b8c1e-0000-4000-8000-000000000501', title: 'Pfannkuchen' } as const
 
-// Zustandsbehafteter Server (ADR-S153-1: idempotentes PUT/DELETE auf die Rezept-ID, 204). GET liefert
-// wie der echte Server alphabetisch (ADR-S142-1). `planned` hält die IDs der Vormerkungen; die
-// Schreibaufrufe werden als Rezept-ID in `deleted` bzw. `put` mitgezählt. `putDeleteFinished` erhält
-// bei jedem PUT zusätzlich, ob das DELETE desselben Rezepts zu diesem Zeitpunkt schon abgeschlossen war.
-// `deleteGate`: Das DELETE antwortet (und ändert den Serverzustand) erst, wenn das Tor aufgeht.
-function plannedServer(initial: readonly { id: string; title: string }[], deleteGate: Promise<void> = Promise.resolve()) {
-  const all = [potatoSoup, pancakes]
-  let planned: readonly string[] = initial.map((r) => r.id)
-  let finishedDeletes: readonly string[] = []
-  const deleted = vi.fn<(id: string) => void>()
-  const put = vi.fn<(id: string) => void>()
-  const putDeleteFinished = vi.fn<(id: string, deleteFinished: boolean) => void>()
-  server.use(
-    http.get('/api/planned-recipes', () => HttpResponse.json(
-      all.filter((r) => planned.includes(r.id)).sort((a, b) => a.title.localeCompare(b.title, 'de')),
-    )),
-    http.delete('/api/planned-recipes/:id', async ({ params }) => {
-      deleted(String(params.id))
-      await deleteGate
-      planned = planned.filter((id) => id !== params.id)
-      finishedDeletes = [...finishedDeletes, String(params.id)]
-      return new HttpResponse(null, { status: 204 })
-    }),
-    http.put('/api/planned-recipes/:id', ({ params }) => {
-      put(String(params.id))
-      putDeleteFinished(String(params.id), finishedDeletes.includes(String(params.id)))
-      planned = [...planned.filter((id) => id !== params.id), String(params.id)]
-      return new HttpResponse(null, { status: 204 })
-    }),
-  )
-  return { deleted, put, putDeleteFinished }
-}
+// Alle Rezepte in Server-Reihenfolge, alphabetisch (ADR-S142-1); der Fake-Server liefert die Vormerkungen in dieser Reihenfolge.
+const catalog = [potatoSoup, pancakes] as const
 
 // „Auf die Einkaufsliste“ – gesucht über den Namen für Screenreader (Kopf von features/shopping-lists.feature).
 const generateButton = () => screen.getByRole('button', { name: 'Zutaten aller vorgemerkten Rezepte auf die Einkaufsliste' })
@@ -137,7 +108,7 @@ describe('Vorgemerkt-Seite', () => {
   // Szenario: Eine Vormerkung auf der Vorgemerkt-Seite entfernen
   it('US803_HappyPath_PlannedRecipesPage_RemoveClicked_DeletesAndShowsRestAndUndoToast', async () => {
     // Given: "Kartoffelsuppe" und "Pfannkuchen" sind vorgemerkt; der Server hält den Zustand
-    const writes = plannedServer([potatoSoup, pancakes])
+    const writes = plannedRecipesServer(catalog, { planned: [potatoSoup, pancakes] })
     renderApp('/planned')
 
     // When: ich bei "Pfannkuchen" auf "Entfernen" klicke
@@ -172,7 +143,7 @@ describe('Vorgemerkt-Seite', () => {
   // Szenario: Das Entfernen einer Vormerkung rückgängig machen
   it('US803_HappyPath_PlannedRecipesPage_UndoClicked_RestoresRowInServerOrderAndHidesToast', async () => {
     // Given: beide Rezepte sind vorgemerkt; der Server liefert alphabetisch
-    const writes = plannedServer([potatoSoup, pancakes])
+    const writes = plannedRecipesServer(catalog, { planned: [potatoSoup, pancakes] })
     renderApp('/planned')
 
     // When: ich bei "Kartoffelsuppe" auf "Entfernen" und im Toast auf "Rückgängig" klicke
@@ -190,7 +161,7 @@ describe('Vorgemerkt-Seite', () => {
   it('CROSS_Interaction_Undo_PlannedRecipesPage_UndoWhileRemoveRunning_RestoresOnlyAfterRemoveFinished', async () => {
     // Given: beide Rezepte sind vorgemerkt; das DELETE für "Kartoffelsuppe" antwortet erst, wenn das Tor aufgeht
     const deleteGate = gate()
-    const writes = plannedServer([potatoSoup, pancakes], deleteGate.opened)
+    const writes = plannedRecipesServer(catalog, { planned: [potatoSoup, pancakes], deleteGate: deleteGate.opened })
     renderApp('/planned')
 
     // When: ich bei "Kartoffelsuppe" auf "Entfernen" klicke und im Toast auf "Rückgängig", noch bevor das Entfernen fertig ist
@@ -212,7 +183,7 @@ describe('Vorgemerkt-Seite', () => {
   // Szenario: Die letzte Vormerkung entfernen und zurückholen
   it('US803_EdgeCase_PlannedRecipesPage_RemoveLast_ShowsHintAndUndoBringsItBack', async () => {
     // Given: nur "Pfannkuchen" ist vorgemerkt
-    plannedServer([pancakes])
+    plannedRecipesServer(catalog, { planned: [pancakes] })
     renderApp('/planned')
 
     // When: ich bei "Pfannkuchen" auf "Entfernen" klicke
