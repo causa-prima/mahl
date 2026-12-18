@@ -139,6 +139,19 @@ def test_roter_lauf_mit_verbose_zeigt_die_rohausgabe(monkeypatch, capsys):
     assert capsys.readouterr().out == _ROT.rstrip() + "\n✗ 2 E2E-Test(s) rot – Details oben\n"
 
 
+@pytest.mark.aufrufpfad("playwright-test")
+def test_gescheiterter_backend_build_nennt_den_befehl_der_die_compilerfehler_zeigt(monkeypatch, capsys):
+    """Die Compilerfehler stehen nicht in der Ausgabe, nur dieser eine Satz. „rot" schickte die
+    Suche zu Tests, die nie liefen."""
+    # Echt: `playwright-test --filter loading.spec --verbose` mit absichtlich gebrochenem Build.
+    ausgabe = ("\n> mahl-client@0.0.0 test:e2e\n> playwright test --grep loading.spec\n\n"
+               "[WebServer] \n[WebServer] The build failed. Fix the build errors and run again.[WebServer] \n"
+               "Error: Process from config.webServer was not able to start. Exit code: 1\n")
+    _npm(monkeypatch, ausgabe, 1)
+    assert cli_aufruf(monkeypatch, modul, "--filter", "loading.spec") == 1
+    assert capsys.readouterr().out.endswith("\n" + modul.BACKEND_BUILD_GESCHEITERT + "\n" + _HINWEIS)
+
+
 def test_abbruch_ohne_abschlusszeile_meldet_unbekannte_anzahl(monkeypatch, capsys):
     """Startet der Webserver nicht, gibt es keine Zählzeile – das Verdikt rät dann nicht."""
     ausgabe = _NPM_KOPF + "Error: Process from config.webServer was not able to start. Exit code: 1\n"

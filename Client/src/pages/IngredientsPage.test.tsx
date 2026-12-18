@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { delay, http, HttpResponse } from 'msw'
+import { http, HttpResponse } from 'msw'
 import { server } from '../mocks/server'
 import IngredientsPage from './IngredientsPage'
 
@@ -241,25 +241,6 @@ describe('IngredientsPage', () => {
     //   Im Empty-State redundant zur Dialog-zu-Assertion oben; greift echt erst, sobald
     //   die Liste befüllt rendert (Persistenz-Szenario) – im E2E-Test bereits aussagekräftig.
     expect(screen.queryByText('Oregano')).not.toBeInTheDocument()
-  })
-
-  // Szenario: Während des Ladens erscheint kein Leerzustand
-  // Hier für die Zutaten-Liste.
-  it('CROSS_Loading_Pending_IngredientsLoading_ResponsePending_ShowsNoEmptyState', async () => {
-    // Given: der Server antwortet auf die Liste noch nicht
-    const requested = vi.fn()
-    server.use(http.get('/api/ingredients', async () => {
-      requested()
-      await delay('infinite')
-    }))
-
-    // When: ich die Zutaten-Seite öffne
-    renderWithProviders(<IngredientsPage />)
-
-    // Then: der Abruf lief; die Überschrift ist da, der Leerzustand nicht
-    await waitFor(() => { expect(requested).toHaveBeenCalled() })
-    expect(screen.getByRole('heading', { level: 1, name: 'Zutaten' })).toBeInTheDocument()
-    expect(screen.queryByText('Noch keine Zutaten angelegt.')).not.toBeInTheDocument()
   })
 })
 

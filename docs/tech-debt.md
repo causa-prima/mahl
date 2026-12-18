@@ -94,7 +94,7 @@ Grammatik und Auflösung kanonisch in `prozesscode/td_anchors.py`):
 **Problem:** Zwei Lücken im GET-Pfad (der POST/Mutation-Pfad ist davon nicht betroffen):
 (a) **Kein `response.ok`-Check.** `conditionalGet.ts` parst die Antwort unbedingt – ein 4xx/5xx-Body wird als Erfolg geparst und als Daten zurückgegeben (ausgenommen 404, das als `NotFound` abgefangen wird). Nicht gecacht: `cache200` schreibt nur bei vorhandenem ETag-Header, und `ETagMiddleware` setzt den ausschließlich bei Status 200. Zusätzlich `cached!` im 304-Pfad (YAGNI). Auf der Rezept-Detailansicht wird ein 5xx-Body mit JSON (z. B. ProblemDetails) so zu „Found" und die Seite stürzt an `recipe.ingredients.map` ab, statt still leer zu bleiben.
 (b) **`useResultQuery` schluckt den `Err`** via `unwrapOr(undefined as TData)` (Type-Lie) → ein GET-Fehler ist nicht von „noch keine Daten"/Leerzustand unterscheidbar. Folge auch mitten in einer Sitzung: Scheitert nach einem erfolgreichen Vormerken das Neuladen der Vormerkungen, verschwinden die Umschalter „Vormerken" in Rezept-Liste und Detailansicht.
-**Behebung:** GET-Fehlerpfad einführen: `response.ok`-Check in `conditionalGet`, GET-Err in `useResultQuery` als beobachtbaren Fehlerzustand statt Leerzustand.
+**Behebung:** GET-Fehlerpfad einführen: `response.ok`-Check in `conditionalGet`, GET-Err in `useResultQuery` als beobachtbaren Fehlerzustand statt Leerzustand. Dabei den Kommentar zum Ladefehler-Test in `Client/src/pages/Loading.test.tsx` anpassen – er erklärt den Fehler über den nicht lesbaren leeren Body. Reihenfolge: Kommt der ProblemDetails-Handler (ADR-S112-1) vor diesem Fix, liest der GET-Pfad dessen JSON-Body als Daten, und die Tests zum Szenario „Ein Ladefehler zeigt nie den Leerzustand" werden rot.
 
 ## TD-S083-3 — Frontend: Cold-Start-Race beim ersten GET
 **Fällig:** TD-S083-1 – Query-Zustand in `useResultQuery` (heutige Minimal-Form: TD-S101-1); vorher technisch nicht umsetzbar.
@@ -435,16 +435,6 @@ Keine der vier Lücken ist heute durch ein Szenario beobachtbar: Das treibende S
 **Problem:** Die Gesamtmenge eines Einkaufslisten-Eintrags hat die Plausibilitätsgrenze 99999,999 in der Basiseinheit (ADR-S154-2). Durchgesetzt wird sie bisher nur von der Spalte numeric(8,3): Überschreitet eine Summe sie, scheitert das Übernehmen als DB-Fehler (500, Rollback, die bisherige Liste bleibt), ohne Meldung, ohne Protokoll und ohne Szenario. ADR-S154-1 verlangt dafür einen Domänentyp, der die Grenze durchsetzt und die Verletzung protokolliert.
 **Behebung:** In features/shopping-lists.feature Grenzfälle ergänzen: 99999,999 wird übernommen, 100000 lässt das Übernehmen mit einer Meldung scheitern, die bisherige Einkaufsliste bleibt unverändert. Getrieben davon einen Domänentyp für die Gesamtmenge mit der Grenze bauen, der die Verletzung protokolliert (ADR-S154-1, Protokollieren: TD-S112-2).
 **Aufschubgrund:** User – im gherkin-workshop von US-201 Grenz-Tests für den SKELETON verzichtbar; beim Architektur-Check von US-201 run-2 den Domänentyp ohne treibendes Szenario nicht gebaut
-
----
-
-## TD-S154-6 — Komponententests: Ladeverhalten je Seite kopiert statt als gemeinsame Suite
-**Fällig:** Szenario:„Ein Ladefehler zeigt nie den Leerzustand"
-**Problem:** Das Ladeverhalten (während des Ladens kein Leerzustand; ein Ladefehler zeigt nie den Leerzustand) legt features/loading.feature für alle Seiten fest; die E2E-Suite Client/e2e/loading.spec.ts läuft dafür über die Registry Client/e2e/pages/loadingPages.ts. Die Komponententests darunter stehen je Seite fast wortgleich da: CROSS_Loading_Pending_…Loading_… in Client/src/pages/IngredientsPage.test.tsx, RecipesPage.test.tsx (Liste und Detailansicht), PlannedRecipesPage.test.tsx und ShoppingListPage.test.tsx, dazu die CROSS_Loading_Error_…-Tests in RecipesPage-, PlannedRecipesPage- und ShoppingListPage.test.tsx. Mit jeder weiteren Seite kommt eine Kopie hinzu, die unabhängig driften kann (sie unterscheiden sich schon: nur der Einkaufslisten-Test wartet nach dem Fehler auf isFetching() === 0). Nötig bleiben sie als Unterbau, weil Stryker keine E2E-Tests fährt – ohne sie fiele ein Mutant an `=== undefined ? null` nicht auf.
-**Behebung:** Eine parametrisierte Komponententest-Suite über eine Seitendefinition (Pfad, Überschrift, Leerzustand-Hinweis, Endpoint) – analog zur E2E-Registry Client/e2e/pages/loadingPages.ts; Helfer Client/src/test/renderApp.tsx existiert. Im Lauf zu „Ein Ladefehler zeigt nie den Leerzustand" bauen, weil der die Fehler-Tests ohnehin anfasst und die Zutaten-Seite einen Fehlerfall-Test braucht – so entsteht die Suite einmal für Laden und Fehler.
-**Aufschubgrund:** User – in der Abschluss-Triage von CROSS-loading run-1 entschieden: mit dem Ladefehler-Lauf bauen, statt die Suite zweimal anzufassen
-
----
 
 ## TD-S161-1 — Backend: Fehler-Enums auf geschlossene Enums umstellen (C# 16)
 **Fällig:** Phase:V1 – eigentlicher Auslöser ist die allgemeine Verfügbarkeit von C# 16 mit geschlossenen Enums; die monatliche Abhängigkeits-Durchsicht legt .NET 12 als Major vor und findet dabei diesen Eintrag. Tritt die Phase vorher ein, neu terminieren

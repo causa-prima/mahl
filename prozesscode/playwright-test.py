@@ -44,6 +44,12 @@ _HILFE_HANDYBREITE = {"metavar": "PX",
 _HILFE_VERBOSE = {"help": "Vollständiger Output ohne Filterung"}
 
 KEIN_TEST_GEFUNDEN = "✗ --filter traf keinen E2E-Test – Pattern prüfen"
+# Der Satz, mit dem `dotnet run` (WebServer der E2E-Konfiguration) einen Compilerfehler meldet. Die
+# Fehler selbst stehen nicht in dieser Ausgabe, auch nicht mit --verbose – vermutlich gibt Playwright
+# vom WebServer nur stderr weiter (gegen die Doku ungeprüft); das Verdikt nennt deshalb den Befehl.
+_BUILD_GESCHEITERT = re.compile(r"The build failed\. Fix the build errors")
+BACKEND_BUILD_GESCHEITERT = ("✗ Backend-Build fehlgeschlagen, kein E2E-Test lief – "
+                             "die Compilerfehler zeigt `dotnet build Server`")
 
 # Playwrights Ausgabeordner (leert Playwright bei jedem Lauf); `Client/playwright.config.ts`
 # liest die Breite aus MAHL_HANDYBREITE und schaltet dann den Trace ein.
@@ -121,6 +127,8 @@ def main() -> None:
         return
     if _KEIN_TEST.search(output):
         verdict = KEIN_TEST_GEFUNDEN
+    elif _BUILD_GESCHEITERT.search(output):
+        verdict = BACKEND_BUILD_GESCHEITERT
     else:
         # Rot: Playwrights Fehlerblock (Erwartung/Ist, Locator, Screenshot-Pfad) IST die
         # Analyse-Information und bleibt vollständig erhalten; die grünen Tests fallen weg.

@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { delay, http, HttpResponse } from 'msw'
+import { http, HttpResponse } from 'msw'
 import { server } from '../mocks/server'
 import { renderApp } from '../test/renderApp'
 import { nbsp } from '../test/nbsp'
@@ -332,63 +332,6 @@ describe('Rezepte erfassen', () => {
 
     // Then: die Detailansicht zeigt genau dieses Rezept
     await expectPancakesDetail()
-  })
-
-  // Szenario: Während des Ladens erscheint kein Leerzustand
-  // Hier für die Detailansicht: weder der Leerzustand noch "Rezept nicht gefunden.".
-  it('CROSS_Loading_Pending_RecipeDetailLoading_ResponsePending_ShowsNeitherNotFoundNorRecipe', async () => {
-    // Given: der Server antwortet auf das Rezept noch nicht
-    const recipeRequested = vi.fn()
-    server.use(http.get(`/api/recipes/${pancakes.id}`, async () => {
-      recipeRequested()
-      await delay('infinite')
-    }))
-
-    // When: ich den Direktlink öffne
-    renderApp(`/recipes/${pancakes.id}`)
-
-    // Then: der Abruf lief, und es erscheint weder "nicht gefunden" noch ein Rezept
-    await waitFor(() => { expect(recipeRequested).toHaveBeenCalled() })
-    expect(screen.queryByText('Rezept nicht gefunden.')).not.toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Pfannkuchen' })).not.toBeInTheDocument()
-  })
-
-  // Szenario: Während des Ladens erscheint kein Leerzustand
-  // Hier für die Rezept-Liste.
-  it('CROSS_Loading_Pending_RecipesLoading_ResponsePending_ShowsNoEmptyState', async () => {
-    // Given: der Server antwortet auf die Liste noch nicht
-    const requested = vi.fn()
-    server.use(http.get('/api/recipes', async () => {
-      requested()
-      await delay('infinite')
-    }))
-
-    // When: ich zur Rezepte-Seite navigiere
-    renderApp('/recipes')
-
-    // Then: der Abruf lief; die Überschrift ist da, der Leerzustand nicht
-    await waitFor(() => { expect(requested).toHaveBeenCalled() })
-    expect(screen.getByRole('heading', { level: 1, name: 'Rezepte' })).toBeInTheDocument()
-    expect(screen.queryByText('Noch keine Rezepte angelegt.')).not.toBeInTheDocument()
-  })
-
-  // Szenario: Ein Ladefehler zeigt nie den Leerzustand
-  // Hier für die Rezept-Liste (der Fehlerhinweis selbst ist noch nicht gebaut).
-  it('CROSS_Loading_Error_RecipesLoading_ServerError_NeverShowsEmptyState', async () => {
-    // Given: der Abruf schlägt mit 500 fehl
-    const requested = vi.fn()
-    server.use(http.get('/api/recipes', () => {
-      requested()
-      return new HttpResponse(null, { status: 500 })
-    }))
-
-    // When: ich zur Rezepte-Seite navigiere
-    renderApp('/recipes')
-
-    // Then: der Abruf lief; die Überschrift ist da, der Leerzustand nicht
-    await waitFor(() => { expect(requested).toHaveBeenCalled() })
-    expect(screen.getByRole('heading', { level: 1, name: 'Rezepte' })).toBeInTheDocument()
-    expect(screen.queryByText('Noch keine Rezepte angelegt.')).not.toBeInTheDocument()
   })
 })
 

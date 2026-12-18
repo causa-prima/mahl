@@ -230,47 +230,6 @@ describe('Vorgemerkt-Seite', () => {
     await waitFor(() => { expect(titlesShown()).toEqual(['Pfannkuchen']) })
     expect(screen.queryByText(hint)).not.toBeInTheDocument()
   })
-
-  // Szenario: Während des Ladens erscheint kein Leerzustand
-  // Hier für die Vorgemerkt-Seite: unter der Überschrift steht nichts – weder Leerzustand noch Spinner.
-  it('CROSS_Loading_Pending_PlannedRecipesLoading_ResponsePending_ShowsOnlyHeading', async () => {
-    // Given: der Server antwortet noch nicht
-    const requested = vi.fn()
-    server.use(http.get('/api/planned-recipes', async () => {
-      requested()
-      await delay('infinite')
-    }))
-
-    // When: ich zur Vorgemerkt-Seite navigiere
-    renderApp('/planned')
-
-    // Then: der Abruf lief; nur die Überschrift ist da
-    await waitFor(() => { expect(requested).toHaveBeenCalled() })
-    expect(screen.getByRole('heading', { level: 1, name: 'Vorgemerkt' })).toBeInTheDocument()
-    expect(screen.queryByText(hint)).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Zur Rezept-Liste' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
-  })
-
-  // Szenario: Ein Ladefehler zeigt nie den Leerzustand
-  // Hier für die Vorgemerkt-Seite (der Fehlerhinweis selbst ist noch nicht gebaut).
-  it('CROSS_Loading_Error_PlannedRecipesLoading_ServerError_NeverShowsEmptyState', async () => {
-    // Given: der Abruf schlägt mit 500 fehl
-    const requested = vi.fn()
-    server.use(http.get('/api/planned-recipes', () => {
-      requested()
-      return new HttpResponse(null, { status: 500 })
-    }))
-
-    // When: ich zur Vorgemerkt-Seite navigiere
-    renderApp('/planned')
-
-    // Then: der Abruf lief; weder Hinweis noch Link erscheinen
-    await waitFor(() => { expect(requested).toHaveBeenCalled() })
-    expect(screen.getByRole('heading', { level: 1, name: 'Vorgemerkt' })).toBeInTheDocument()
-    expect(screen.queryByText(hint)).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Zur Rezept-Liste' })).not.toBeInTheDocument()
-  })
 })
 
 // @US-201-happy-path

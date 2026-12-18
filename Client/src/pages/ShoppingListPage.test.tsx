@@ -1,7 +1,7 @@
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { QueryClient } from '@tanstack/react-query'
-import { delay, http, HttpResponse } from 'msw'
+import { http, HttpResponse } from 'msw'
 import { server } from '../mocks/server'
 import { renderApp } from '../test/renderApp'
 import { aShoppingListItem, ingredientIdOf, listedItems } from '../test/shoppingListItems'
@@ -52,49 +52,6 @@ describe('Einkaufsliste-Seite', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Vorgemerkt' })).toBeInTheDocument()
     const items = await within(await screen.findByRole('list', { name: 'Vorgemerkt' })).findAllByRole('listitem')
     expect(items.map((item) => item.textContent)).toEqual(['Pfannkuchen'])
-  })
-
-  // Szenario: Während des Ladens erscheint kein Leerzustand
-  // Hier für die Einkaufsliste: unter der Überschrift steht nichts – kein Leerzustand.
-  it('CROSS_Loading_Pending_ShoppingListLoading_ResponsePending_ShowsOnlyHeading', async () => {
-    // Given: der Server antwortet noch nicht
-    const requested = vi.fn()
-    server.use(http.get('/api/shopping-list', async () => {
-      requested()
-      await delay('infinite')
-    }))
-
-    // When: ich zur Einkaufsliste navigiere
-    renderApp('/shopping-list')
-
-    // Then: der Abruf lief; nur die Überschrift ist da
-    await waitFor(() => { expect(requested).toHaveBeenCalled() })
-    expect(screen.getByRole('heading', { level: 1, name: 'Einkaufsliste' })).toBeInTheDocument()
-    expect(screen.queryByText(hint)).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: linkName })).not.toBeInTheDocument()
-    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
-  })
-
-  // Szenario: Ein Ladefehler zeigt nie den Leerzustand
-  // Hier für die Einkaufsliste (der Fehlerhinweis selbst ist noch nicht gebaut). Zum Fehler wird die 500 hier
-  // über ihren leeren Body, der sich nicht als JSON lesen lässt – den Statuscode wertet der Abruf noch nicht aus.
-  it('CROSS_Loading_Error_ShoppingListLoading_ServerError_NeverShowsEmptyState', async () => {
-    // Given: der Abruf schlägt mit 500 fehl
-    const requested = vi.fn()
-    server.use(http.get('/api/shopping-list', () => {
-      requested()
-      return new HttpResponse(null, { status: 500 })
-    }))
-
-    // When: ich zur Einkaufsliste navigiere
-    const { queryClient } = renderApp('/shopping-list')
-
-    // Then: der Abruf lief und ist abgeschlossen; weder Hinweis noch Link erscheinen
-    await waitFor(() => { expect(requested).toHaveBeenCalled() })
-    await waitFor(() => { expect(queryClient.isFetching()).toBe(0) })
-    expect(screen.getByRole('heading', { level: 1, name: 'Einkaufsliste' })).toBeInTheDocument()
-    expect(screen.queryByText(hint)).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: linkName })).not.toBeInTheDocument()
   })
 })
 
