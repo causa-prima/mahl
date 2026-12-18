@@ -4,9 +4,11 @@ import { planRecipeViaApi, unplanRecipeViaApi } from './api/plannedRecipesApi'
 import { seedIngredientViaApi } from './api/ingredientsApi'
 import { createRecipeViaApi, seedRecipesWithSaltViaApi } from './api/recipesApi'
 import { exactly } from './exactText'
+import { holdNextRequest } from './holdRequest'
 import { navEntry } from './pages/navigation'
 import { noPlannedRecipesHint, plannedEntries, plannedRecipeLink, removeButton, toRecipeListLink } from './pages/plannedRecipesPage'
-import { planningToggle, type ToggleState } from './pages/recipesPage'
+import { planningToggle, recipeListTitles, type ToggleState } from './pages/recipesPage'
+import { waitForRender } from './waitForRender'
 
 // „zeigt die Rezept-Liste bei "<Rezept>" "<Zustand>" und bei "<Rezept>" "<Zustand>"“
 async function expectRecipeListToggles(page: Readonly<Page>, toggles: Readonly<Record<string, ToggleState>>) {
@@ -245,6 +247,71 @@ test.describe('US803_EdgeCase: Vormerken', () => {
     // Then: zeigt die Vorgemerkt-Seite genau das Rezept "Pfannkuchen" – „genau“ schließt den Leerzustand-Hinweis aus
     await expect(plannedEntries(page)).toHaveText([exactly('Pfannkuchen')])
     await expect(noPlannedRecipesHint(page)).toBeHidden()
+  })
+
+  // Szenario: Der Umschalter springt erst mit der Antwort des Servers auf „Vorgemerkt"
+  test('US803_EdgeCase_PlanRecipe_ResponsePending_ShowsUnplannedUntilServerAnswers', async ({ page, request }) => {
+    // Given: das Rezept "Pfannkuchen" existiert, und kein Rezept ist vorgemerkt (DB-Reset der Auto-Fixture)
+    const [pancakesId] = await seedRecipesWithSaltViaApi(request, 'Pfannkuchen')
+
+    // When: ich zur Rezepte-Seite navigiere – geladen, sobald der Umschalter steht
+    await page.goto('/recipes')
+    await expect(planningToggle(page, 'Pfannkuchen', 'vormerken')).toBeVisible()
+
+    // And: ich bei "Pfannkuchen" auf "Vormerken" klicke – die Antwort des Servers wird zurückgehalten, damit
+    // „solange die Antwort aussteht" kein Wettlauf ist
+    const planning = await holdNextRequest(page, `/api/planned-recipes/${pancakesId}`, 'PUT')
+    await planningToggle(page, 'Pfannkuchen', 'vormerken').click()
+
+    // Then: zeigt die Rezept-Liste bei "Pfannkuchen", solange die Antwort aussteht, "Vormerken"
+    await planning.arrived
+    await waitForRender(page)
+    await expect(planningToggle(page, 'Pfannkuchen', 'vormerken')).toBeVisible()
+    await expect(planningToggle(page, 'Pfannkuchen', 'vorgemerkt')).toBeHidden()
+
+    // And: danach zeigt die Rezept-Liste bei "Pfannkuchen" "Vorgemerkt"
+    await planning.complete()
+    await expect(planningToggle(page, 'Pfannkuchen', 'vorgemerkt')).toBeVisible()
+  })
+
+  // Die <Ort>e des Szenarios „Solange die Vormerkungen laden, gibt es keinen Umschalter": `open` öffnet den Ort,
+  // `recipeShown` ist „sehe ich "Pfannkuchen"" dort – in der Liste der Titel-Link, in der Detailansicht die Überschrift.
+  const loadingPlaces = [
+    {
+      name: 'die Rezepte-Seite',
+      open: async (page: Readonly<Page>) => { await page.goto('/recipes') },
+      recipeShown: (page: Readonly<Page>) => recipeListTitles(page).filter({ hasText: exactly('Pfannkuchen') }),
+    },
+    {
+      name: 'die Detailansicht von "Pfannkuchen"',
+      open: async (page: Readonly<Page>, pancakesId: string) => { await page.goto(`/recipes/${pancakesId}`) },
+      recipeShown: (page: Readonly<Page>) => page.getByRole('heading', { level: 1, name: 'Pfannkuchen' }),
+    },
+  ] as const
+
+  loadingPlaces.forEach(({ name, open, recipeShown }) => {
+    // Szenario: Solange die Vormerkungen laden, gibt es keinen Umschalter
+    // Beispiel: alle
+    test(`US803_EdgeCase_PlanningToggle_PlannedRecipesPending_ShowsNoToggle (${name})`, async ({ page, request }) => {
+      // Given: das Rezept "Pfannkuchen" existiert, und kein Rezept ist vorgemerkt (DB-Reset der Auto-Fixture);
+      // die Vormerkungen werden zurückgehalten, damit „solange sie laden" kein Wettlauf ist
+      const [pancakesId] = await seedRecipesWithSaltViaApi(request, 'Pfannkuchen')
+      const plannedLoad = await holdNextRequest(page, '/api/planned-recipes', 'GET')
+
+      // When: ich <Ort> öffne
+      await open(page, pancakesId)
+
+      // Then: sehe ich, solange die Vormerkungen laden, "Pfannkuchen" ohne Umschalter
+      await plannedLoad.arrived
+      await expect(recipeShown(page)).toBeVisible()
+      await waitForRender(page)
+      await expect(planningToggle(page, 'Pfannkuchen', 'vormerken')).toBeHidden()
+      await expect(planningToggle(page, 'Pfannkuchen', 'vorgemerkt')).toBeHidden()
+
+      // And: sehe ich danach bei "Pfannkuchen" den Umschalter "Vormerken"
+      await plannedLoad.complete()
+      await expect(planningToggle(page, 'Pfannkuchen', 'vormerken')).toBeVisible()
+    })
   })
 })
 
