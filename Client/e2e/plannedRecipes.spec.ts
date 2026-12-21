@@ -4,6 +4,7 @@ import { planRecipeViaApi, unplanRecipeViaApi } from './api/plannedRecipesApi'
 import { seedIngredientViaApi } from './api/ingredientsApi'
 import { createRecipeViaApi, seedRecipesWithSaltViaApi } from './api/recipesApi'
 import { exactly } from './exactText'
+import { expectNoToast } from './feedback'
 import { holdNextRequest } from './holdRequest'
 import { navEntry } from './pages/navigation'
 import { noPlannedRecipesHint, plannedEntries, plannedRecipeLink, removeButton, toRecipeListLink } from './pages/plannedRecipesPage'
@@ -14,13 +15,6 @@ import { waitForRender } from './waitForRender'
 async function expectRecipeListToggles(page: Readonly<Page>, toggles: Readonly<Record<string, ToggleState>>) {
   await expect(page.getByRole('heading', { level: 1, name: 'Rezepte' })).toBeVisible()
   await Promise.all(Object.entries(toggles).map(([title, state]) => expect(planningToggle(page, title, state)).toBeVisible()))
-}
-
-// „sehe ich keinen Toast“ – erst prüfen, nachdem die Anzeige die Antwort des Servers zeigt; ein Toast trägt die Rolle
-// alert (MUI-Snackbar) oder status
-async function expectNoToast(page: Readonly<Page>) {
-  await expect(page.getByRole('alert')).toHaveCount(0)
-  await expect(page.getByRole('status')).toHaveCount(0)
 }
 
 const onlyPancakesPlanned = { Pfannkuchen: 'vorgemerkt', Kartoffelsuppe: 'vormerken' } as const

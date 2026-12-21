@@ -3,11 +3,13 @@ import { test, expect } from './fixtures'
 import { planRecipeViaApi, unplanRecipeViaApi } from './api/plannedRecipesApi'
 import { seedRecipesWithIngredientsViaApi } from './api/recipesApi'
 import { checkItemsViaApi, generateShoppingListViaApi, shoppingListIdsViaApi } from './api/shoppingListApi'
+import { expectNoLoadingIndicator, expectNoToast } from './feedback'
 import { holdNextRequest } from './holdRequest'
 import { navEntry } from './pages/navigation'
 import { transferFromPlannedPage } from './pages/plannedRecipesPage'
 import { expectShoppingList, expectShoppingListPage, tapCheckedItem, tapOpenItem } from './pages/shoppingListPage'
 import type { ShoppingListRow } from './pages/shoppingListPage'
+import { waitForRender } from './waitForRender'
 
 // Given: das Rezept "Pfannkuchen" mit den Zutaten "3 Stück Eier", "250 g Mehl", "0,5 l Milch" und "Salz" ist vorgemerkt
 // And: die Zutaten der vorgemerkten Rezepte sind auf die Einkaufsliste übernommen
@@ -176,6 +178,75 @@ test.describe('US303_HappyPath: Abhaken', () => {
 
     // Then: zeigt die Einkaufsliste genau dieselben Einträge in derselben Reihenfolge
     await expectShoppingList(page, replaced)
+  })
+})
+
+// Given: das Rezept "Pfannkuchen" mit den Zutaten "250 g Mehl" und "0,5 l Milch" ist vorgemerkt
+// And: die Zutaten der vorgemerkten Rezepte sind auf die Einkaufsliste übernommen
+async function flourAndMilkOnShoppingList(request: Readonly<APIRequestContext>): Promise<void> {
+  const [pancakesId] = await seedRecipesWithIngredientsViaApi(
+    request,
+    { title: 'Pfannkuchen', lines: ['250 g Mehl', '0,5 l Milch'] },
+  )
+  await planRecipeViaApi(request, pancakesId)
+  await generateShoppingListViaApi(request)
+}
+
+const fiveMinutes = 5 * 60 * 1000
+
+// @US-303-edge-case
+test.describe('US303_EdgeCase: Abhaken', () => {
+  // Szenario: Abhaken zeigt weder Toast noch Ladeanzeige
+  test('US303_EdgeCase_CheckItem_ResponsePendingAndAnswered_ShowsNeitherToastNorLoadingIndicator', async ({ page, request }) => {
+    // Given: das Rezept "Pfannkuchen" … ist vorgemerkt / And: die Zutaten … sind auf die Einkaufsliste übernommen
+    await flourAndMilkOnShoppingList(request)
+
+    // When: ich zur Einkaufsliste navigiere
+    await page.goto('/shopping-list')
+
+    // And: ich auf den offenen Eintrag "Mehl" klicke – die Antwort für "Mehl" hält der Test zurück, eingerichtet vor
+    //   dem Klick (Step-Hinweis)
+    const [flourId = ''] = await shoppingListIdsViaApi(request, 'Mehl')
+    const flourResponse = await holdNextRequest(page, `/api/shopping-list/items/${flourId}/check`, 'PUT')
+    const flour = await tapOpenItem(page, 'Mehl')
+    await flourResponse.arrived
+
+    // Then: sehe ich, solange die Antwort für "Mehl" aussteht, weder einen Toast noch eine Ladeanzeige
+    await waitForRender(page)
+    await expectNoToast(page)
+    await expectNoLoadingIndicator(page)
+
+    // And: sehe ich auch nach der Antwort keinen Toast
+    await flourResponse.complete()
+    await flour.answered
+    await waitForRender(page)
+    await expectNoToast(page)
+  })
+
+  // Szenario: Direkt nach dem Übernehmen zählt der erste Tipp, auch wenn die Uhr des Geräts nachgeht
+  test('US303_EdgeCase_CheckItem_DeviceClockFiveMinutesBehind_FirstTapCounts', async ({ page, request }) => {
+    // Given: das Rezept "Pfannkuchen" … ist vorgemerkt / And: die Zutaten … sind auf die Einkaufsliste übernommen
+    await flourAndMilkOnShoppingList(request)
+
+    // And: die Uhr des Geräts geht fünf Minuten nach – die Uhr der Seite startet fünf Minuten vor der des Servers
+    //   (beide laufen auf diesem Rechner) und läuft von dort weiter; der Tipp trägt ihren Zeitpunkt
+    await page.clock.install({ time: Date.now() - fiveMinutes })
+
+    // When: ich zur Einkaufsliste navigiere
+    await page.goto('/shopping-list')
+
+    // And: ich auf den offenen Eintrag "Mehl" klicke
+    const flour = await tapOpenItem(page, 'Mehl')
+
+    // And: ich die Seite neu lade – erst nach der Antwort (Step-Hinweis)
+    await flour.answered
+    await page.reload()
+
+    // Then: zeigt die Einkaufsliste genau diese Einträge in dieser Reihenfolge
+    await expectShoppingList(page, [
+      { section: 'offen', name: 'Milch', quantity: '0,5 l' },
+      { section: 'Abgehakt', name: 'Mehl', quantity: '250 g' },
+    ])
   })
 })
 
