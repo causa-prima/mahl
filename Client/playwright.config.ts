@@ -33,7 +33,7 @@ export default defineConfig({
   // wartet bis sie 200 liefert -> verifiziert DB-Verbindung und waermt EF/JIT (mindert
   // zugleich das Cold-Start-Race). Laeuft bereits ein Backend auf 5059, schlaegt der
   // Start mit Port-Konflikt fehl (lauter Abbruch statt stillem Reuse) - gewollt.
-  // Vite darf reused werden (wird nie stale: Hot-Reload).
+  // Vite ebenso, Grund am Vite-Eintrag.
   webServer: [
     {
       // --no-launch-profile: launchSettings.json würde sonst ASPNETCORE_ENVIRONMENT=Development erzwingen
@@ -47,9 +47,13 @@ export default defineConfig({
       timeout: 120_000,
     },
     {
-      command: 'npm run dev',
+      // ADR-S084-4 Addendum: Mit gültigem Cache (node_modules/.vite/deps) entdeckt Vite einen neu importierten
+      // Bibliotheks-Pfad (etwa eine MUI-Komponente) erst beim Laden und lädt die Seite danach komplett neu –
+      // mitten im Test. --force bündelt beim Start alle statischen Importe vorab; das wirkt nur bei einem
+      // frisch gestarteten Vite, daher kein Reuse (ein eigener Vite auf 5173 bricht den Start laut ab).
+      command: 'npm run dev -- --force',
       url: 'http://localhost:5173',
-      reuseExistingServer: true,
+      reuseExistingServer: false,
     },
   ],
 })

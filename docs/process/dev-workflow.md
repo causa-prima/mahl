@@ -391,7 +391,7 @@ python3 -m prozesscode.playwright-test --filter ingredients  # Datei- oder Testn
 python3 -m prozesscode.playwright-test --verbose
 ```
 
-> **E2E startet das Backend selbst** (`playwright.config.ts`, `reuseExistingServer:false` auf 5059) – vorher **keinen eigenen Backend auf 5059** laufen lassen (sonst Port-Konflikt), Postgres muss aber laufen. Begründung im Config-Kommentar.
+> **E2E startet Backend und Vite selbst** (`playwright.config.ts`, `reuseExistingServer:false` auf 5059 und 5173) – vorher **kein eigenes Backend auf 5059 und keinen eigenen Vite (`npm run dev`) auf 5173** laufen lassen (sonst Port-Konflikt), Postgres muss aber laufen. Begründung im Config-Kommentar.
 
 <a id="DEV-test-container"></a>
 ### Test-Container zurücksetzen
