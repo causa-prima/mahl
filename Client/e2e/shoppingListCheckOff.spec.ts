@@ -58,6 +58,13 @@ const eggsAndFlourChecked: readonly ShoppingListRow[] = [
   { section: 'Abgehakt', name: 'Eier', quantity: '3 Stück' },
 ]
 
+// Then der Szenarien, nach denen "Eier", "Mehl" und "Milch" alle offen sind – ohne Bereich „Abgehakt“
+const allOpen: readonly ShoppingListRow[] = [
+  { name: 'Eier', quantity: '3 Stück' },
+  { name: 'Mehl', quantity: '250 g' },
+  { name: 'Milch', quantity: '0,5 l' },
+]
+
 // @US-303-happy-path
 test.describe('US303_HappyPath: Abhaken', () => {
   // Szenario: Einen Eintrag abhaken
@@ -407,5 +414,140 @@ test.describe('US303_EdgeCase: Zurückholen', () => {
 
     // Then: zeigt die Einkaufsliste genau dieselben Einträge in derselben Reihenfolge
     await expectShoppingList(page, expected)
+  })
+
+  // Szenario: Zurückholen wartet nicht auf den Server
+  test('US303_EdgeCase_UncheckItem_ResponsePending_ReturnsImmediately', async ({ page, request }) => {
+    // Given: das Rezept "Pfannkuchen" mit den Zutaten "3 Stück Eier", "250 g Mehl" und "0,5 l Milch" ist vorgemerkt
+    // And: die Zutaten der vorgemerkten Rezepte sind auf die Einkaufsliste übernommen
+    await eggsFlourAndMilkOnShoppingList(request)
+
+    // And: auf der Einkaufsliste ist "Mehl" abgehakt
+    await checkItemsViaApi(request, 'Mehl')
+
+    // When: ich zur Einkaufsliste navigiere
+    await page.goto('/shopping-list')
+
+    // And: ich auf den abgehakten Eintrag "Mehl" klicke – die Antwort für "Mehl" hält der Test zurück, eingerichtet
+    //   vor dem Klick (Step-Hinweis)
+    const [flourId = ''] = await shoppingListIdsViaApi(request, 'Mehl')
+    const flourResponse = await holdNextRequest(page, `/api/shopping-list/items/${flourId}/uncheck`, 'PUT')
+    const flour = await tapCheckedItem(page, 'Mehl')
+    await flourResponse.arrived
+
+    // Then: zeigt die Einkaufsliste, solange die Antwort für "Mehl" aussteht, genau diese Einträge in dieser
+    //   Reihenfolge – ohne Bereich „Abgehakt“
+    await expectShoppingList(page, allOpen)
+
+    // When: ich die Seite neu lade – erst, wenn keine Anfrage mehr aussteht (Step-Hinweis)
+    await flourResponse.complete()
+    await flour.answered
+    await page.reload()
+
+    // Then: zeigt die Einkaufsliste genau dieselben Einträge in derselben Reihenfolge
+    await expectShoppingList(page, allOpen)
+  })
+
+  // Szenario: Zurückholen zeigt weder Toast noch Ladeanzeige
+  test('US303_EdgeCase_UncheckItem_ResponsePendingAndAnswered_ShowsNeitherToastNorLoadingIndicator', async ({ page, request }) => {
+    // Given: das Rezept "Pfannkuchen" mit den Zutaten "250 g Mehl" und "0,5 l Milch" ist vorgemerkt
+    // And: die Zutaten der vorgemerkten Rezepte sind auf die Einkaufsliste übernommen
+    await flourAndMilkOnShoppingList(request)
+
+    // And: auf der Einkaufsliste ist "Mehl" abgehakt
+    await checkItemsViaApi(request, 'Mehl')
+
+    // When: ich zur Einkaufsliste navigiere
+    await page.goto('/shopping-list')
+
+    // And: ich auf den abgehakten Eintrag "Mehl" klicke – die Antwort für "Mehl" hält der Test zurück, eingerichtet
+    //   vor dem Klick (Step-Hinweis)
+    const [flourId = ''] = await shoppingListIdsViaApi(request, 'Mehl')
+    const flourResponse = await holdNextRequest(page, `/api/shopping-list/items/${flourId}/uncheck`, 'PUT')
+    const flour = await tapCheckedItem(page, 'Mehl')
+    await flourResponse.arrived
+
+    // Then: sehe ich, solange die Antwort für "Mehl" aussteht, weder einen Toast noch eine Ladeanzeige
+    await waitForRender(page)
+    await expectNoToast(page)
+    await expectNoLoadingIndicator(page)
+
+    // And: sehe ich auch nach der Antwort keinen Toast
+    await flourResponse.complete()
+    await flour.answered
+    await waitForRender(page)
+    await expectNoToast(page)
+  })
+
+  // Szenario: Ein Vertipper lässt sich zurückholen, solange seine Anfrage noch läuft
+  test('US303_EdgeCase_CheckThenUncheckItem_BothResponsesPending_ShowsItemOpen', async ({ page, request }) => {
+    // Given: das Rezept "Pfannkuchen" mit den Zutaten "3 Stück Eier", "250 g Mehl" und "0,5 l Milch" ist vorgemerkt
+    // And: die Zutaten der vorgemerkten Rezepte sind auf die Einkaufsliste übernommen
+    await eggsFlourAndMilkOnShoppingList(request)
+
+    // When: ich zur Einkaufsliste navigiere
+    await page.goto('/shopping-list')
+
+    // And: ich auf den offenen Eintrag "Mehl" klicke – die Antwort hält der Test zurück (Step-Hinweis)
+    const [flourId = ''] = await shoppingListIdsViaApi(request, 'Mehl')
+    const checkResponse = await holdNextRequest(page, `/api/shopping-list/items/${flourId}/check`, 'PUT')
+    const check = await tapOpenItem(page, 'Mehl')
+    await checkResponse.arrived
+
+    // And: ich auf den abgehakten Eintrag "Mehl" klicke, solange die Antwort für "Mehl" aussteht – auch diese Antwort
+    //   hält der Test zurück, damit das Then allein die Anzeige vor jeder Antwort prüft (vertauschte Antworten: eigenes
+    //   Szenario)
+    const uncheckResponse = await holdNextRequest(page, `/api/shopping-list/items/${flourId}/uncheck`, 'PUT')
+    const uncheck = await tapCheckedItem(page, 'Mehl')
+    await uncheckResponse.arrived
+
+    // Then: zeigt die Einkaufsliste, solange die Antwort für "Mehl" aussteht, genau diese Einträge in dieser Reihenfolge
+    await expectShoppingList(page, allOpen)
+
+    // When: ich die Seite neu lade – erst, wenn keine Anfrage mehr aussteht (Step-Hinweis); die Antworten in der
+    //   Reihenfolge der Tipps
+    await checkResponse.complete()
+    await uncheckResponse.complete()
+    await Promise.all([check.answered, uncheck.answered])
+    await page.reload()
+
+    // Then: zeigt die Einkaufsliste genau dieselben Einträge in derselben Reihenfolge
+    await expectShoppingList(page, allOpen)
+  })
+
+  // Szenario: Treffen die Antworten zweier Tipps vertauscht ein, gilt trotzdem der letzte
+  test('US303_EdgeCase_CheckThenUncheckItem_ResponsesSwapped_LastTapWins', async ({ page, request }) => {
+    // Given: das Rezept "Pfannkuchen" mit den Zutaten "3 Stück Eier", "250 g Mehl" und "0,5 l Milch" ist vorgemerkt
+    // And: die Zutaten der vorgemerkten Rezepte sind auf die Einkaufsliste übernommen
+    await eggsFlourAndMilkOnShoppingList(request)
+
+    // When: ich zur Einkaufsliste navigiere
+    await page.goto('/shopping-list')
+
+    // And: ich auf den offenen Eintrag "Mehl" klicke – die Antwort hält der Test zurück (Step-Hinweis)
+    const [flourId = ''] = await shoppingListIdsViaApi(request, 'Mehl')
+    const checkResponse = await holdNextRequest(page, `/api/shopping-list/items/${flourId}/check`, 'PUT')
+    const check = await tapOpenItem(page, 'Mehl')
+    await checkResponse.arrived
+
+    // And: ich auf den abgehakten Eintrag "Mehl" klicke, solange die Antwort für "Mehl" aussteht
+    const uncheck = await tapCheckedItem(page, 'Mehl')
+
+    // And: die Antwort auf den zweiten Tipp vor der auf den ersten eintrifft
+    await uncheck.answered
+    await checkResponse.complete()
+    await check.answered
+
+    // Then: zeigt die Einkaufsliste genau diese Einträge in dieser Reihenfolge – erst, nachdem die Seite die Antwort auf
+    //   den ersten Tipp verarbeitet hat; davor zeigte sie den richtigen Stand auch dann, wenn diese Antwort ihn danach
+    //   überschriebe
+    await waitForRender(page)
+    await expectShoppingList(page, allOpen)
+
+    // When: ich die Seite neu lade
+    await page.reload()
+
+    // Then: zeigt die Einkaufsliste genau dieselben Einträge in derselben Reihenfolge
+    await expectShoppingList(page, allOpen)
   })
 })
