@@ -86,6 +86,34 @@ def test_td_due_mit_unbekanntem_szenario_meldet_keinen_treffer(monkeypatch, caps
     assert "kein TD-Eintrag ankert" in capsys.readouterr().out
 
 
+TD_BESTAND = (
+    "# Technische Schuld\n\n"
+    "## TD-S083-1 — Frontend GET-Pfad: kein `response.ok`-Check\n"
+    "**Fällig:** Szenario:„Backend nicht erreichbar beim Laden einer Seite\", Phase:MVP – "
+    "Laden-Szenarien ohne Lauf; daher der Phasen-Backstop.\n"
+    "**Problem:** …\n\n---\n\n"
+    "## TD-S083-3 — Frontend: Cold-Start-Race beim ersten GET\n"
+    "**Fällig:** TD-S083-1 – Query-Zustand; vorher technisch nicht umsetzbar.\n"
+    "**Problem:** …\n"
+)
+
+
+@pytest.mark.aufrufpfad("td_due")
+def test_td_due_nennt_den_eintrag_der_auf_dem_szenario_ankert(tmp_path, monkeypatch, capsys):
+    """Der Trefferzweig trägt den TD-Abgleich der Abschluss-Triage. Bestandsform: zwei
+    Einträge, nur einer ankert auf dem Szenario."""
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "tech-debt.md").write_text(TD_BESTAND, encoding="utf-8")
+    modul = import_module("prozesscode.td_due")
+    monkeypatch.setattr(modul, "repo_root", lambda: tmp_path)
+    code = cli_aufruf(monkeypatch, modul, "--szenarien", "Anderes Szenario",
+                      "Backend nicht erreichbar beim Laden einer Seite")
+    ausgabe = capsys.readouterr().out
+    assert code == 0
+    assert "  - TD-S083-1: Szenario:„Backend nicht erreichbar beim Laden einer Seite\"" in ausgabe
+    assert "TD-S083-3" not in ausgabe
+
+
 @pytest.mark.aufrufpfad("tracker")
 def test_tracker_listet_die_erfassungswerkzeuge(monkeypatch, capsys):
     cli_aufruf(monkeypatch, import_module("prozesscode.tracker"))

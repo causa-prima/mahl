@@ -17,7 +17,7 @@ from datetime import date
 from pathlib import Path
 from typing import NamedTuple
 
-from . import eintrag_felder
+from . import doc, eintrag_felder
 from .anchors import ist_anker
 from .repo_kontext import current_session, repo_root
 
@@ -201,6 +201,33 @@ def cm_nennt(text: str, cm_id: str, lid: str) -> bool:
     block = text[kopf.end():naechste.start() if naechste else len(text)]
     # \b hinter der ID: LL-S999-12 ist nicht LL-S999-1.
     return re.search(rf"\b{re.escape(lid)}\b", block) is not None
+
+
+PROCESS_FILE = "docs/kaizen/process.md"
+_BRUCHSTELLEN = "KPR-bruchstellen"
+
+
+def process_path(root: Path | None = None) -> Path:
+    return (root or repo_root()) / PROCESS_FILE
+
+
+def bruchstellen_massnahmen(process_text: str) -> dict[str, list[str]]:
+    """Fehlgriff → Maßnahmen der Bruchstelle, aus der letzten Spalte der Tabelle `KPR-bruchstellen`.
+
+    Die Zuordnung lebt nur dort; leer, wenn Anker oder Tabelle fehlen – der Aufrufer meldet das.
+    """
+    try:
+        text = doc.abschnitt(_BRUCHSTELLEN, process_text)
+    except KeyError:
+        return {}
+    zuordnung: dict[str, list[str]] = {}
+    for zeile in text.splitlines():
+        if not zeile.startswith("|"):
+            continue
+        zellen = [z.strip() for z in zeile.split("|")[1:-1]]
+        if zellen[0] in FEHLGRIFF_WERTE and (ids := cm_erwaehnt(zellen[-1])):
+            zuordnung[zellen[0]] = ids
+    return zuordnung
 
 
 def cm_erwaehnt(text: str) -> list[str]:

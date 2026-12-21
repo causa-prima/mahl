@@ -30,18 +30,18 @@ Alle übrigen Punkte (OBS, ADR, Story, offene Fragen) stehen weiterhin voll ausg
   1. **Titel** – fettgesetzter Vorspann, wird von `session-agenda.py` als Kurzform gelesen.
   2. **Fällig** – dieselbe Anker-Grammatik wie in `docs/tech-debt.md` (kanonisch dort im Header
      und in `prozesscode/td_anchors.py`), inklusive der Bedeutung von `jetzt` („sofort" –
-     kein Ereignis steht mehr aus). Hier steuert der Anker zusätzlich die Vorlage: Nur ein
-     Punkt mit `jetzt` kann den Aufgaben-Slot beanspruchen. Er bedeutet **nicht**, dass der
-     Punkt überfällig sei – dass er hinter Retro und OBS-Drain wartet, ist die designte
-     Rangfolge.
+     kein Ereignis steht mehr aus). Hier steuert der Anker zusätzlich die Vorlage: Ein Punkt
+     steht an und kann den Aufgaben-Slot beanspruchen, wenn er `jetzt` trägt oder sein Anker
+     eingetreten ist (Session oder Phase erreicht …). Anstehen heißt **nicht** überfällig –
+     dass er hinter Retro und OBS-Drain wartet, ist die designte Rangfolge.
   3. **Quelle** – ein Befehl oder Pfad, unter dem der Volltext liegt. **Kein Volltext hier.**
      Bis S116 trug diese Liste die vollständige Begründung jedes Punktes (6.395 Bytes, bei
      jedem Session-Start injiziert), obwohl je Session höchstens einer bearbeitet wird – und
      verletzte damit die Regel „Kurzzusammenfassung ja, Kopie nein" (OBS-S116-2).
   4. **Done** – woran man erkennt, dass der Punkt erledigt ist.
 
-Ein Punkt mit `Fällig: jetzt` beansprucht die „Nächste Aufgabe" der Session (hinter
-Retro und vollem OBS-Drain). Gezeigt wird dann der erste `jetzt`-Punkt in Dokumentreihenfolge
+Ein anstehender Punkt beansprucht die „Nächste Aufgabe" der Session (hinter
+Retro und vollem OBS-Drain). Gezeigt wird dann der erste anstehende Punkt in Dokumentreihenfolge
 im Volltext, alle übrigen nur als Titel + Fälligkeit – die Reihenfolge hier ist also die
 Auswahl. TD-Einträge mit
 `**Fällig:** jetzt` MÜSSEN hier auftauchen – `check-td-capture.py` prüft das.
@@ -51,6 +51,7 @@ Auswahl. TD-Einträge mit
 
 - **Story-Schnitt sichten, fachlicher Index, Workshop-Schritt „Verwandte Stories“ (vor dem nächsten Gherkin-Workshop)** — `Fällig: S167` · Quelle: `docs/kaizen/countermeasures.md` → CM-S164-1 · Done: Alle Stories gesichtet und je Gruppe verwandter Stories vom User entschieden; Index Entität × Operation in `docs/stories/user-stories.md`; `gherkin-workshop` legt verwandte Stories per Skript vor; CM-S164-1 auf AKTIV.
 - **Pilot Prämissenliste mit blindem Abgleich durch den Gegenleser** — `Fällig: S167` · Quelle: `docs/kaizen/countermeasures.md` → CM-S163-1 (Aufbau, Fälle, Messgrößen dort) · Done: Acht bekannte Fälle am damaligen Commit gelaufen, Prämissendateien ohne Kenntnis des Defekts gebaut; Treffer, Kosten je Lauf und Kontrolllauf auf die Defekte des Gegenleser-Pilots S156 dem User vorgelegt; er hat über Einbau (ersetzen oder hinzu) entschieden; CM-S163-1 auf AKTIV oder begründet verworfen.
+- **Pilot „falsche Implementierung“ für das Test-Review** — `Fällig: S171` · Quelle: `docs/kaizen/countermeasures.md` → CM-S116-1, Reaktion S170 (Aufbau, vier Fälle, Ziel dort) · Done: Vier Fälle am damaligen Freigabe-Blob gelaufen, je frischer Agent ohne Kenntnis des Defekts; Treffer (Ziel ≥ 3 von 4) und Kosten dem User vorgelegt; bei Erfolg Test-Review-Punkt in `implementing-scenario` mit Gegenprüfung durch den Test-Qualitäts-Auditor, sonst an CM-S116-1 begründet beibehalten.
 - **Klick auf eine Tracker-ID zeigt den ganzen Eintrag in einem Pane (erst Machbarkeitsprobe)** — `Fällig: S170` · Quelle: `docs/kaizen/archive/observations_archive.md` → OBS-S160-1 (Drain S163, User-Wahl: erst Titel in der Anzeige – gebaut als `hooks/zeige-tracker-titel.py` –, dann der Klick) · Done: Belegt, ob ein Mod einen Klick auf Text im Verlauf abfangen kann (Mod-API: Markierungen am Verlauf, `scope`-Hover-Gruppen); trägt es, zeigt ein Mod den Volltext des angeklickten Eintrags im Pane – Grenze beachten: ein Pane neben dem Prompt scrollt nicht (`docs/process/claude-code-anknuepfung.md`, Zeile „Mods"); trägt es nicht, ist das mit Beleg dem User gemeldet.
 - **Wirkung des PLANUNG-Halts nachzählen (Schicht-Subagenten)** — `Fällig: S174` · Quelle: `docs/kaizen/archive/observations_archive.md` → OBS-S153-4 (Drain S169: Agentdefinitionen und Erstauftrag in implementing-scenario sagen jetzt „PLANUNG per SubagentHandback, vorher keine Datei ändern"; vorher 5 von 10 Erstläufen mit Dateiänderung vor der ersten Rückgabe) · Done: Für alle Erstläufe von `*-layer-implementer` seit S169 an den Subagenten-Logs gezählt (meta.json `agentType`/`description`; Reihenfolge erster Edit/Write vs. erster SubagentHandback), dem User vorgelegt; bricht der Halt weiter, entscheidet er über eine Hook-Sperre (Schwierigkeit: Fix-Runden sicher ausnehmen).
 - **Zählabgleich Beispielzeilen ↔ Testfälle bei `// Beispiel: alle`** — `Fällig: S170` · Quelle: `docs/kaizen/archive/observations_archive.md` → OBS-S147-1 (Drain S163, User-Wahl K2; Sichtung: 128 Zeilen in 31 Tests, ein Literalabgleich im Hook meldete 36 – nur umgeformte Daten, verworfen) · Done: Nach dem Testlauf vergleicht ein Werkzeug (qa-check oder Wrapper) je Test mit `// Beispiel: alle` die Zahl der ausgeführten Fälle mit der Zahl der Tabellenzeilen des Grundrisses – für xUnit, vitest und Playwright – und meldet eine Abweichung als Fehler; fängt eine vergessene Zeile, nicht eine falsch zugeordnete (dafür bräuchte jeder Testfall den Namen seiner Beispielzeile).

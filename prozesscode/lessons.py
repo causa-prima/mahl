@@ -35,6 +35,7 @@ from .lessons_entry import (  # noqa: E402
     URSACHE_WERTE,
     add,
     archiv_pfade,
+    bruchstellen_massnahmen,
     cm_erwaehnt,
     cm_ids,
     cm_nennt,
@@ -44,6 +45,7 @@ from .lessons_entry import (  # noqa: E402
     laufende_session,
     ll_path,
     merkmale_aller,
+    process_path,
 )
 
 ANKER_FEHLT = ("Anker: '{anker}' ist nirgends im Repo definiert. Suchen: "
@@ -64,6 +66,13 @@ UMFANG = ("Durchsucht: {neu} Einträge im neuen Format ({von}–{bis}) aus lesso
 UMFANG_LEER = ("Durchsucht: keine Einträge im neuen Format; {alt} ältere Einträge ohne diese "
                "Felder nicht durchsucht.")
 FEHLT = "–"
+BRUCHSTELLE_HINWEIS = ("Hinweis: Fehlgriff {fehlgriff} ist eine Bruchstelle der Aussagekette – "
+                       "Maßnahme {ids} (docs/kaizen/process.md#KPR-bruchstellen). Ist der Fall "
+                       "ein Rückfall, dort vermerken (python3 -m prozesscode.cm get {erste}) und "
+                       "im Eintrag `CM-Bezug: {erste}` ergänzen; sonst nichts zu tun.")
+BRUCHSTELLEN_UNLESBAR = ("Hinweis: Tabelle KPR-bruchstellen in docs/kaizen/process.md nicht "
+                         "lesbar – ob der Fall ein Rückfall einer Bruchstellen-Maßnahme ist, "
+                         "selbst prüfen und die Tabelle (Spalte „Maßnahme\") reparieren.")
 
 
 def _bestand() -> list[str]:
@@ -162,7 +171,20 @@ def cmd_add(args) -> int:
     _pruefe_massnahmen(args.cm_bezug, args.behandelt, lid)
     path.write_text(neu, encoding="utf-8")
     print(f"✓ {lid} erfasst.")
+    if not args.cm_bezug:
+        _bruchstellen_hinweis(args.fehlgriff)
     return 0
+
+
+def _bruchstellen_hinweis(fehlgriff: str | None) -> None:
+    """Nennt die Maßnahme der Bruchstelle – nicht sperrend, nicht jeder Fall ist ein Rückfall."""
+    text = process_path().read_text(encoding="utf-8")  # pragma: no mutate – UTF-8 ist auch die Vorgabe, äquivalent
+    zuordnung = bruchstellen_massnahmen(text)
+    if not zuordnung:
+        print(BRUCHSTELLEN_UNLESBAR)
+    elif fehlgriff in zuordnung:
+        ids = zuordnung[fehlgriff]
+        print(BRUCHSTELLE_HINWEIS.format(fehlgriff=fehlgriff, ids=", ".join(ids), erste=ids[0]))
 
 
 def main() -> None:

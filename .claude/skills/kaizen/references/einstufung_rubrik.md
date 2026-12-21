@@ -30,9 +30,10 @@ Art hat im Eintrag kein Feld; sie prüft hier den Schnitt (ist es überhaupt ein
 > Grenze überschritten, gleich wer es danach fand; dazu „seit S<NNN>" oder „seit ?". Mehrere falsche
 > Ergebnisse: das mit der größten Reichweite zählt.
 >
-> **Gefunden durch** (nur bei DEFEKT). USER; REVIEW (Review-Agent oder Auditor); AUTOMATIK
-> (Testsuite, Mutationstest, Gate, Hook, Build, Werkzeug-Meldung); SELBST (der Handelnde bei der
-> eigenen Kontrolle); ANDERER AGENT (ein anderer Agent außerhalb eines Reviews).
+> **Gefunden durch** (nur bei DEFEKT). USER; REVIEW (Review-Agent, Auditor, Gegenleser oder ein
+> anderer Agent, dessen Auftrag das Prüfen war); AUTOMATIK (Testsuite, Mutationstest, Gate, Hook,
+> Build, Werkzeug-Meldung); SELBST (der Handelnde bei der eigenen Kontrolle); ANDERER AGENT (ein
+> Agent, dessen Auftrag kein Prüfen war).
 >
 > **Tätigkeit und Fehlgriff** (nur bei DEFEKT, je genau ein Wert). Entstand das falsche Ergebnis
 > allein durch einen Fehler eines Werkzeugs, ohne dass ein Schritt des Agenten riss: Fehlgriff `–`.

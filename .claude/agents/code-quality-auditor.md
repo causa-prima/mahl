@@ -57,7 +57,8 @@ Abschluss: Zusammenfassung (Anzahl ❌/⚠️/✅) + klare Handlungsempfehlung.
 Kontext – **nicht lesen**, ein Hook hat ihn vollständig an deinen Auftrag gehängt (Block
 „=== Pflichtlektüre"); er gilt wie gelesen:
 - immer: Kernprinzipien ([Design Philosophy](../../docs/reference/architecture.md#ARC-design-philosophy)),
-  Fachbegriffe (`docs/reference/glossary.md`)
+  erlaubte Technik ([Tech Stack](../../docs/reference/architecture.md#ARC-tech-stack) – etwa: Queries über
+  EF Core LINQ, rohes SQL nur performance-kritisch), Fachbegriffe (`docs/reference/glossary.md`)
 - je nach Diff, vom Orchestrator genannt: C# `docs/guidelines/coding-guideline-csharp.md`,
   TypeScript/React `docs/guidelines/coding-guideline-typescript.md`, Prozess-Code unter `prozesscode/`
   `docs/guidelines/coding-guideline-python.md`

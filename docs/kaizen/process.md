@@ -99,9 +99,11 @@ Nummer. `seit ?` nur mit Begründung – die Retro zählt die Fragezeichen. Die 
 DURCHGERUTSCHT, gleich wie weit S\<NNN\> zurückliegt: Es zählt das Auftreten des Schadens; `seit`
 informiert, es stuft nicht hoch.
 
-**`Gefunden durch:`** – der Schritt, der den Fehler fand: USER, REVIEW (Review-Agent oder Auditor),
-AUTOMATIK (Testsuite, Mutationstest, Gate, Hook, Build, Werkzeug-Meldung), SELBST (der Handelnde bei
-der eigenen Kontrolle), ANDERER AGENT. Wo erkennbar, ergänzt um `durchgelassen von:` mit der früheren
+**`Gefunden durch:`** – der Schritt, der den Fehler fand: USER, REVIEW (Review-Agent, Auditor,
+Gegenleser oder ein anderer Agent, dessen Auftrag das Prüfen war), AUTOMATIK (Testsuite,
+Mutationstest, Gate, Hook, Build, Werkzeug-Meldung), SELBST (der Handelnde bei der eigenen
+Kontrolle), ANDERER AGENT (ein Agent, dessen Auftrag kein Prüfen war, z. B. ein Implementer, der
+beim Bauen auf den Fehler stößt). Wo erkennbar, ergänzt um `durchgelassen von:` mit der früheren
 Prüfung, die ihn hätte fangen können – ein Urteil, das nur informiert und nichts stuft.
 
 **Leitkennzahl:** Anteil der Defekte, die der User finden musste (`Gefunden durch: USER`) –
@@ -192,15 +194,18 @@ Vier Prinzipien in [„Kommunikation & Argumentation"](principles.md#KPI-kommuni
 Kette „Frage → Erhebung → Aussage" an je einer Bruchstelle; jede trägt eine eigene Maßnahme in
 `countermeasures.md`. Der Fehlgriff bestimmt die Bruchstelle:
 
-| Fehlgriff | Bruchstelle | Prinzip |
-|---|---|---|
-| UNGEPRÜFT | gar nichts erhoben | „Unterstützt" ≠ „beweist" |
-| PRÜFUNG UNTAUGLICH | am untauglichen Aufbau erhoben | Die Gegenprobe |
-| UNVOLLSTÄNDIG | nur über einen Teil des Raums erhoben | Vollständige Zerlegung |
-| ANDERE GRÖSSE | korrekt erhoben, in einer anderen Größe berichtet | Die berichtete Größe ist die gemessene |
+| Fehlgriff | Bruchstelle | Prinzip | Maßnahme |
+|---|---|---|---|
+| UNGEPRÜFT | gar nichts erhoben | „Unterstützt" ≠ „beweist" | CM-S064-1 |
+| PRÜFUNG UNTAUGLICH | am untauglichen Aufbau erhoben | Die Gegenprobe | CM-S116-1, mechanisierbare Unterklasse (Ersatz-Artefakt) CM-S133-1 |
+| UNVOLLSTÄNDIG | nur über einen Teil des Raums erhoben | Vollständige Zerlegung | CM-S095-2 |
+| ANDERE GRÖSSE | korrekt erhoben, in einer anderen Größe berichtet | Die berichtete Größe ist die gemessene | CM-S127-1 |
 
 Wer einen Fall einer dieser Maßnahmen zuordnet (Rückfall-Vermerk beim Erfassen, Wirksamkeit in der
-Retro), liest die Bruchstelle am Fehlgriff ab. Diese Prinzipien überschneiden sich inhaltlich
+Retro), liest die Bruchstelle am Fehlgriff ab. `lessons add` liest die Spalte „Maßnahme" und
+nennt sie als Hinweis, wenn ein Eintrag mit einem dieser Fehlgriffe ohne `--cm-bezug` erfasst wird
+– sonst bleibt ein Rückfall leicht unvermerkt. Der Hinweis sperrt nicht – nicht jeder Fall ist ein
+Rückfall. Diese Prinzipien überschneiden sich inhaltlich
 stark; ohne feste Zuordnung landete ein Fall beliebig bei einer von ihnen, und die Rückfallzählung
 der Maßnahmen wäre nichts wert.
 
@@ -567,7 +572,7 @@ derselben Reihenfolge wie hier und als letzte Zeile.
 | 1 | `retro` | 15 Defekte (frühestens nach 5 Sessions) oder 15 Sessions seit der letzten Retro ([Retro-Auslöser](#KPR-retro-trigger)) |
 | 2 | `abhaengigkeiten` | kein Commit des laufenden Monats trägt `Dependency-Check: JJJJ-MM` ([Ablauf](../process/dev-workflow.md#DEV-abhaengigkeiten-durchsicht)) |
 | 3 | `obs-drain` | `triggers()` erfüllt – Top-5-Score ≥ 9 oder ≥ 4 Einträge über 15 Sessions alt |
-| 4 | `priorities` | ein AGENT_MEMORY-Punkt trägt `Fällig: jetzt` |
+| 4 | `priorities` | ein AGENT_MEMORY-Punkt steht an: `Fällig: jetzt` oder sein Anker ist eingetreten (Session, Phase … erreicht) |
 | 5 | `next-run` | es gibt einen fälligen Lauf (Phase erreicht, Vorgänger erledigt) |
 
 `abhaengigkeiten` steht vor dem Drain, weil die Verdrängung asymmetrisch ist: Erledigt
@@ -588,10 +593,15 @@ Start erscheint, bedeutet nichts mehr. Mechanik und die Warnung vor der irrefüh
 stehen im Docstring des Moduls.
 
 **`priorities` zeigt nur den obersten Punkt voll**, den Rest als Titel + Fälligkeit mit Zeiger
-auf `AGENT_MEMORY.md`. Die Liste ist ein Terminplan, kein Auftrag: Neun Punkte im Volltext –
-davon aktuell fünf mit `Fällig: jetzt` – wären wieder genau die konkurrierenden Aufträge, gegen
-die die Rangfolge gebaut ist. Voll gezeigt wird der erste `jetzt`-Punkt, weil `jetzt` der
-Auslöser ist; ohne einen solchen (Übersteuerungs-Pfad `--only priorities`) der erste überhaupt.
+auf `AGENT_MEMORY.md`. Die Liste ist ein Terminplan, kein Auftrag: Neun Punkte im Volltext, oft
+mehrere davon anstehend, wären wieder genau die konkurrierenden Aufträge, gegen
+die die Rangfolge gebaut ist. Voll gezeigt wird der erste anstehende Punkt samt Grund, weil er
+der Auslöser ist; ohne einen solchen (Übersteuerungs-Pfad `--only priorities`) der erste überhaupt.
+
+**Warum ein eingetretener Anker zählt und nicht nur `jetzt`:** Ein Punkt, der nur in der Kurzform
+steht, wird nie zur Aufgabe – ein erreichter Termin wie `S167` läge sonst beliebig lange still.
+Hinter den Rängen davor wartet er trotzdem. Gelesen wird der Anker mit derselben Logik wie bei TD-Einträgen
+(`td_anchors.faellig_gruende`); ein unlesbarer Anker steht ebenfalls an, damit er auffällt.
 
 **Warum `next-run` über alle Feature-Dateien auflöst und trotzdem nichts Zurückgestelltes
 behauptet:** Beide naheliegenden Zuschnitte sind falsch. Ohne Filter meldete die Agenda

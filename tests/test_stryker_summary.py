@@ -6,6 +6,7 @@ Der Score muss dem mutation-testing-elements-Standard entsprechen (wie im HTML-R
   score      = detected / (detected + undetected)
 Ignored / CompileError / RuntimeError zählen nicht in den Nenner.
 """
+import json
 import os
 from importlib import import_module
 from pathlib import Path
@@ -113,6 +114,26 @@ def test_eine_sekunde_ueber_der_grenze_bricht_ab_statt_einen_alten_lauf_auszuwer
     assert capsys.readouterr().err == (
         f"⚠️  Neuester Report ist 5 Minuten alt – kein aktueller Stryker-Lauf?\n"
         f"   Report: {report}\n")
+
+
+def test_ein_lauf_ohne_valide_mutanten_bricht_ueber_main_mit_rot_ab(tmp_path, monkeypatch, capsys):
+    """Der Abbruch über `main`, nicht nur über die Hilfsfunktionen.
+    Echter Report-Auszug, alle Mutanten auf Ignored – so sieht ein Lauf mit Excluded-Pfad aus."""
+    auszug = Path(__file__).parent / "fixtures" / "stryker_backend_auszug.json"
+    daten = json.loads(auszug.read_text(encoding="utf-8"))
+    for datei in daten["files"].values():
+        for mutant in datei["mutants"]:
+            mutant["status"] = "Ignored"
+    report = tmp_path / "mutation-report.json"
+    report.write_text(json.dumps(daten), encoding="utf-8")
+    monkeypatch.setattr("sys.argv", ["stryker-summary", str(report)])
+    with pytest.raises(SystemExit) as ende:
+        ss.main()
+    ausgabe = capsys.readouterr()
+    assert ende.value.code == 1
+    assert "Score: n/a (0 valide Mutanten)" in ausgabe.out
+    assert ss.NO_MUTANTS_HINT in ausgabe.err
+    assert "Status-Verteilung: Ignored:" in ausgabe.err
 
 
 @pytest.mark.parametrize("anlegen, meldung", [

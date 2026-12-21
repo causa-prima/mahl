@@ -40,9 +40,11 @@ FEST: dict[str, tuple[str, ...]] = {
     "gegenleser": (),          # Lektüre ist die Vorlage selbst, je Auftrag
     "workflow-auditor": (),    # sucht selbst, statt einer festen Liste zu folgen
     "ux-ui-auditor": (),       # die UI-Spezifikation hängt an der Phase → im Auftrag nennen
-    "backend-layer-implementer": (GUIDELINE, GLOSSAR),
+    # Tech-Stack und Projekt-Struktur: Ohne sie schrieb ein Implementer rohes SQL nach
+    # Infrastructure, und der Review-Loop ließ es durch – die Regel stand in keinem Kontext.
+    "backend-layer-implementer": (GUIDELINE, GLOSSAR, "ARC-tech-stack", "ARC-projekt-struktur"),
     "frontend-layer-implementer": (GUIDELINE, GLOSSAR),
-    "code-quality-auditor": ("ARC-design-philosophy", GLOSSAR),
+    "code-quality-auditor": ("ARC-design-philosophy", "ARC-tech-stack", GLOSSAR),
     "test-quality-auditor": ("ARC-design-philosophy",),
     "functional-correctness-auditor": (GLOSSAR,),
     "security-auditor": ("ARC-auth", "NFR-security"),

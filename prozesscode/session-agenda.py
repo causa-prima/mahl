@@ -353,20 +353,51 @@ def prioritaets_eintraege(abschnitt: str) -> list[list[str]]:
     return eintraege
 
 
-def rendere_prioritaeten(eintraege: list[list[str]]) -> str:
+_FAELLIG_RE = re.compile(r"`Fällig: ([^`]+)`")
+_JETZT_GRUND = "`jetzt` – kein Ereignis steht mehr aus"
+_OHNE_FAELLIG_GRUND = "kein `Fällig:` lesbar – Eintrag nachtragen"
+_PRIORITAETEN_KOPF = "Nächste Priorität ({anstehend} von {alle} stehen an – `jetzt` oder Anker eingetreten):"
+_PRIORITAETEN_STUB = ("Prioritäten: {alle} offen, davon {anstehend} anstehend "
+                      "(`jetzt` oder Anker eingetreten – wartet auf kein Ereignis mehr)")
+
+
+def anstehend_gruende(eintrag: list[str], ktx: td_anchors.Kontext) -> list[str]:
+    """Warum dieser Punkt jetzt ansteht (leer = noch nicht): `jetzt` oder ein eingetretener Anker.
+
+    Warum nicht nur `jetzt`: docs/kaizen/process.md, Rangtabelle der Session-Agenda. Ein Punkt
+    ohne `Fällig:` oder mit unlesbarem Anker meldet das als Grund – sichtbar statt still nie fällig.
+    """
+    treffer = _FAELLIG_RE.search(eintrag[0])
+    if not treffer:
+        return [_OHNE_FAELLIG_GRUND]
+    if JETZT in treffer.group(0):
+        return [_JETZT_GRUND]
+    return td_anchors.faellig_gruende("", treffer.group(1), ktx)  # pragma: no mutate – td_id liest faellig_gruende nicht, "" ist äquivalent
+
+
+# Ohne Kontext ist kein Anker bestimmbar – es steht dann nur `jetzt` an.
+_OHNE_KONTEXT = td_anchors.Kontext()
+
+
+def rendere_prioritaeten(eintraege: list[list[str]],
+                         ktx: td_anchors.Kontext = _OHNE_KONTEXT) -> str:
     """Obersten Eintrag voll, den Rest als Kurzform.
 
     Die Liste als Ganzes ist ein Terminplan, kein Auftrag – neun Punkte im Volltext wären
     wieder die konkurrierenden Aufträge, gegen die die Rangfolge gebaut ist. Voll gezeigt
-    wird der erste `Fällig: jetzt`-Punkt (das ist der Auslöser), sonst der erste überhaupt.
+    wird der erste anstehende Punkt (`jetzt` oder Anker eingetreten – das ist der Auslöser)
+    samt Grund, sonst der erste überhaupt.
     Kurzform = alles vor dem ersten ` · `, also Titel + Fälligkeit.
     """
     if not eintraege:
         return "(keine Prioritäten notiert)"
-    jetzt = [e for e in eintraege if JETZT in e[0]]
-    oben = (jetzt or eintraege)[0]
-    zeilen = [f"Nächste Priorität ({len(jetzt)} von {len(eintraege)} tragen `{JETZT}`):", ""]
+    gruende = [anstehend_gruende(e, ktx) for e in eintraege]
+    anstehend = [i for i, g in enumerate(gruende) if g]
+    oben = eintraege[(anstehend or [0])[0]]
+    zeilen = [_PRIORITAETEN_KOPF.format(anstehend=len(anstehend), alle=len(eintraege)), ""]
     zeilen += oben
+    if anstehend:
+        zeilen.append(f"  Steht an, weil: {'; '.join(gruende[anstehend[0]])}")
     rest = [e for e in eintraege if e is not oben]
     if rest:
         zeilen += ["", "Danach (Kurzform; Volltext: docs/AGENT_MEMORY.md → Nächste Prioritäten):"]
@@ -375,7 +406,11 @@ def rendere_prioritaeten(eintraege: list[list[str]]) -> str:
 
 
 def modul_priorities() -> Block:
-    """Die „Nächste Prioritäten"-Liste. Beansprucht den Slot, wenn ein Punkt `Fällig: jetzt` trägt."""
+    """Die „Nächste Prioritäten"-Liste. Beansprucht den Slot, wenn ein Punkt ansteht.
+
+    Ansteht = `Fällig: jetzt` oder ein eingetretener Anker (Session erreicht, Phase erreicht …),
+    siehe `anstehend_gruende`.
+    """
     text = _modulausgabe("next_run", "--render", str(ROOT / "docs" / "AGENT_MEMORY.md"))
     # TD-Punkte stehen in AGENT_MEMORY nur als Platzhalter (ID + Done); Titel und Fälligkeit
     # werden hier aus tech-debt.md aufgelöst, damit sie nur an einer Stelle leben und nicht
@@ -389,16 +424,15 @@ def modul_priorities() -> Block:
         text += f"\n\n(Warnung: TD-Platzhalter nicht aufgelöst – {fehler.__class__.__name__})"
 
     eintraege = prioritaets_eintraege(_abschnitt(text, "## Nächste Prioritäten"))
-    jetzt = sum(1 for e in eintraege if JETZT in e[0])
+    ktx = td_anchors.lade_kontext(ROOT)
+    anstehend = sum(1 for e in eintraege if anstehend_gruende(e, ktx))
     # Wortwahl mit Bedacht (S125): Der Stub wird ohne den erklärenden AGENT_MEMORY-Header
-    # injiziert. „4× `Fällig: jetzt`" liest sich dort wie „seit vier Sessions überfällig" –
-    # der Anker sagt aber nur, dass kein Ereignis mehr aussteht. Dass diese Punkte hinter
-    # Retro und Drain warten, ist die designte Rangfolge und kein Rückstand.
+    # injiziert. „anstehend" heißt: kein Ereignis steht mehr aus – nicht „seit N Sessions
+    # überfällig". Dass diese Punkte hinter Retro und Drain warten, ist die designte Rangfolge.
     return Block(
-        stub=f"Prioritäten: {len(eintraege)} offen, davon {jetzt} anstehend "
-             f"(`{JETZT}` = wartet auf kein Ereignis mehr – nicht „überfällig“)",
-        inhalt=rendere_prioritaeten(eintraege),
-        beansprucht=jetzt > 0,
+        stub=_PRIORITAETEN_STUB.format(alle=len(eintraege), anstehend=anstehend),
+        inhalt=rendere_prioritaeten(eintraege, ktx),
+        beansprucht=anstehend > 0,
     )
 
 

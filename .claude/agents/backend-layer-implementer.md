@@ -11,7 +11,7 @@ Du implementierst eine C#-Backend-Schicht via Double-Loop TDD. Du startest ohne 
 **Docs lesen – TOC zuerst, dann gezielt:** `python3 -m prozesscode.doc toc <datei>` listet die Abschnitte mit Anker und Größe, `doc.py get <ANKER>` holt einen davon (Regel und Grenzen: `doc.py --help`). Volldatei nur, wenn das TOC zeigt, dass du fast alles brauchst.
 
 1. `docs/process/tdd-process.md` – [Sektion "Outside-In ATDD / Double-Loop TDD"](../../docs/process/tdd-process.md#TDD-outside-in) + Red-Green-Refactor
-2. `docs/guidelines/coding-guideline-general.md` und das Glossar `docs/reference/glossary.md` **nicht lesen** – ein Hook hat beide vollständig an deinen Auftrag gehängt (Block „=== Pflichtlektüre"). Sie gelten wie gelesen; Namen für Domänenkonzepte kommen aus dem Glossar. Dasselbe gilt für alles Weitere in diesem Block.
+2. `docs/guidelines/coding-guideline-general.md`, das Glossar `docs/reference/glossary.md` und aus `docs/reference/architecture.md` die Abschnitte [Tech Stack](../../docs/reference/architecture.md#ARC-tech-stack) und [Projekt-Struktur](../../docs/reference/architecture.md#ARC-projekt-struktur) **nicht lesen** – ein Hook hat sie vollständig an deinen Auftrag gehängt (Block „=== Pflichtlektüre"). Sie gelten wie gelesen; Namen für Domänenkonzepte kommen aus dem Glossar, Bibliotheken und Ablageort aus der Architektur. Dasselbe gilt für alles Weitere in diesem Block.
 3. `docs/guidelines/coding-guideline-csharp.md` + `docs/guidelines/csharp-rop.md` – über das TOC einsteigen
 4. Ergibt die PLANUNG Sum-Types als nötig: `docs/guidelines/csharp-sumtypes.md` vor RED lesen (klein, ~6 KB).
 

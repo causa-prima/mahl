@@ -65,7 +65,11 @@ Datei für Datei aus dem Gedächtnis. Vier Fragen, Befunde sofort beheben und ne
   Kandidaten, sie entscheidet nicht.
 
 <a id="CMT-restsuche"></a>**Etwas abgelöst → Restsuche in der Nachricht.** Entfernt der Commit eine Datei, ein Paket oder
-einen Begriff, trägt die Nachricht eine Zeile `Restsuche: <Muster> → <Treffer>`. Gesucht wird nach
+einen Begriff – oder hebt er eine Einschränkung auf („X ist das einzige …", „nur Y kann …",
+„nie Z") –, trägt die Nachricht eine Zeile `Restsuche: <Muster> → <Treffer>`. Bei einer
+Einschränkung sind die Reste die Sätze, die sie noch behaupten: Als das Abhaken um das
+Zurückholen erweitert wurde, standen in ADR, DTO-Kommentar, UX-Guideline und TD-Titel
+noch Sätze, die nur das Abhaken kannten. Gesucht wird nach
 den Formen, in denen das Alte vorkommt – Member, Schreibweisen, Pfade, Abkürzungen –, nicht nur nach
 seinem Namen; ein Bestand wird gesichtet, nicht gefiltert
 ([Doku & Referenzen](../../../docs/kaizen/principles.md#KPI-doku-referenzen)). Die Zeile ist der

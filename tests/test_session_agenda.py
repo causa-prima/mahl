@@ -632,6 +632,75 @@ def test_an_empty_list_says_so_instead_of_rendering_nothing():
     assert agenda.rendere_prioritaeten([]) == "(keine Prioritäten notiert)"
 
 
+# --- Eingetretener Anker steht an wie `jetzt` -------------------------------
+# Ein erreichter Session-Anker, der nur in der Kurzform steht, würde nie zur Aufgabe.
+ANKERLISTE = (
+    "- **Später** — `Fällig: S175` · Quelle: q1 · Done: d1\n"
+    "- **Erreicht** — `Fällig: S167` · Quelle: q2 · Done: d2\n"
+    "- **Phase** — `Fällig: Phase:MVP` · Quelle: q3 · Done: d3\n"
+)
+SESSION_170 = agenda.td_anchors.Kontext(session=170, phase="SKELETON")
+
+
+def test_a_reached_session_anchor_counts_as_due():
+    eintrag = agenda.prioritaets_eintraege(ANKERLISTE)[1]
+    assert agenda.anstehend_gruende(eintrag, SESSION_170) == ["Spätestens-Termin S167 ist erreicht"]
+
+
+def test_an_unreached_anchor_is_not_due():
+    spaeter, _, phase = agenda.prioritaets_eintraege(ANKERLISTE)
+    assert agenda.anstehend_gruende(spaeter, SESSION_170) == []
+    assert agenda.anstehend_gruende(phase, SESSION_170) == []
+
+
+def test_jetzt_stays_due_without_a_context():
+    """`faellig_gruende` gibt für `jetzt` bewusst keinen Grund – hier muss er einen tragen."""
+    eintrag = agenda.prioritaets_eintraege(LISTE)[1]
+    assert agenda.anstehend_gruende(eintrag, agenda.td_anchors.Kontext()) != []
+
+
+def test_the_first_reached_entry_is_shown_in_full_with_its_reason():
+    out = agenda.rendere_prioritaeten(agenda.prioritaets_eintraege(ANKERLISTE), SESSION_170)
+    assert "- **Erreicht** — `Fällig: S167` · Quelle: q2 · Done: d2" in out
+    assert "Spätestens-Termin S167 ist erreicht" in out
+    assert "q1" not in out
+
+
+def test_all_reasons_of_the_shown_entry_are_listed_under_the_count():
+    liste = ("- **Zwei Gründe** — `Fällig: S167, Phase:SKELETON` · Quelle: q1 · Done: d1\n"
+             "- **Später** — `Fällig: S175` · Quelle: q2 · Done: d2\n")
+    out = agenda.rendere_prioritaeten(agenda.prioritaets_eintraege(liste), SESSION_170)
+    assert out == (
+        "Nächste Priorität (1 von 2 stehen an – `jetzt` oder Anker eingetreten):\n"
+        "\n"
+        "- **Zwei Gründe** — `Fällig: S167, Phase:SKELETON` · Quelle: q1 · Done: d1\n"
+        "  Steht an, weil: Spätestens-Termin S167 ist erreicht; Phase SKELETON ist erreicht\n"
+        "\n"
+        "Danach (Kurzform; Volltext: docs/AGENT_MEMORY.md → Nächste Prioritäten):\n"
+        "  - **Später** — `Fällig: S175`")
+
+
+def test_modul_priorities_claims_the_slot_for_a_reached_anchor(monkeypatch):
+    """Über den echten Modulpfad: AGENT_MEMORY-Abschnitt → Block, Kontext aus dem Repo."""
+    text = "## Nächste Prioritäten\n" + ANKERLISTE
+    monkeypatch.setattr(agenda, "_modulausgabe", lambda *_a: text)
+    monkeypatch.setattr(agenda.td_anchors, "lade_kontext",
+                        lambda root: SESSION_170 if root == agenda.ROOT else None)
+    block = agenda.modul_priorities()
+    assert block.beansprucht
+    assert block.stub == ("Prioritäten: 3 offen, davon 1 anstehend "
+                          "(`jetzt` oder Anker eingetreten – wartet auf kein Ereignis mehr)")
+    assert "  Steht an, weil: Spätestens-Termin S167 ist erreicht" in block.inhalt
+
+
+def test_modul_priorities_leaves_the_slot_free_before_any_anchor_is_reached(monkeypatch):
+    text = "## Nächste Prioritäten\n" + ANKERLISTE
+    monkeypatch.setattr(agenda, "_modulausgabe", lambda *_a: text)
+    monkeypatch.setattr(agenda.td_anchors, "lade_kontext",
+                        lambda _root: agenda.td_anchors.Kontext(session=166, phase="SKELETON"))
+    assert not agenda.modul_priorities().beansprucht
+
+
 # --- HTML-Kommentare ---------------------------------------------------------
 def test_maintenance_comments_are_stripped():
     """`wann-lesen`/`wann-schreiben` richten sich an den Schreibenden, nicht an den Leser."""
@@ -755,6 +824,16 @@ def test_der_zustand_traegt_den_block_unter_dem_naechsten_lauf_mit(monkeypatch):
     assert "TD-S120-4 „Builder fehlt\"" in inhalt
     assert "eingerückter Kommentar" not in inhalt  # nur, was direkt unter dem Lauf steht
     assert inhalt.splitlines()[0].startswith("**Phase:")
+
+
+def test_die_letzten_commits_stehen_je_in_einer_zeile(monkeypatch):
+    """Ohne --oneline liefert git log Kopf, Autor und Rumpf – die Zeile liefe über den Block."""
+    monkeypatch.setattr(agenda, "_laufe", lambda *befehl: (
+        "" if "status" in befehl
+        else "abc1234 erster\ndef5678 zweiter" if "--oneline" in befehl
+        else "commit abc1234\nAuthor: x\n\n    erster"))
+    inhalt = agenda.modul_repo_state().inhalt
+    assert inhalt.splitlines()[-1] == "**Letzte Commits:** abc1234 erster | def5678 zweiter"
 
 
 def test_der_repo_zustand_erzeugt_keine_stub_zeile(monkeypatch):

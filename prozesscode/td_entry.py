@@ -161,7 +161,8 @@ def memory_ergaenzen(memory_text: str, tid: str, done: str, td_text: str = "") -
     """Fügt einen Prioritäten-Punkt als Platzhalter ein.
 
     Eingefügt wird hinter dem letzten `jetzt`-Punkt, nicht am Listenende: Die Reihenfolge
-    dort IST die Auswahl – gezeigt wird der erste `jetzt`-Punkt in Dokumentreihenfolge. Ein
+    dort IST die Auswahl – gezeigt wird der erste anstehende Punkt in Dokumentreihenfolge
+    (`jetzt` oder eingetretener Anker, `session-agenda.anstehend_gruende`). Ein
     `jetzt` hinter den terminierten Punkten bräche die Gruppierung.
 
     Ob ein bestehender Punkt `jetzt` trägt, ist seit der Platzhalter-Form nicht mehr allein

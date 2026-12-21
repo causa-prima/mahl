@@ -76,6 +76,58 @@ def test_lessons_add_schreibt_den_eintrag_mit_allen_argumenten(ll_datei, monkeyp
         "  Behandelt: B.\n")
 
 
+def test_lessons_add_nennt_die_massnahme_der_bruchstelle_ohne_cm_bezug(ll_datei, monkeypatch,
+                                                                      capsys):
+    """Ohne den Hinweis bleibt ein Rückfall an der Maßnahme der Bruchstelle leicht unvermerkt.
+    Gelesen wird die echte Tabelle in process.md."""
+    modul = import_module("prozesscode.lessons")
+    argumente = [a if a != "UNVOLLSTÄNDIG" else "PRÜFUNG UNTAUGLICH" for a in LL_ARGUMENTE]
+    code = cli_aufruf(monkeypatch, modul, *argumente, "--quelle", "Orchestrator")
+    ausgabe = capsys.readouterr().out
+    assert code == 0                                  # Hinweis, keine Sperre
+    assert "LL-S999-1" in ll_datei.read_text(encoding="utf-8")
+    # Zwei Maßnahmen an einer Bruchstelle: alle genannt, die erste als Sprungziel.
+    assert modul.BRUCHSTELLE_HINWEIS.format(
+        fehlgriff="PRÜFUNG UNTAUGLICH", ids="CM-S116-1, CM-S133-1", erste="CM-S116-1") in ausgabe
+
+
+def test_bruchstellen_tabelle_im_bestand_ordnet_alle_vier_fehlgriffe_zu():
+    """Gegen die echte process.md – nach einem Umbau der Tabelle wird das hier rot."""
+    from prozesscode import lessons_entry as le
+    zuordnung = le.bruchstellen_massnahmen(le.process_path().read_text(encoding="utf-8"))
+    assert zuordnung == {"UNGEPRÜFT": ["CM-S064-1"],
+                         "PRÜFUNG UNTAUGLICH": ["CM-S116-1", "CM-S133-1"],
+                         "UNVOLLSTÄNDIG": ["CM-S095-2"], "ANDERE GRÖSSE": ["CM-S127-1"]}
+
+
+def test_lessons_add_meldet_eine_unlesbare_bruchstellen_tabelle(ll_datei, tmp_path, monkeypatch,
+                                                              capsys):
+    """Leer heißt hier nicht „kein Rückfall" – sonst fiele der Hinweis still aus."""
+    leer = tmp_path / "process.md"
+    leer.write_text("# Prozess\n", encoding="utf-8")
+    modul = import_module("prozesscode.lessons")
+    monkeypatch.setattr(modul, "process_path", lambda: leer)
+    code = cli_aufruf(monkeypatch, modul, *LL_ARGUMENTE, "--quelle", "Orchestrator")
+    assert code == 0
+    assert modul.BRUCHSTELLEN_UNLESBAR in capsys.readouterr().out
+
+
+def test_lessons_add_schweigt_mit_cm_bezug(ll_datei, monkeypatch, capsys):
+    """Mit Bezug ist der Vermerk schon geprüft (`_pruefe_massnahmen`) – der Hinweis wäre Rauschen."""
+    modul = import_module("prozesscode.lessons")
+    monkeypatch.setattr(modul, "_pruefe_massnahmen", lambda *_a: None)
+    cli_aufruf(monkeypatch, modul, *LL_ARGUMENTE, "--quelle", "Orchestrator",
+               "--cm-bezug", "CM-S095-2")
+    assert "Hinweis" not in capsys.readouterr().out
+
+
+def test_lessons_add_schweigt_ohne_bruchstellen_fehlgriff(ll_datei, monkeypatch, capsys):
+    argumente = [a if a != "UNVOLLSTÄNDIG" else "REGEL VERFEHLT" for a in LL_ARGUMENTE]
+    cli_aufruf(monkeypatch, import_module("prozesscode.lessons"),
+               *argumente, "--quelle", "Orchestrator")
+    assert "CM-" not in capsys.readouterr().out
+
+
 def test_lessons_add_weist_einen_anker_ab_den_es_nicht_gibt(ll_datei, monkeypatch, capsys):
     """Die Form allein trüge nichts: Ein erfundener Anker sähe aus wie ein echter."""
     argumente = [a if a != "KPI-kommunikation" else "KPI-gibt-es-nicht" for a in LL_ARGUMENTE]
