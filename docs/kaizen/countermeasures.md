@@ -44,6 +44,12 @@ Reaktion auf Defekt und Rückfall: docs/kaizen/process.md
 
 ## Aktive Maßnahmen
 
+### CM-S169-1 – Duplikate im Review als Geschmack eingestuft
+**Status:** AKTIV | **Seit:** S169
+**Problem:** LL-S166-6 und die Wiederholung LL-S169-2: Doppelte Test-Helfer und doppeltes Test-Setup wurden im Lauf-Review nach Wirkung („keine konkrete Folge") als Geschmack eingestuft und zum Design-Review am Stufenende geschoben, obwohl `RVC-finding-klassen` Duplikate als Regel zählt – einmal mit selbst gesetzter Schwelle („Helfer, sobald ein dritter Nutzer kommt").
+**Maßnahme (User-Entscheid S169):** Wortlaut in `RVC-finding-klassen` geschärft: „Duplikate (auch in Tests, schon beim zweiten Vorkommen) … sind Regeln". Bewusst nur Umformulierung; die mechanische Alternative – `td set/add` auf einen Design-Review-Sammeleintrag weist Funde mit Duplikat-Wörtern zurück – hat der User nicht gewählt.
+**Wirksamkeit prüfen:** In jedem Design-Review einer Story-Stufe (`implementing-scenario`, Design-Review): Rückfall ist ein Duplikat (Code oder Test) unter den gesammelten Geschmacks-Funden des Sammeleintrags oder unter den Vorschlägen des design-auditor, das schon in einem Lauf-Review gemeldet war.
+
 ### CM-S164-1 – Story-Schnitt: verwandte Stories bleiben im Workshop unsichtbar
 **Status:** OFFEN | **Seit:** S164
 **Problem:** LL-S164-1 („Zurückholen in US-303 aufgenommen, ohne US-401 und den Aufschub im Archiv zu prüfen“): Der Gherkin-Workshop erweiterte den Umfang einer Story um eine Operation, die allein das Akzeptanzkriterium einer anderen Story (US-401, V1) war, und kehrte einen bewussten Aufschub aus `docs/history/decisions-archive.md` um, ohne beides vorzulegen. Laut User das zweite Mal, dass eine Story miterledigt wurde, die nicht dran war (der erste Fall ist nicht belegt; vermutlich US-304). Die Stories sind nach Herkunfts-Erzählung gruppiert (US-Präfix = Szenario-Nummer, `docs/stories/user-stories.md`), nicht nach Fähigkeit – zusammengehörige Stories liegen in verschiedenen Dateien und Stufen. Ein Schlüssel „Glossar-Entität“ trägt nicht: Eine Story berührt mehrere Entitäten, und „Rezept“ steht in 48 von 81 Story-Kopfzeilen (gezählt S164 per grep, nur Kopfzeilen).

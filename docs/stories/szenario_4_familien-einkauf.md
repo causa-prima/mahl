@@ -5,7 +5,7 @@
 ## Inhalt
 
 - Szenario-Narrativ (Undo, Live-Sync)
-- US-401 (Undo-Funktion) [OBSOLET – aufgelöst in US-303]
+- US-401 (Undo-Funktion) [OBSOLET]
 - US-402 (Live-Sync) [PARKING]
 
 ---

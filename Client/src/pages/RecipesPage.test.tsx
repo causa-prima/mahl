@@ -7,6 +7,7 @@ import { http, HttpResponse } from 'msw'
 import { server } from '../mocks/server'
 import { renderApp } from '../test/renderApp'
 import { nbsp } from '../test/nbsp'
+import { gate } from '../test/gate'
 import RecipeDetailPage from './RecipeDetailPage'
 
 function createQueryClient() {
@@ -819,19 +820,17 @@ describe('Rezeptformular verlassen – Randfälle', () => {
 })
 
 // Given: das Speichern eines Rezepts dauert spürbar – der nächste POST antwortet erst, wenn `complete` gerufen
-// wird (kein Promise.withResolvers: lib ES2022). `respond` liefert die Antwort danach. `arrived` löst auf, sobald
-// die Anfrage beim Server angekommen ist: erst dann ist belegt, dass das Speichern tatsächlich abgeschickt wurde.
+// wird. `respond` liefert die Antwort danach. `arrived` löst auf, sobald die Anfrage beim Server angekommen ist:
+// erst dann ist belegt, dass das Speichern tatsächlich abgeschickt wurde.
 function holdNextSave(respond: () => Response) {
-  const gate = new EventTarget()
-  const once = (event: string) => new Promise<void>((resolve) => { gate.addEventListener(event, () => { resolve() }, { once: true }) })
-  const released = once('release')
-  const arrived = once('arrived')
+  const arrival = gate()
+  const release = gate()
   server.use(http.post('/api/recipes', async () => {
-    gate.dispatchEvent(new Event('arrived'))
-    await released
+    arrival.open()
+    await release.opened
     return respond()
   }, { once: true }))
-  return { arrived, complete: () => { gate.dispatchEvent(new Event('release')) } }
+  return { arrived: arrival.opened, complete: release.open }
 }
 
 const createdResponse = () => HttpResponse.json(createdPancakes, { status: 201 })

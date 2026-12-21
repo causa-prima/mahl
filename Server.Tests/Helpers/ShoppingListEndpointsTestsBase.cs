@@ -50,10 +50,6 @@ public abstract class ShoppingListEndpointsTestsBase(PostgresContainerFixture po
         return body;
     }
 
-    // Nur offene Einträge, nie getippt.
-    protected Task AssertShoppingListAsync(params (string Name, decimal? Quantity, string? Unit)[] expected) =>
-        AssertShoppingListAsync(expected.Select(e => new ListedItem(e.Name, e.Quantity, e.Unit)).ToArray());
-
     // Prüft GET (in dieser Reihenfolge) und DB (Full State, ohne Reihenfolge) aus einer Erwartungsliste.
     protected async Task AssertShoppingListAsync(params ListedItem[] expected)
     {

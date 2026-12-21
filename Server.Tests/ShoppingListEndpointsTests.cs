@@ -46,11 +46,11 @@ public class ShoppingListEndpointsTests(PostgresContainerFixture postgres) : Sho
         // Then: 204, genau diese Einträge in dieser Reihenfolge, die Vormerkungen sind unverändert
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         await AssertShoppingListAsync(
-            ("Eier", 3m, "Stück"),
-            ("Kartoffeln", 1000m, "g"),
-            ("Mehl", 250m, "g"),
-            ("Milch", 0.5m, "l"),
-            ("Salz", null, null));
+            new("Eier", 3m, "Stück"),
+            new("Kartoffeln", 1000m, "g"),
+            new("Mehl", 250m, "g"),
+            new("Milch", 0.5m, "l"),
+            new("Salz", null, null));
         await AssertPlannedRecipesAsync(pancake.Id, soup.Id);
     }
 
@@ -68,9 +68,9 @@ public class ShoppingListEndpointsTests(PostgresContainerFixture postgres) : Sho
         // Then
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         await AssertShoppingListAsync(
-            ("Butter", 100m, "g"),
-            ("Mehl", 550m, "g"),
-            ("Milch", 0.5m, "l"));
+            new("Butter", 100m, "g"),
+            new("Mehl", 550m, "g"),
+            new("Milch", 0.5m, "l"));
     }
 
     // Szenario: Die Einkaufsliste bleibt bis zum erneuten Übernehmen unverändert, das sie dann ersetzt
@@ -87,10 +87,10 @@ public class ShoppingListEndpointsTests(PostgresContainerFixture postgres) : Sho
         await Db.SaveChangesAsync(TestContext.Current.CancellationToken);
         // Vorbedingung (erster Then-Schritt des Szenarios): bis zum erneuten Übernehmen zeigt die Liste die Momentaufnahme
         await AssertShoppingListAsync(
-            ("Kartoffeln", 1000m, "g"),
-            ("Mehl", 250m, "g"),
-            ("Milch", 0.5m, "l"),
-            ("Salz", null, null));
+            new("Kartoffeln", 1000m, "g"),
+            new("Mehl", 250m, "g"),
+            new("Milch", 0.5m, "l"),
+            new("Salz", null, null));
 
         // When
         var response = await GenerateAsync();
@@ -98,9 +98,9 @@ public class ShoppingListEndpointsTests(PostgresContainerFixture postgres) : Sho
         // Then: zweiter Then-Schritt des Szenarios – die Liste ist durch die neue ersetzt
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         await AssertShoppingListAsync(
-            ("Linsen", 200m, "g"),
-            ("Mehl", 250m, "g"),
-            ("Milch", 0.5m, "l"));
+            new("Linsen", 200m, "g"),
+            new("Mehl", 250m, "g"),
+            new("Milch", 0.5m, "l"));
     }
 
     // Szenario: Zutaten ohne Menge auf der Einkaufsliste
@@ -119,7 +119,7 @@ public class ShoppingListEndpointsTests(PostgresContainerFixture postgres) : Sho
 
         // Then
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        await AssertShoppingListAsync((ingredient, expectedQuantity, expectedUnit));
+        await AssertShoppingListAsync(new ListedItem(ingredient, expectedQuantity, expectedUnit));
     }
 
     // Zutat, Basiseinheit, Menge Pfannkuchen, Menge Waffeln, erwartete Menge, erwartete Einheit
@@ -150,7 +150,7 @@ public class ShoppingListEndpointsTests(PostgresContainerFixture postgres) : Sho
 
         // Then: die Gesamtmenge ist die exakte Dezimalsumme (die Schreibweise macht der Client)
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        await AssertShoppingListAsync((ingredient, expectedQuantity, expectedUnit));
+        await AssertShoppingListAsync(new ListedItem(ingredient, expectedQuantity, expectedUnit));
     }
 
     // Zutat, Basiseinheit, Menge Pfannkuchen, Menge Waffeln, erwartete Menge, erwartete Einheit. Auf dem Server sind
@@ -188,8 +188,8 @@ public class ShoppingListEndpointsTests(PostgresContainerFixture postgres) : Sho
         // Then: kein Erfolg, Ausgangszustand – bisherige Liste in DB und GET, Vormerkungen unverändert
         response.IsSuccessStatusCode.Should().BeFalse();
         await AssertShoppingListAsync(
-            ("Mehl", 250m, "g"),
-            ("Milch", 0.5m, "l"));
+            new("Mehl", 250m, "g"),
+            new("Milch", 0.5m, "l"));
         await AssertPlannedRecipesAsync([.. plannedIds]);
     }
 
@@ -207,7 +207,7 @@ public class ShoppingListEndpointsTests(PostgresContainerFixture postgres) : Sho
 
         // Then
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        await AssertShoppingListAsync(Array.Empty<ListedItem>());
+        await AssertShoppingListAsync();
     }
 
     // Szenario: Die Einkaufsliste sortiert Umlaute und Kleinschreibung wie im Wörterbuch
@@ -227,13 +227,13 @@ public class ShoppingListEndpointsTests(PostgresContainerFixture postgres) : Sho
         // Then: Namen in deutscher Alphabet-Reihenfolge
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         await AssertShoppingListAsync(
-            ("Apfel", 4m, "Stück"),
-            ("basilikum", 1m, "Bund"),
-            ("Mohn", 10m, "g"),
-            ("Möhre", 3m, "Stück"),
-            ("Mohrrübe", 2m, "Stück"),
-            ("Öl", 30m, "ml"),
-            ("Zwiebel", 1m, "Stück"));
+            new("Apfel", 4m, "Stück"),
+            new("basilikum", 1m, "Bund"),
+            new("Mohn", 10m, "g"),
+            new("Möhre", 3m, "Stück"),
+            new("Mohrrübe", 2m, "Stück"),
+            new("Öl", 30m, "ml"),
+            new("Zwiebel", 1m, "Stück"));
     }
 
     // Legt Pfannkuchen und Waffeln mit je einer Menge derselben Zutat an und merkt beide vor.

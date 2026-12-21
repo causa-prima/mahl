@@ -350,3 +350,14 @@ Kombinationen, Anker und CM-Bezug.
   Was: Die Vorprüfung (bis S168 im Mod tracker-diff, seit S169 im Bash-Guard) wies jeden td-Befehl mit --faellig jetzt ab: Das Werkzeug schreibt den Prioritäten-Punkt in AGENT_MEMORY mit, die TD-Prüfung las AGENT_MEMORY aber im alten Stand von der Platte. Ob es seit S152 live auftrat: ungeprüft.
   Warum: Die Einschränkung war erkannt und als hingenommen dokumentiert, ihre Folge aber nicht für die Befehle durchgerechnet, die tatsächlich zwei Dateien schreiben – genau einer davon ist td … jetzt, und gerade dessen Prüfung verlangt die zweite Datei.
   Behandelt: Fix S169 (uncommittet): edit_pruefungen lässt jede Prüfung die übrigen geschriebenen Dateien im neuen Stand lesen; Tests test_jetzt_samt_prioritaet_besteht_die_vorpruefung und Gegenprobe test_ohne_mitgeschriebenen_punkt_bleibt_jetzt_gesperrt gegen den festen Testbestand.
+
+- **LL-S169-2 – Duplikate in Tests erneut als Geschmack gesammelt statt im Lauf behoben (Wiederholung von LL-S166-6)**
+  Quelle: Orchestrator
+  Stufe: GEFANGEN
+  Gefunden durch: ANDERER AGENT; durchgelassen von: Zusammenführen der Findings in den Lauf-Reviews von US-303 run-2/3 und run-4
+  Tätigkeit: PRÜFURTEIL
+  Fehlgriff: REGEL VERFEHLT
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – RVC-finding-klassen (geprüft: per git log -S auf tech-debt.md kamen die Funde in den Design-Review-Sammeleintrag mit 17f3e58 und 441bcca, also nach LL-S166-6 (adf7a0d); RVC-finding-klassen: ‚Duplikate … sind Regeln, kein Geschmack‘, Weg umsetzen (review-code/SKILL.md Z. 176))
+  Was: Drei Test-Duplikate (Abhak-Ablauf zweimal aufgebaut, afterEach dreifach, Zurückholen-Given/When doppelt) landeten als Geschmack im Sammel-Eintrag fürs Design-Review statt im Lauf behoben zu werden; einer mit eigenmächtiger Schwelle ‚Helfer, sobald ein dritter Nutzer kommt‘. Folge: Aufräumen um mehrere Läufe verschoben; behoben im Design-Review US-303 (S169), gefunden durch design-auditor und gegenleser.
+  Warum: Wie bei LL-S166-6 nach Wirkung (‚keine konkrete Folge‘) statt nach der Klassentabelle eingestuft; die Sammelstelle für Geschmack nahm die Funde ohne Rückfrage auf.
+  Behandelt: Behoben im Design-Review US-303 (S169); Maßnahme CM-S169-1 (Wortlaut RVC-finding-klassen geschärft, User-Entscheid)

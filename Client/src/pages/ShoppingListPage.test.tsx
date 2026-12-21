@@ -124,9 +124,11 @@ const kartoffeln = ['Kartoffeln', `1000${nbsp}g`] as const
 const butter = ['Butter', `100${nbsp}g`] as const
 const mehl550 = ['Mehl', `550${nbsp}g`] as const
 type ShoppingListItemFixture = ReturnType<typeof aShoppingListItem>
-// Eine Anfrage zum Abhaken (action "check") oder Zurückholen ("uncheck"): das letzte Segment der Route (ADR-S166-1,
-// ADR-S168-1) und der Tipp-Zeitpunkt aus dem Body.
-type TapRequest = { readonly ingredientId: string; readonly action: string; readonly tappedAt: string }
+// Abhaken ("check") oder Zurückholen ("uncheck"): das letzte Segment der Route (ADR-S166-1, ADR-S168-1).
+type TapAction = 'check' | 'uncheck'
+const isTapAction = (action: string): action is TapAction => action === 'check' || action === 'uncheck'
+// Eine Anfrage zum Abhaken oder Zurückholen mit dem Tipp-Zeitpunkt aus dem Body.
+type TapRequest = { readonly ingredientId: string; readonly action: TapAction; readonly tappedAt: string }
 
 // Der Stand eines Eintrags beim Server: Unter den beantworteten Anfragen zu ihm gilt die mit dem jüngsten
 // Tipp-Zeitpunkt (ADR-S164-1) – abgehakt mit ihrem Zeitpunkt oder offen. Ohne beantwortete Anfrage der Stand der Fixture.
@@ -139,7 +141,8 @@ function serverStateOf(item: ShoppingListItemFixture, answered: readonly TapRequ
   return { ...item, checkedAt: latest.action === 'check' ? latest.tappedAt : null }
 }
 
-// Der Server liefert die Einträge in dieser Reihenfolge und nimmt Abhaken und Zurückholen mit 204 an. Eine Anfrage, die
+// Der Server liefert die Einträge in dieser Reihenfolge und nimmt Abhaken und Zurückholen mit 204 an, jede andere Aktion
+// lehnt er mit 404 ab (wie der echte Server: keine solche Route). Eine Anfrage, die
 // er beantwortet hat, prägt jede weitere Liste (serverStateOf); eine, die er noch nicht beantwortet hat, ist ihm
 // unbekannt. `answerTap` hält die Antwort auf eine Anfrage zurück, bis das Promise sich erfüllt. Die Abrufe der Liste
 // und die Anfragen zum Abhaken (`checks`) und Zurückholen (`unchecks`) stehen zur Prüfung bereit.
@@ -148,7 +151,7 @@ function serveShoppingList(
   answerTap: (request: TapRequest) => Promise<void> = () => Promise.resolve(),
 ) {
   const tapRequests = vi.fn<(request: TapRequest) => void>()
-  const requestsTo = (action: string) => tapRequests.mock.calls
+  const requestsTo = (action: TapAction) => tapRequests.mock.calls
     .map(([request]) => request)
     .filter((request) => request.action === action)
     .map(({ ingredientId, tappedAt }) => ({ ingredientId, tappedAt }))
@@ -160,9 +163,10 @@ function serveShoppingList(
       const answered = answeredRequests.mock.calls.map(([request]) => request)
       return HttpResponse.json(items.map((item) => serverStateOf(item, answered)))
     }),
-    http.put('/api/shopping-list/items/:ingredientId/:action', async ({ params, request }) => {
-      const { tappedAt } = (await request.json()) as { tappedAt: string }
-      const tapRequest = { ingredientId: String(params.ingredientId), action: String(params.action), tappedAt }
+    http.put<{ ingredientId: string; action: string }, { tappedAt: string }>('/api/shopping-list/items/:ingredientId/:action', async ({ params, request }) => {
+      if (!isTapAction(params.action)) return new HttpResponse(null, { status: 404 })
+      const { tappedAt } = await request.json()
+      const tapRequest = { ingredientId: params.ingredientId, action: params.action, tappedAt }
       tapRequests(tapRequest)
       await answerTap(tapRequest)
       answeredRequests(tapRequest)
@@ -219,9 +223,25 @@ const expectNoLoadingStateNorToast = () => {
   expect(screen.queryByRole('status')).not.toBeInTheDocument()
 }
 
+// Tests mit Fake-Uhr (vi.useFakeTimers) bekommen danach die echte zurück.
+afterEach(() => { vi.useRealTimers() })
+
+// Given: Eier, Mehl und Milch offen; der Server beantwortet "Eier" erst, wenn der Test `eierGate` öffnet, alles andere
+//   sofort. When: ich klicke auf "Eier" und fünf Sekunden später (Uhr des Geräts) auf "Mehl", solange "Eier" aussteht.
+async function tapEierThenMehlWhileEierPending() {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-03-01T10:00:00Z'))
+  const eierGate = gate()
+  const fake = serveShoppingList(threeItems, ({ ingredientId }) => (ingredientId === eierId ? eierGate.opened : Promise.resolve()))
+  const { queryClient } = renderApp('/shopping-list')
+  await tap('Eier')
+  vi.setSystemTime(new Date('2026-03-01T10:00:05Z'))
+  await tap('Mehl')
+  return { ...fake, eierGate, queryClient }
+}
+
 // @US-303-happy-path
 describe('Einkaufsliste-Seite: Abhaken', () => {
-  afterEach(() => { vi.useRealTimers() })
 
   // Szenario: Einen Eintrag abhaken
   it('US303_HappyPath_ShoppingListPage_TapOpenItem_MovesItToCheckedAreaWithTappedAt', async () => {
@@ -278,17 +298,9 @@ describe('Einkaufsliste-Seite: Abhaken', () => {
   it('US303_HappyPath_ShoppingListPage_TapWhileResponsePending_MovesImmediatelyAndOtherTilesStayTappable', async () => {
     // Given: die Einkaufsliste zeigt Eier, Mehl und Milch, alle offen; der Server beantwortet "Eier" erst, wenn der
     //   Test es freigibt; die Uhr des Geräts läuft zwischen den Tipps
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(new Date('2026-03-01T10:00:00Z'))
-    const eierGate = gate()
-    const { checks, listRequests } = serveShoppingList(threeItems, ({ ingredientId }) => (ingredientId === eierId ? eierGate.opened : Promise.resolve()))
-    const { queryClient } = renderApp('/shopping-list')
-
     // When: ich auf den offenen Eintrag "Eier" klicke
-    await tap('Eier')
     // And: ich auf den offenen Eintrag "Mehl" klicke, solange die Antwort für "Eier" aussteht
-    vi.setSystemTime(new Date('2026-03-01T10:00:05Z'))
-    await tap('Mehl')
+    const { checks, listRequests, eierGate, queryClient } = await tapEierThenMehlWhileEierPending()
 
     // Then: solange die Antwort für "Eier" aussteht, steht offen nur Milch, "Abgehakt" zeigt Mehl, dann Eier
     await waitFor(() => { expect(checks()).toHaveLength(2) })
@@ -310,14 +322,7 @@ describe('Einkaufsliste-Seite: Abhaken', () => {
   // Szenario: Eine eintreffende Antwort verschiebt keine Kachel, deren Anfrage noch aussteht
   it('US303_EdgeCase_ShoppingListPage_ResponseArrivesWhileOtherPending_ListReload_KeepsPendingTileInPlace', async () => {
     // Given: der Server beantwortet "Eier" nicht und "Mehl" sofort; seine Liste führt nur "Mehl" als abgehakt
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(new Date('2026-03-01T10:00:00Z'))
-    const eierGate = gate()
-    const { listRequests } = serveShoppingList(threeItems, ({ ingredientId }) => (ingredientId === eierId ? eierGate.opened : Promise.resolve()))
-    const { queryClient } = renderApp('/shopping-list')
-    await tap('Eier')
-    vi.setSystemTime(new Date('2026-03-01T10:00:05Z'))
-    await tap('Mehl')
+    const { listRequests, eierGate, queryClient } = await tapEierThenMehlWhileEierPending()
     // Die Antwort für "Mehl" ist beim Client verarbeitet, nur die für "Eier" steht aus
     await waitFor(() => { expect(queryClient.isMutating()).toBe(1) })
 
@@ -477,9 +482,21 @@ const zucker = ['Zucker', `100${nbsp}g`] as const
 // Länger als die Default-gcTime von React Query für Mutationen (5 min, @tanstack/query-core 5.108.4, removable.ts).
 const moreThanFiveMinutes = 5 * 60 * 1000 + 1
 
+// Given: Eier und Milch offen, Mehl abgehakt; der Server beantwortet das Zurückholen erst, wenn der Test `uncheckGate`
+//   öffnet. When: ich klicke auf den abgehakten Eintrag "Mehl".
+async function tapCheckedMehlWhileUncheckPending() {
+  const uncheckGate = gate()
+  const fake = serveShoppingList(
+    [eierItem, { ...mehlItem, checkedAt: '2026-03-01T10:00:00+00:00' }, milchItem],
+    () => uncheckGate.opened,
+  )
+  const { queryClient } = renderApp('/shopping-list')
+  await tapIn('Abgehakt', 'Mehl')
+  return { ...fake, uncheckGate, queryClient }
+}
+
 // @US-303-happy-path
 describe('Einkaufsliste-Seite: Zurückholen', () => {
-  afterEach(() => { vi.useRealTimers() })
 
   // Szenario: Einen abgehakten Eintrag zurückholen
   it('US303_HappyPath_ShoppingListPage_TapCheckedItem_ReturnsItToOpenAreaAtServerPlace', async () => {
@@ -520,15 +537,8 @@ describe('Einkaufsliste-Seite: Zurückholen', () => {
   // Szenario: Zurückholen wartet nicht auf den Server
   it('US303_EdgeCase_ShoppingListPage_TapCheckedItem_WhileResponsePending_MovesImmediately', async () => {
     // Given: Eier und Milch offen, Mehl abgehakt; der Server beantwortet das Zurückholen erst, wenn der Test es freigibt
-    const uncheckGate = gate()
-    const { unchecks, listRequests } = serveShoppingList(
-      [eierItem, { ...mehlItem, checkedAt: '2026-03-01T10:00:00+00:00' }, milchItem],
-      () => uncheckGate.opened,
-    )
-    const { queryClient } = renderApp('/shopping-list')
-
     // When: ich auf den abgehakten Eintrag "Mehl" klicke
-    await tapIn('Abgehakt', 'Mehl')
+    const { unchecks, listRequests, uncheckGate, queryClient } = await tapCheckedMehlWhileUncheckPending()
 
     // Then: solange die Antwort aussteht, steht Mehl schon offen an seiner Stelle, und der Bereich "Abgehakt" fehlt
     await waitFor(() => { expect(unchecks()).toHaveLength(1) })
@@ -544,15 +554,8 @@ describe('Einkaufsliste-Seite: Zurückholen', () => {
   // Szenario: Zurückholen zeigt weder Toast noch Ladeanzeige
   it('US303_EdgeCase_ShoppingListPage_TapCheckedItem_ShowsNeitherLoadingStateNorToast', async () => {
     // Given: Eier und Milch offen, Mehl abgehakt; der Server beantwortet das Zurückholen erst, wenn der Test es freigibt
-    const uncheckGate = gate()
-    const { unchecks } = serveShoppingList(
-      [eierItem, { ...mehlItem, checkedAt: '2026-03-01T10:00:00+00:00' }, milchItem],
-      () => uncheckGate.opened,
-    )
-    const { queryClient } = renderApp('/shopping-list')
-
     // When: ich auf den abgehakten Eintrag "Mehl" klicke
-    await tapIn('Abgehakt', 'Mehl')
+    const { unchecks, uncheckGate, queryClient } = await tapCheckedMehlWhileUncheckPending()
 
     // Then: bei ausstehender Antwort steht Mehl schon offen; es gibt weder Spinner noch Meldung
     await waitFor(() => { expect(unchecks()).toHaveLength(1) })
@@ -676,7 +679,6 @@ describe('Einkaufsliste-Seite: Zurückholen', () => {
 
 // @US-303-edge-case
 describe('Einkaufsliste-Seite: Zurückholen, Randfälle', () => {
-  afterEach(() => { vi.useRealTimers() })
 
   // Szenario: Ein erneut abgehakter Eintrag steht im Bereich „Abgehakt" wieder zuerst
   it('US303_EdgeCase_ShoppingListPage_ReturnAndCheckAgain_CheckedAreaShowsItFirst', async () => {

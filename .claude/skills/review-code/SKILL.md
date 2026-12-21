@@ -173,7 +173,7 @@ bestimmt, was mit dem Finding geschieht – nicht der Schweregrad:
 | Klasse | Wann | Weg |
 |---|---|---|
 | `Defekt` | Verhalten ist falsch, oder ein Test würde im Fehlerfall nicht rot bzw. prüft etwas anderes, als er behauptet | umsetzen |
-| `Regel` | verletzt eine geschriebene Regel – gemessen an ihrer Absicht, nicht am Wortlaut. Duplikate, Historie-Kommentare und Magic Values sind Regeln, kein Geschmack | umsetzen |
+| `Regel` | verletzt eine geschriebene Regel – gemessen an ihrer Absicht, nicht am Wortlaut. Duplikate (auch in Tests, schon beim zweiten Vorkommen), Historie-Kommentare und Magic Values sind Regeln, kein Geschmack | umsetzen |
 | `Abwägung` | beide Formen haben Gründe, der Fix hat eine Kehrseite (Meldung wortgenau pinnen oder lockern, `toHaveCount(0)` oder `toBeHidden()`) | der Orchestrator entscheidet einmal und schreibt die Begründung als Warum-Kommentar an die Stelle |
 | `Geschmack` | keine Regel und keine konkrete Folge – meist Lesbarkeit | kann umgesetzt werden, muss nicht; was bleibt, sammelt das [Design-Review](../implementing-scenario/SKILL.md#IMP-design-review) am Ende der Story-Stufe |
 
