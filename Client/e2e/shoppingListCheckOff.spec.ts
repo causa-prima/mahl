@@ -1,14 +1,15 @@
-import type { APIRequestContext } from '@playwright/test'
+import type { APIRequestContext, Page } from '@playwright/test'
 import { test, expect } from './fixtures'
 import { planRecipeViaApi, unplanRecipeViaApi } from './api/plannedRecipesApi'
 import { seedRecipesWithIngredientsViaApi } from './api/recipesApi'
 import { checkItemsViaApi, generateShoppingListViaApi, shoppingListIdsViaApi } from './api/shoppingListApi'
 import { expectNoLoadingIndicator, expectNoToast } from './feedback'
 import { holdNextRequest } from './holdRequest'
+import type { HeldRequest } from './holdRequest'
 import { navEntry } from './pages/navigation'
 import { transferFromPlannedPage } from './pages/plannedRecipesPage'
 import { expectShoppingList, expectShoppingListPage, tapCheckedItem, tapOpenItem } from './pages/shoppingListPage'
-import type { ShoppingListRow } from './pages/shoppingListPage'
+import type { ShoppingListRow, Tap } from './pages/shoppingListPage'
 import { waitForRender } from './waitForRender'
 
 // Given: das Rezept "Pfannkuchen" mit den Zutaten "3 Stück Eier", "250 g Mehl", "0,5 l Milch" und "Salz" ist vorgemerkt
@@ -21,6 +22,41 @@ async function pancakesOnShoppingList(request: Readonly<APIRequestContext>): Pro
   await planRecipeViaApi(request, pancakesId)
   await generateShoppingListViaApi(request)
 }
+
+// Given: das Rezept "Pfannkuchen" mit den Zutaten "3 Stück Eier", "250 g Mehl" und "0,5 l Milch" ist vorgemerkt
+// And: die Zutaten der vorgemerkten Rezepte sind auf die Einkaufsliste übernommen
+async function eggsFlourAndMilkOnShoppingList(request: Readonly<APIRequestContext>): Promise<void> {
+  const [pancakesId] = await seedRecipesWithIngredientsViaApi(
+    request,
+    { title: 'Pfannkuchen', lines: ['3 Stück Eier', '250 g Mehl', '0,5 l Milch'] },
+  )
+  await planRecipeViaApi(request, pancakesId)
+  await generateShoppingListViaApi(request)
+}
+
+type EggsPendingThenFlour = { readonly eggs: Tap; readonly eggsResponse: HeldRequest; readonly flour: Tap }
+
+// When: ich auf den offenen Eintrag "Eier" klicke – die Antwort für "Eier" hält der Test zurück, eingerichtet vor dem
+//   Klick (Step-Hinweis)
+// And: ich auf den offenen Eintrag "Mehl" klicke, solange die Antwort für "Eier" aussteht
+async function tapEggsThenFlourWhileEggsPending(
+  page: Readonly<Page>,
+  request: Readonly<APIRequestContext>,
+): Promise<EggsPendingThenFlour> {
+  const [eggsId = ''] = await shoppingListIdsViaApi(request, 'Eier')
+  const eggsResponse = await holdNextRequest(page, `/api/shopping-list/items/${eggsId}/check`, 'PUT')
+  const eggs = await tapOpenItem(page, 'Eier')
+  await eggsResponse.arrived
+  const flour = await tapOpenItem(page, 'Mehl')
+  return { eggs, eggsResponse, flour }
+}
+
+// Then der beiden Szenarien, in denen "Eier" und danach "Mehl" abgehakt wird
+const eggsAndFlourChecked: readonly ShoppingListRow[] = [
+  { section: 'offen', name: 'Milch', quantity: '0,5 l' },
+  { section: 'Abgehakt', name: 'Mehl', quantity: '250 g' },
+  { section: 'Abgehakt', name: 'Eier', quantity: '3 Stück' },
+]
 
 // @US-303-happy-path
 test.describe('US303_HappyPath: Abhaken', () => {
@@ -93,46 +129,26 @@ test.describe('US303_HappyPath: Abhaken', () => {
   // Szenario: Abhaken wartet nicht auf den Server
   test('US303_HappyPath_CheckItem_ResponsePending_MovesImmediatelyAndOtherTilesStayTappable', async ({ page, request }) => {
     // Given: das Rezept "Pfannkuchen" mit den Zutaten "3 Stück Eier", "250 g Mehl" und "0,5 l Milch" ist vorgemerkt
-    const [pancakesId] = await seedRecipesWithIngredientsViaApi(
-      request,
-      { title: 'Pfannkuchen', lines: ['3 Stück Eier', '250 g Mehl', '0,5 l Milch'] },
-    )
-    await planRecipeViaApi(request, pancakesId)
-
     // And: die Zutaten der vorgemerkten Rezepte sind auf die Einkaufsliste übernommen
-    await generateShoppingListViaApi(request)
+    await eggsFlourAndMilkOnShoppingList(request)
 
     // When: ich zur Einkaufsliste navigiere
     await page.goto('/shopping-list')
 
-    // And: ich auf den offenen Eintrag "Eier" klicke – die Antwort für "Eier" hält der Test zurück, eingerichtet vor
-    //   dem Klick (Step-Hinweis)
-    const [eggsId = ''] = await shoppingListIdsViaApi(request, 'Eier')
-    const eggsResponse = await holdNextRequest(page, `/api/shopping-list/items/${eggsId}/check`, 'PUT')
-    const eggs = await tapOpenItem(page, 'Eier')
-    await eggsResponse.arrived
-
-    // And: ich auf den offenen Eintrag "Mehl" klicke, solange die Antwort für "Eier" aussteht – die Antwort für "Mehl"
-    //   kommt an, bevor das Then prüft; so steht fest, dass sie die Kachel "Eier" nicht zurückholt
-    const flour = await tapOpenItem(page, 'Mehl')
-    await flour.answered
+    // And: ich auf den offenen Eintrag "Eier" klicke / And: … auf "Mehl" …, solange die Antwort für "Eier" aussteht
+    const { eggs, eggsResponse, flour } = await tapEggsThenFlourWhileEggsPending(page, request)
 
     // Then: zeigt die Einkaufsliste, solange die Antwort für "Eier" aussteht, genau diese Einträge in dieser Reihenfolge
-    const expected: readonly ShoppingListRow[] = [
-      { section: 'offen', name: 'Milch', quantity: '0,5 l' },
-      { section: 'Abgehakt', name: 'Mehl', quantity: '250 g' },
-      { section: 'Abgehakt', name: 'Eier', quantity: '3 Stück' },
-    ]
-    await expectShoppingList(page, expected)
+    await expectShoppingList(page, eggsAndFlourChecked)
 
     // When: ich die Seite neu lade – erst, wenn keine Abhak-Anfrage mehr aussteht (Step-Hinweis): Die Antwort für "Eier"
     //   wird nach dem Then freigegeben, das „solange" nennt
     await eggsResponse.complete()
-    await eggs.answered
+    await Promise.all([eggs.answered, flour.answered])
     await page.reload()
 
     // Then: zeigt die Einkaufsliste genau dieselben Einträge in derselben Reihenfolge
-    await expectShoppingList(page, expected)
+    await expectShoppingList(page, eggsAndFlourChecked)
   })
 
   // Szenario: Erneutes Übernehmen ersetzt auch abgehakte Einträge
@@ -196,6 +212,28 @@ const fiveMinutes = 5 * 60 * 1000
 
 // @US-303-edge-case
 test.describe('US303_EdgeCase: Abhaken', () => {
+  // Szenario: Eine eintreffende Antwort verschiebt keine Kachel, deren Anfrage noch aussteht
+  test('US303_EdgeCase_CheckItem_ResponseArrivesWhileOtherPending_KeepsPendingTileInPlace', async ({ page, request }) => {
+    // Given: das Rezept "Pfannkuchen" mit den Zutaten "3 Stück Eier", "250 g Mehl" und "0,5 l Milch" ist vorgemerkt
+    // And: die Zutaten der vorgemerkten Rezepte sind auf die Einkaufsliste übernommen
+    await eggsFlourAndMilkOnShoppingList(request)
+
+    // When: ich zur Einkaufsliste navigiere
+    await page.goto('/shopping-list')
+
+    // And: ich auf den offenen Eintrag "Eier" klicke / And: … auf "Mehl" …, solange die Antwort für "Eier" aussteht
+    const { eggsResponse, flour } = await tapEggsThenFlourWhileEggsPending(page, request)
+
+    // Then: zeigt die Einkaufsliste, nachdem die Antwort für "Mehl" eingetroffen ist und solange die Antwort für
+    //   "Eier" aussteht, genau diese Einträge in dieser Reihenfolge
+    await flour.answered
+    await waitForRender(page)
+    await expectShoppingList(page, eggsAndFlourChecked)
+
+    // Aufräumen: die zurückgehaltene Antwort freigeben, damit sie nicht über das Testende hinaus aussteht
+    await eggsResponse.complete()
+  })
+
   // Szenario: Abhaken zeigt weder Toast noch Ladeanzeige
   test('US303_EdgeCase_CheckItem_ResponsePendingAndAnswered_ShowsNeitherToastNorLoadingIndicator', async ({ page, request }) => {
     // Given: das Rezept "Pfannkuchen" … ist vorgemerkt / And: die Zutaten … sind auf die Einkaufsliste übernommen
