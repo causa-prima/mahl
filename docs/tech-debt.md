@@ -489,3 +489,11 @@ Keine der vier Lücken ist heute durch ein Szenario beobachtbar: Das treibende S
 **Problem:** ADR-S007-1 legt fest: PUT /api/planned-recipes/{recipeId} antwortet 422, wenn das Rezept nicht existiert oder soft-deleted ist. Der Server prüft das nicht; PlanRecipeAsync prüft nur, ob die Vormerkung schon besteht (geprüft vom design-auditor). Der Kopf von features/planned-recipes.feature vermerkt das als bewusst: Über die Oberfläche ist der Fall heute nicht erreichbar, Szenario und Prüfung kommen mit US-616.
 **Behebung:** Im Workshop von US-616 ein Szenario für das Vormerken eines inzwischen gelöschten Rezepts aufnehmen; die Prüfung entsteht im Lauf dazu outside-in (Server-Validierung auf Existenz und Soft-Delete, 422 nach ADR-S007-1).
 **Aufschubgrund:** User – im Design-Review von US-803 entschieden: Der Fall hat ohne US-616 kein Szenario und ist über die Oberfläche nicht erreichbar
+
+---
+
+## TD-S169-2 — Einkaufsliste: leere Liste offener Einträge bei „alles abgehakt“ im DOM
+**Fällig:** Phase:MVP – mit der nächsten Arbeit an der Einkaufsliste
+**Problem:** Sind alle Einträge abgehakt, bleibt die Liste der offenen Einträge als leeres <ul aria-labelledby="shopping-list-heading"> in TileAreas (Client/src/pages/ShoppingListPage.tsx). Ein Screenreader kann „Liste Einkaufsliste, 0 Einträge“ vor dem Hinweis „Alles abgehakt“ ansagen (ungeprüft, je Screenreader verschieden); das leere Element trägt im Stack zusätzlichen Abstand über dem Hinweis (abgeleitet, nicht gemessen).
+**Behebung:** Erst die Spec: im Szenario „Ist alles abgehakt, erscheint ein Hinweis“ eine Then-Zeile, dass die Liste der offenen Einträge dann fehlt (User-Freigabe). Dann in TileAreas open.length === 0 ? Hinweis : TileList, mit Komponenten- und E2E-Prüfung (Liste „Einkaufsliste“ fehlt).
+**Aufschubgrund:** User – S169: in der Abschluss-Triage von US-303 run-5 auf „vermerken“ entschieden; der Fix braucht vorher eine Spec-Zeile

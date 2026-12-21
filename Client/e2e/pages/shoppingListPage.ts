@@ -26,6 +26,27 @@ function checkedHeading(page: Readonly<Page>) {
   return page.getByRole('heading', { name: 'Abgehakt', exact: true })
 }
 
+// Der Hinweis „Alles abgehakt 🎉“ (features/shopping-lists-us-303.feature), gefunden über seinen Text ohne Emoji: So
+// erfasst „sehe ich nicht den Hinweis“ auch eine abweichende Schreibweise.
+export function allCheckedHint(page: Readonly<Page>) {
+  return page.getByText('Alles abgehakt')
+}
+
+// „sehe ich den Hinweis "Alles abgehakt 🎉"“: sichtbar genau dieser Text, oberhalb der Überschrift „Abgehakt“
+// (Step-Hinweis in features/shopping-lists-us-303.feature).
+export async function expectAllCheckedHint(page: Readonly<Page>): Promise<void> {
+  const hint = allCheckedHint(page)
+  await expect(hint).toHaveText(exactly('Alles abgehakt 🎉'))
+  const [hintBox, headingBox] = await Promise.all([hint.boundingBox(), checkedHeading(page).boundingBox()])
+  expect(hintBox?.y ?? Infinity).toBeLessThan(headingBox?.y ?? -Infinity)
+}
+
+// „liest ein Screenreader den Hinweis als "X" vor“: der Hinweis im Barrierefreiheitsbaum – dort fehlt, was aria-hidden
+// ausblendet. Ein Absatz wie der Leerzustand-Hinweis.
+export async function expectAllCheckedHintReadAs(page: Readonly<Page>, text: string): Promise<void> {
+  await expect(allCheckedHint(page)).toMatchAriaSnapshot(`- paragraph: ${text}`)
+}
+
 // Die abgehakten Einträge: eine eigene Liste, benannt nach der Überschrift ihres Bereichs.
 function checkedShoppingListItems(page: Readonly<Page>) {
   return page.getByRole('list', { name: 'Abgehakt', exact: true }).getByRole('listitem')
@@ -106,7 +127,7 @@ export async function expectShoppingListPage(page: Readonly<Page>): Promise<void
 // shopping-lists.feature und shopping-lists-us-303.feature). Der DB-Reset der Fixture lässt die Einkaufsliste leer;
 // der Zustand „Liste" merkt danach ein Rezept vor, übernimmt über die API und lädt die Seite neu – mit einer Zutat
 // ohne Menge, der niedrigsten Kachel (nur eine Textzeile); „gemischt" hakt
-// einen der beiden Einträge ab.
+// einen der Einträge ab, „alles abgehakt" die übrigen.
 export const shoppingListTouchTargets: TouchTargetPageDefinition = {
   name: 'Einkaufsliste',
   states: (page, request) => [
@@ -133,6 +154,15 @@ export const shoppingListTouchTargets: TouchTargetPageDefinition = {
         const flour = await tapOpenItem(page, 'Mehl')
         await flour.answered
         await expect(checkedShoppingListItems(page)).toHaveCount(1)
+      },
+    },
+    {
+      name: 'alles abgehakt',
+      reach: async () => {
+        const milk = await tapOpenItem(page, 'Milch')
+        const salt = await tapOpenItem(page, 'Salz')
+        await Promise.all([milk.answered, salt.answered])
+        await expect(allCheckedHint(page)).toBeVisible()
       },
     },
   ],

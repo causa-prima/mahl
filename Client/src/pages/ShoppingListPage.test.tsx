@@ -721,3 +721,90 @@ describe('Einkaufsliste-Seite: Zurückholen, Randfälle', () => {
     expect(unchecks()).toEqual([{ ingredientId: mehlId, tappedAt: '2026-03-01T10:01:00.000Z' }])
   })
 })
+
+const allCheckedHintText = 'Alles abgehakt 🎉'
+const findAllCheckedHint = () => screen.findByText((_, element) => element?.tagName === 'P' && element.textContent === allCheckedHintText)
+// „sehe ich nicht den Hinweis“: Teiltext ohne Emoji, in jeder Form – wie der E2E-Helfer allCheckedHint.
+const queryAllCheckedHint = () => screen.queryByText(/Alles abgehakt/)
+// Was ein Screenreader liest: der Text des Absatzes ohne das Element mit aria-hidden="true". Eine Annäherung – sie
+// sieht nur direkte Kinder; verbindlich prüft der E2E-Test den echten Barrierefreiheitsbaum.
+const readAloud = (paragraph: Readonly<HTMLElement>) => Array.from(paragraph.childNodes)
+  .filter((node) => !(node instanceof Element && node.getAttribute('aria-hidden') === 'true'))
+  .map((node) => node.textContent)
+  .join('')
+  .trim()
+
+// @US-303-happy-path
+describe('Einkaufsliste-Seite: Alles abgehakt', () => {
+  // Szenario: Ist alles abgehakt, erscheint ein Hinweis
+  it('US303_HappyPath_ShoppingListPage_TapLastOpenItem_ShowsAllCheckedHintAboveCheckedArea', async () => {
+    // Given: der Server liefert Mehl und Milch; Mehl ist abgehakt
+    serveShoppingList([{ ...mehlItem, checkedAt: '2026-03-01T10:00:00+00:00' }, milchItem])
+    renderApp('/shopping-list')
+
+    // When: ich auf den offenen Eintrag "Milch" klicke
+    await tapIn('Einkaufsliste', 'Milch')
+
+    // Then: sehe ich den Hinweis "Alles abgehakt 🎉", oberhalb der Überschrift "Abgehakt"; ein Screenreader liest
+    //   "Alles abgehakt" vor (das Emoji ist ausgeblendet)
+    const paragraph = await findAllCheckedHint()
+    expect(readAloud(paragraph)).toBe('Alles abgehakt')
+    const heading = screen.getByRole('heading', { name: 'Abgehakt' })
+    expect(paragraph.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(listedItems()).toEqual([])
+    expect(listedItems('Abgehakt')).toEqual([milch, mehl])
+  })
+
+  // Szenario: Ist alles abgehakt, erscheint ein Hinweis
+  it('US303_HappyPath_ShoppingListPage_AllCheckedOnServer_ShowsAllCheckedHint', async () => {
+    // Given: der Server liefert Mehl und Milch, beide abgehakt
+    serveShoppingList([
+      { ...mehlItem, checkedAt: '2026-03-01T10:00:00+00:00' },
+      { ...milchItem, checkedAt: '2026-03-01T10:00:10+00:00' },
+    ])
+
+    // When: ich die Einkaufsliste öffne (auch nach dem Neuladen)
+    renderApp('/shopping-list')
+
+    // Then: sehe ich den Hinweis "Alles abgehakt 🎉" und genau dieselben Einträge in derselben Reihenfolge
+    await findAllCheckedHint()
+    expect(listedItems()).toEqual([])
+    expect(listedItems('Abgehakt')).toEqual([milch, mehl])
+  })
+
+  // Szenario: Ist alles abgehakt, erscheint ein Hinweis
+  it('US303_HappyPath_ShoppingListPage_TapCheckedItem_HidesAllCheckedHint', async () => {
+    // Given: der Server liefert Mehl und Milch, beide abgehakt
+    serveShoppingList([
+      { ...mehlItem, checkedAt: '2026-03-01T10:00:00+00:00' },
+      { ...milchItem, checkedAt: '2026-03-01T10:00:10+00:00' },
+    ])
+    renderApp('/shopping-list')
+    await findAllCheckedHint()
+
+    // When: ich auf den abgehakten Eintrag "Mehl" klicke
+    await tapIn('Abgehakt', 'Mehl')
+
+    // Then: sehe ich nicht den Hinweis "Alles abgehakt 🎉"; Mehl steht offen, Milch abgehakt
+    await waitFor(() => { expect(listedItems()).toEqual([mehl]) })
+    expect(queryAllCheckedHint()).not.toBeInTheDocument()
+    expect(listedItems('Abgehakt')).toEqual([milch])
+  })
+})
+
+// @US-303-edge-case
+describe('Einkaufsliste-Seite: Alles abgehakt, leere Liste', () => {
+  // Szenario: Auf einer leeren Einkaufsliste erscheint kein „Alles abgehakt"
+  it('US303_EdgeCase_ShoppingListPage_EmptyList_ShowsNoAllCheckedHint', async () => {
+    // Given: die Einkaufsliste ist leer
+    serveShoppingList([])
+
+    // When: ich zur Einkaufsliste navigiere
+    renderApp('/shopping-list')
+
+    // Then: sehe ich den Hinweis "Die Einkaufsliste ist leer." und den Link; nicht den Hinweis "Alles abgehakt 🎉"
+    expect(await screen.findByText(hint)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: linkName })).toBeInTheDocument()
+    expect(queryAllCheckedHint()).not.toBeInTheDocument()
+  })
+})

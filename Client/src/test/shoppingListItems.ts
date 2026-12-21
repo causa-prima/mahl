@@ -31,7 +31,7 @@ export const aShoppingListItem = (overrides: {
 // Name, darunter die Menge. Blätter ohne Text (z.B. ein Icon) zählen nicht. Voraussetzung: Name und Menge sind
 // getrennte Elemente.
 export const listedItems = (listName = 'Einkaufsliste'): string[][] => within(screen.getByRole('list', { name: listName }))
-  .getAllByRole('listitem')
+  .queryAllByRole('listitem')
   .map((item) => [...item.querySelectorAll('*')]
     .filter((el) => el.children.length === 0)
     .map((el) => el.textContent)

@@ -75,6 +75,7 @@ function TileAreas({ items, onTap }: Readonly<{ items: readonly ShoppingListItem
       <TileList labelledBy={SHOPPING_LIST_HEADING_ID}>
         {open.map((item) => <Tile key={item.ingredientId} item={item} onTap={onTap} action="check" sx={tileSx} />)}
       </TileList>
+      {open.length === 0 && <Typography>Alles abgehakt <span aria-hidden="true">🎉</span></Typography>}
       {checked.length > 0 && (
         <Box>
           <Typography variant="h6" component="h2" id={CHECKED_HEADING_ID} gutterBottom>Abgehakt</Typography>

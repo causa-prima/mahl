@@ -8,7 +8,10 @@ import { holdNextRequest } from './holdRequest'
 import type { HeldRequest } from './holdRequest'
 import { navEntry } from './pages/navigation'
 import { transferFromPlannedPage } from './pages/plannedRecipesPage'
-import { expectShoppingList, expectShoppingListPage, tapCheckedItem, tapOpenItem } from './pages/shoppingListPage'
+import {
+  allCheckedHint, emptyShoppingListHint, expectAllCheckedHint, expectAllCheckedHintReadAs, expectShoppingList,
+  expectShoppingListPage, tapCheckedItem, tapOpenItem, toPlannedRecipesLink,
+} from './pages/shoppingListPage'
 import type { ShoppingListRow, Tap } from './pages/shoppingListPage'
 import { waitForRender } from './waitForRender'
 
@@ -549,5 +552,80 @@ test.describe('US303_EdgeCase: Zurückholen', () => {
 
     // Then: zeigt die Einkaufsliste genau dieselben Einträge in derselben Reihenfolge
     await expectShoppingList(page, allOpen)
+  })
+})
+
+// @US-303-happy-path
+test.describe('US303_HappyPath: Alles abgehakt', () => {
+  // Szenario: Ist alles abgehakt, erscheint ein Hinweis
+  test('US303_HappyPath_CheckItem_LastOpenItem_ShowsAllCheckedHintUntilOneIsOpenAgain', async ({ page, request }) => {
+    // Given: das Rezept "Pfannkuchen" mit den Zutaten "250 g Mehl" und "0,5 l Milch" ist vorgemerkt
+    // And: die Zutaten der vorgemerkten Rezepte sind auf die Einkaufsliste übernommen
+    await flourAndMilkOnShoppingList(request)
+
+    // And: auf der Einkaufsliste ist "Mehl" abgehakt
+    await checkItemsViaApi(request, 'Mehl')
+
+    // When: ich zur Einkaufsliste navigiere
+    await page.goto('/shopping-list')
+
+    // And: ich auf den offenen Eintrag "Milch" klicke
+    const milk = await tapOpenItem(page, 'Milch')
+
+    // Then: sehe ich den Hinweis "Alles abgehakt 🎉"
+    await expectAllCheckedHint(page)
+
+    // And: liest ein Screenreader den Hinweis als "Alles abgehakt" vor
+    await expectAllCheckedHintReadAs(page, 'Alles abgehakt')
+
+    // And: zeigt die Einkaufsliste genau diese Einträge in dieser Reihenfolge
+    const allChecked: readonly ShoppingListRow[] = [
+      { section: 'Abgehakt', name: 'Milch', quantity: '0,5 l' },
+      { section: 'Abgehakt', name: 'Mehl', quantity: '250 g' },
+    ]
+    await expectShoppingList(page, allChecked)
+
+    // When: ich die Seite neu lade – erst, wenn keine Anfrage mehr aussteht (Step-Hinweis)
+    await milk.answered
+    await page.reload()
+
+    // Then: sehe ich den Hinweis "Alles abgehakt 🎉"
+    await expectAllCheckedHint(page)
+
+    // And: zeigt die Einkaufsliste genau dieselben Einträge in derselben Reihenfolge
+    await expectShoppingList(page, allChecked)
+
+    // When: ich auf den abgehakten Eintrag "Mehl" klicke
+    const flour = await tapCheckedItem(page, 'Mehl')
+
+    // Then: sehe ich nicht den Hinweis "Alles abgehakt 🎉"
+    await expect(allCheckedHint(page)).toHaveCount(0)
+
+    // And: zeigt die Einkaufsliste genau diese Einträge in dieser Reihenfolge
+    await expectShoppingList(page, [
+      { section: 'offen', name: 'Mehl', quantity: '250 g' },
+      { section: 'Abgehakt', name: 'Milch', quantity: '0,5 l' },
+    ])
+
+    // Aufräumen: die Antwort abwarten, damit keine Anfrage über das Testende hinaus aussteht
+    await flour.answered
+  })
+})
+
+// @US-303-edge-case
+test.describe('US303_EdgeCase: Alles abgehakt', () => {
+  // Szenario: Auf einer leeren Einkaufsliste erscheint kein „Alles abgehakt"
+  test('US303_EdgeCase_GetShoppingList_Empty_ShowsNoAllCheckedHint', async ({ page }) => {
+    // Given: die Einkaufsliste ist leer (DB-Reset der Auto-Fixture)
+
+    // When: ich zur Einkaufsliste navigiere
+    await page.goto('/shopping-list')
+
+    // Then: sehe ich den Hinweis "Die Einkaufsliste ist leer." und den Link "Zu den vorgemerkten Rezepten"
+    await expect(emptyShoppingListHint(page)).toBeVisible()
+    await expect(toPlannedRecipesLink(page)).toBeVisible()
+
+    // And: sehe ich nicht den Hinweis "Alles abgehakt 🎉"
+    await expect(allCheckedHint(page)).toHaveCount(0)
   })
 })
