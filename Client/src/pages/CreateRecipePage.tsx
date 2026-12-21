@@ -17,6 +17,7 @@ import { useNavigate } from 'react-router'
 import { useRecipeCreation } from '../hooks/useRecipeCreation'
 import type { FieldMessage, FieldMessageList, InputRefCallback } from '../hooks/useRecipeFieldMessages'
 import { useRecipeForm } from '../hooks/useRecipeForm'
+import { recipesPath } from '../routes'
 
 const ingredientsHint = 'Eine Zutat je Zeile: Menge, Einheit, Zutat – z. B. „250 g Mehl“ oder „Salz“.'
 
@@ -27,7 +28,7 @@ export default function CreateRecipePage() {
   const { save, discardQuestion, field } = useRecipeCreation(hasInput)
 
   // Abbrechen ist eine Navigation wie jede andere: mit Eingaben hält der Blocker sie für die Nachfrage an.
-  const leaveToList = () => { void navigate('/recipes') }
+  const leaveToList = () => { void navigate(recipesPath) }
 
   return (
     <Container component="main" maxWidth="sm">

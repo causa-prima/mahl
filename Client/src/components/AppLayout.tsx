@@ -1,14 +1,14 @@
 import { AppBar, Box, Button, Toolbar } from '@mui/material'
 import { NavLink, Outlet } from 'react-router'
-import { shoppingListPath } from '../routes'
+import { ingredientsPath, plannedRecipesPath, recipesPath, shoppingListPath } from '../routes'
 
 // ADR-S103-1, ADR-S112-5: eine geteilte Layout-Komponente um alle Routen statt einer Leiste je Seite.
 // NavLink setzt aria-current="page" am aktiven Eintrag (Default end=false: /recipes/new und /recipes/:id
 // markieren „Rezepte"); die sichtbare Markierung hängt am selben Attribut.
 const entries = [
-  { label: 'Zutaten', to: '/ingredients' },
-  { label: 'Rezepte', to: '/recipes' },
-  { label: 'Vorgemerkt', to: '/planned' },
+  { label: 'Zutaten', to: ingredientsPath },
+  { label: 'Rezepte', to: recipesPath },
+  { label: 'Vorgemerkt', to: plannedRecipesPath },
   { label: 'Einkaufsliste', to: shoppingListPath },
 ] as const
 

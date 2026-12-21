@@ -14,6 +14,7 @@ import { formatQuantity } from '../domain/recipe'
 import { splitByCheckedAt } from '../domain/shoppingList'
 import type { Tap } from '../domain/shoppingList'
 import { useShoppingList, useTapShoppingListItem } from '../hooks/useShoppingList'
+import { plannedRecipesPath } from '../routes'
 import type { ShoppingListItem } from '../services/shoppingListApi'
 
 // ADR-S067-1: Kachel mit zwei Zeilen, Name und darunter die Menge mit Einheit; ohne Menge nur der Name.
@@ -95,7 +96,7 @@ function ShoppingListContent({ items }: Readonly<{ items: readonly ShoppingListI
       <Stack spacing={2}>
         <Typography>Die Einkaufsliste ist leer.</Typography>
         <Box>
-          <Button component={RouterLink} to="/planned" variant="contained">Zu den vorgemerkten Rezepten</Button>
+          <Button component={RouterLink} to={plannedRecipesPath} variant="contained">Zu den vorgemerkten Rezepten</Button>
         </Box>
       </Stack>
     )

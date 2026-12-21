@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router'
 import { sentStepFieldIndexes, toNewRecipe } from '../domain/recipe'
 import type { Recipe, RecipeFormValues } from '../domain/recipe'
+import { recipeDetailPath } from '../routes'
 import { createRecipe } from '../services/recipesApi'
 import { useDiscardQuestion, useLeaveRelease } from './useDiscardQuestion'
 import { useRecipeFieldMessages } from './useRecipeFieldMessages'
@@ -19,7 +20,7 @@ export function useRecipeCreation(hasInput: boolean) {
     ),
     (created: Recipe) => {
       // Die Detailansicht lädt das Rezept selbst über die Adresse (ADR-S142-2).
-      release.leaveWithoutQuestion(() => { void navigate(`/recipes/${created.id}`) })
+      release.leaveWithoutQuestion(() => { void navigate(recipeDetailPath(created.id)) })
     },
   )
   const discardQuestion = useDiscardQuestion({ hasInput, saving }, release)

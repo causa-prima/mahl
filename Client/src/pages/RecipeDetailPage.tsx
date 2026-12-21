@@ -11,6 +11,7 @@ import { Link as RouterLink, useParams } from 'react-router'
 import { formatIngredient } from '../domain/recipe'
 import type { Recipe } from '../domain/recipe'
 import { useResultQuery } from '../hooks/useResultQuery'
+import { recipesPath } from '../routes'
 import { fetchRecipe } from '../services/recipesApi'
 import { MIN_TOUCH_TARGET } from '../touchTarget'
 
@@ -35,7 +36,7 @@ function RecipeNotFound() {
   return (
     <Container component="main" maxWidth="sm">
       <Typography variant="h5" component="h1" gutterBottom>Rezept nicht gefunden.</Typography>
-      <Button component={RouterLink} to="/recipes" variant="contained">Zur Rezept-Liste</Button>
+      <Button component={RouterLink} to={recipesPath} variant="contained">Zur Rezept-Liste</Button>
     </Container>
   )
 }

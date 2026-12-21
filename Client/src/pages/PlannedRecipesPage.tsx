@@ -16,7 +16,7 @@ import { useInvalidatePlannedRecipes, usePlannedRecipes } from '../hooks/usePlan
 import { useGenerateShoppingList } from '../hooks/useShoppingList'
 import { planRecipe, unplanRecipe } from '../services/plannedRecipesApi'
 import type { RecipeSummary } from '../domain/recipe'
-import { shoppingListPath } from '../routes'
+import { recipeDetailPath, recipesPath, shoppingListPath } from '../routes'
 
 type PlannedRecipeRowProps = {
   readonly recipe: RecipeSummary
@@ -37,7 +37,7 @@ function PlannedRecipeRow({ recipe, removing, onRemove }: Readonly<PlannedRecipe
         </IconButton>
       }
     >
-      <ListItemButton component={RouterLink} to={`/recipes/${recipe.id}`} disableGutters>
+      <ListItemButton component={RouterLink} to={recipeDetailPath(recipe.id)} disableGutters>
         <ListItemText primary={recipe.title} />
       </ListItemButton>
     </ListItem>
@@ -61,7 +61,7 @@ function PlannedRecipeList({ planned, deletingId, onRemove, onGenerate, generati
       <Stack spacing={2}>
         <Typography>Noch keine Rezepte vorgemerkt.</Typography>
         <Box>
-          <Button component={RouterLink} to="/recipes" variant="contained">Zur Rezept-Liste</Button>
+          <Button component={RouterLink} to={recipesPath} variant="contained">Zur Rezept-Liste</Button>
         </Box>
       </Stack>
     )

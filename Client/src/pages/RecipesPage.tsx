@@ -10,6 +10,7 @@ import Typography from '@mui/material/Typography'
 import { Link as RouterLink, useNavigate } from 'react-router'
 import PlanningToggle from '../components/PlanningToggle'
 import { useResultQuery } from '../hooks/useResultQuery'
+import { newRecipePath, recipeDetailPath } from '../routes'
 import { fetchRecipes } from '../services/recipesApi'
 
 const recipesKey = ['recipes'] as const
@@ -25,7 +26,7 @@ export default function RecipesPage() {
       <Stack spacing={2}>
         {/* Über der Liste, damit man für "Rezept anlegen" nicht durch die ganze Liste scrollt. */}
         <Box>
-          <Button variant="contained" onClick={() => { void navigate('/recipes/new') }}>Rezept anlegen</Button>
+          <Button variant="contained" onClick={() => { void navigate(newRecipePath) }}>Rezept anlegen</Button>
         </Box>
         {recipes === undefined ? null : recipes.length === 0 ? (
           <Typography>Noch keine Rezepte angelegt.</Typography>
@@ -36,7 +37,7 @@ export default function RecipesPage() {
               // „Listeneinträge mit eigener Aktion" (CGU-visuelle-baseline).
               // Stryker disable next-line ObjectLiteral,StringLiteral: Layout-Wert, in jsdom nicht beobachtbar (ADR-S136-2)
               <ListItem key={recipe.id} disableGutters disablePadding sx={{ gap: 1 }}>
-                <ListItemButton component={RouterLink} to={`/recipes/${recipe.id}`} disableGutters>
+                <ListItemButton component={RouterLink} to={recipeDetailPath(recipe.id)} disableGutters>
                   <ListItemText primary={recipe.title} />
                 </ListItemButton>
                 <PlanningToggle recipe={recipe} />
