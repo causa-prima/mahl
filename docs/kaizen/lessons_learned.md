@@ -361,3 +361,14 @@ Kombinationen, Anker und CM-Bezug.
   Was: Drei Test-Duplikate (Abhak-Ablauf zweimal aufgebaut, afterEach dreifach, Zurückholen-Given/When doppelt) landeten als Geschmack im Sammel-Eintrag fürs Design-Review statt im Lauf behoben zu werden; einer mit eigenmächtiger Schwelle ‚Helfer, sobald ein dritter Nutzer kommt‘. Folge: Aufräumen um mehrere Läufe verschoben; behoben im Design-Review US-303 (S169), gefunden durch design-auditor und gegenleser.
   Warum: Wie bei LL-S166-6 nach Wirkung (‚keine konkrete Folge‘) statt nach der Klassentabelle eingestuft; die Sammelstelle für Geschmack nahm die Funde ohne Rückfrage auf.
   Behandelt: Behoben im Design-Review US-303 (S169); Maßnahme CM-S169-1 (Wortlaut RVC-finding-klassen geschärft, User-Entscheid)
+
+- **LL-S169-3 – Story-Zeile US-401 mit Zusatz im Phasen-Tag – Agenda-Modul next-run fiel aus**
+  Quelle: Orchestrator
+  Stufe: DURCHGERUTSCHT seit S164 (committet)
+  Gefunden durch: AUTOMATIK
+  Tätigkeit: DOKU
+  Fehlgriff: AUSFÜHRUNG
+  Ursache: LÜCKE (geprüft: git log -S: Zeile ‚[OBSOLET – aufgelöst in US-303]‘ kam mit 73f8afe (S164); Format ‚- US-NNN (Titel) [PHASE]‘ steht nur in der Meldung von prozesscode/next_run.py, in keiner Doku (grep docs/, Skills); Warnung in keinem Session-Log S164–S168, erst S169 (grep über die Logs))
+  Was: Die Inhaltszeile von US-401 trug einen Zusatz im Phasen-Tag; next_run.py liest ihn nicht, das Agenda-Modul next-run fiel aus. Folge erst in S169 sichtbar (vermutlich weil das Modul die Zeile erst nach Abschluss der Phase SKELETON liest – ungeprüft); ohne Schaden davor.
+  Warum: Beim Grabstein für US-401 die Begründung in die Klammer geschrieben statt nur in die Detailzeile; das Format prüft niemand beim Edit.
+  Behandelt: Behoben in 656975d; begründet keine: Gewicht zu klein – latent, ohne Schaden, von der Agenda selbst gemeldet, erster Fall (lessons list DOKU/AUSFÜHRUNG: keine Treffer)
