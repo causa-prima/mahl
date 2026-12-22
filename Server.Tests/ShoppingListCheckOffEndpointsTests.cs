@@ -183,6 +183,25 @@ public class ShoppingListCheckOffEndpointsTests(PostgresContainerFixture postgre
         await AssertShoppingListAsync(Eggs, Flour.Returned(uncheckedAt), Milk, Salt);
     }
 
+    // Szenario: Treffen die Antworten zweier Tipps vertauscht ein, gilt trotzdem der letzte
+    // Ein älteres Zurückholen nach einem neueren Zurückholen: Der Eintrag ist in beiden Fällen offen, aber ein
+    // zurückgestellter Zeitpunkt ließe danach ein Abhaken gewinnen, das älter ist als das neuere Zurückholen (ADR-S168-1).
+    [Fact]
+    public async Task US303_EdgeCase_PutUncheck_OlderTappedAtThanStoredUncheck_Returns204AndKeepsStoredChangedAt()
+    {
+        // Given: Mehl ist zum späteren Zeitpunkt zurückgeholt
+        await SeedGeneratedPancakesAsync();
+        var later = At("2026-03-01T10:00:05.000Z");
+        await PutUncheckAsync("Mehl", later);
+
+        // When: das ältere Zurückholen trifft danach ein
+        var response = await PutUncheckAsync("Mehl", At("2026-03-01T10:00:04.000Z"));
+
+        // Then
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await AssertShoppingListAsync(Eggs, Flour.Returned(later), Milk, Salt);
+    }
+
     // Szenario: Direkt nach dem Übernehmen zählt der erste Tipp, auch wenn die Uhr des Geräts nachgeht
     // Auch das Zurückholen eines nie getippten Eintrags mit einem Zeitpunkt weit vor „jetzt"; es merkt sich den
     // Zeitpunkt.

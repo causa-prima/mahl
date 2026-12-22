@@ -627,6 +627,37 @@ describe('Einkaufsliste-Seite: Zurückholen', () => {
   })
 
   // Szenario: Treffen die Antworten zweier Tipps vertauscht ein, gilt trotzdem der letzte
+  // Umgekehrt: Die Antwort auf ein älteres Zurückholen trifft nach der auf ein neueres Abhaken ein.
+  it('US303_EdgeCase_ShoppingListPage_AnswersOfReturnAndCheckAgainReversed_TileStaysChecked', async () => {
+    // Given: Eier und Milch offen, Mehl abgehakt; der Server hält die Antwort auf das Zurückholen zurück, bis der Test
+    //   es freigibt, und beantwortet das Abhaken sofort; die Uhr des Geräts läuft zwischen den Tipps
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-03-01T10:01:00Z'))
+    const uncheckGate = gate()
+    const { checks, listRequests } = serveShoppingList(
+      [eierItem, { ...mehlItem, checkedAt: '2026-03-01T10:00:00+00:00' }, milchItem],
+      ({ action }) => (action === 'uncheck' ? uncheckGate.opened : Promise.resolve()),
+    )
+    const { queryClient } = renderApp('/shopping-list')
+
+    // When: ich auf den abgehakten Eintrag "Mehl" klicke und danach auf den offenen Eintrag "Mehl"
+    await tapIn('Abgehakt', 'Mehl')
+    vi.setSystemTime(new Date('2026-03-01T10:01:05Z'))
+    await tapIn('Einkaufsliste', 'Mehl')
+    // Die Antwort auf das Abhaken ist verarbeitet, die auf das Zurückholen steht noch aus
+    await waitFor(() => { expect([checks().length, queryClient.isMutating()]).toEqual([1, 1]) })
+
+    // Then: Mehl ist abgehakt, wie der letzte Tipp es hingestellt hat – nicht, wie es der ältere, noch ausstehende will
+    expectAreas([eier, milch], [mehl])
+
+    // And: auch nach der verspäteten Antwort auf das Zurückholen bleibt Mehl abgehakt, ohne dass die Liste neu geladen wurde
+    uncheckGate.open()
+    await settled(queryClient)
+    expectAreas([eier, milch], [mehl])
+    expect(listRequests).toHaveBeenCalledTimes(1)
+  })
+
+  // Szenario: Treffen die Antworten zweier Tipps vertauscht ein, gilt trotzdem der letzte
   // Deckt den Fall, dass die Antwort auf den älteren Tipp Minuten hängt: Einen beendeten Tipp, dessen Kachel
   // nicht mehr zuletzt getippt wurde, räumt React Query sonst nach seiner gcTime (Default 5 min) aus dem Mutation-Cache.
   it('US303_EdgeCase_ShoppingListPage_AnswerOfOlderTapOnSameTileMinutesLate_TileStaysWhereLastTapPutIt', async () => {

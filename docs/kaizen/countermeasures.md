@@ -213,7 +213,7 @@ Reaktion auf Defekt und Rückfall: docs/kaizen/process.md
 - S165: begründet beibehalten – LL-S161-3 Einzelfall (Versuchsplanung bleibt Urteil); LL-S165-3 fing die dafür eingeplante Prüfung (Gegenleser).
 - S166: LL-S166-4 behoben (Stryker-Wrapper leert den Report-Ordner vor dem Lauf, Test über `main()`).
 - S167, S168: für die Retro vorgemerkt (User-Entscheid) – LL-S166-5, LL-S167-2, LL-S168-3 sind dieselbe Form in drei Sessions; ein Pflichtpunkt „Gegenprobe je Then-Schritt" wurde vom Gegenleser verworfen (hätte LL-S167-2 nicht gefangen, Anweisung ohne Gegenprüfung); erwogene stärkere Form: je Then-Schritt den Gegenzustand schriftlich, vom Test-Auditor gegengeprüft. Derselbe Fall hängt auch an CM-S101-1 und CM-S070-1.
-- S170: Pilot (User-Entscheid, Option A) – vier Fälle derselben Form (LL-S166-5, LL-S167-2, LL-S168-3 und LL-S168-7, Route nicht unterschieden), alle vom Review-Loop vor dem Commit gefangen. Je Fall bekommt ein frischer Agent den freigegebenen Test-Batch (Blob am damaligen Stand) und die Szenarien und nennt je Then-Schritt die einfachste falsche Implementierung, die ihn bestünde. Trägt es (≥ 3 von 4 getroffen), wird die Frage ein Test-Review-Punkt mit schriftlicher Antwort, gegengeprüft vom Test-Qualitäts-Auditor in Runde 1; sonst begründet beibehalten (der Review-Loop fing 4 von 4, Schaden nur Nacharbeit). Terminiert als Priorität in `AGENT_MEMORY.md`. Verworfen: sofortiger Pflichtpunkt ohne Pilot (Dauerkosten bei ungeprüfter Wirkung).
+- S170, S171: begründet beibehalten (User-Entscheid) nach Pilot – ein frischer Agent nennt je Then-Schritt des freigegebenen Test-Batches die einfachste falsche Implementierung, die ihn bestünde. Ergebnis an LL-S166-5, LL-S167-2, LL-S168-3 und LL-S168-7: 2 voll, 2 halb getroffen (Ziel ≥ 3 voll; ein Lauf je Fall), im Schnitt 97k Tokens und 6 bis 8 gemeldete Lücken je Batch – zu teuer für einen Schaden, den der Review-Loop in allen vier Fällen vor dem Commit fing (nur Nacharbeit).
 
 ### CM-S107-2 – Schritt-0-Architektur-Check: aktiver ADR-/TD-Scan statt Verlass auf Erinnerung
 **Status:** AKTIV | **Seit:** S107
@@ -245,7 +245,7 @@ Reaktion auf Defekt und Rückfall: docs/kaizen/process.md
 - S145: unverändert – kein Rückfall; Beinahe-Fall `toBeInvalid()` an einem leeren `required`-Feld (immer grün) war eine positive Assertion am Rand dieser Maßnahme.
 - S156: verschärft per Mechanismus – Check `nullbedingte_assertion` (S155) auf LL-S150-1.
 - S167: Form an die Retro gegeben (Material bei CM-S116-1) – Negativ-Assertion direkt nach der Freigabe einer zurückgehaltenen Antwort, bevor das Verhalten hätte eintreten können (LL-S167-2).
-- S170: folgt dem Pilot „falsche Implementierung" bei CM-S116-1 – derselbe Fall.
+- S170, S171: begründet beibehalten – der Pilot „falsche Implementierung" bei CM-S116-1 (derselbe Fall) verfehlte sein Ziel.
 
 ### CM-S056-1 – Ad-hoc-Bash statt erlaubter Befehle
 **Status:** AKTIV | **Seit:** S056
@@ -312,7 +312,7 @@ Reaktion auf Defekt und Rückfall: docs/kaizen/process.md
 - S149: verschärft – Poka-yoke Gliederungsprüfung neuer Tests vor dem Schreiben (LL-S147-1, zweiter Fall derselben Form); auf LL-S147-2 begründet beibehalten, ergänzt: ein Prüfungsausschluss nennt seine Regelquelle; auf LL-S148-3 verschärft um „Testdaten = Szenario-Eingaben" (mechanischer Bruder OBS-S147-1).
 - S156: begründet beibehalten – LL-S154-3 ohne Schaden; Fix-Auftrag nennt seither den Halt vor dem ersten Produktionscode.
 - S167: Form an die Retro gegeben (Material bei CM-S116-1) – keiner der Test-Review-Punkte fragt, ob ein Then-Schritt ohne das Verhalten anders ausfiele (LL-S167-2).
-- S170: folgt dem Pilot „falsche Implementierung" bei CM-S116-1 – derselbe Fall.
+- S170, S171: begründet beibehalten – der Pilot „falsche Implementierung" bei CM-S116-1 (derselbe Fall) verfehlte sein Ziel.
 
 ### CM-S070-4 – Subagenten ohne strukturierte Tooling-Rückmeldung
 **Status:** AKTIV | **Seit:** S070
