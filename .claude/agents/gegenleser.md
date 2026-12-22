@@ -99,9 +99,9 @@ Rückfragen im Gespräch über eine schon gegengelesene Vorlage lösen keinen ne
 - **Rückfragen mitten in der Arbeit** (Klärungsfragen, UI-Skizzen): Der User antwortet in Minuten,
   die Folge ist leicht umkehrbar, und Absicht – bei Skizzen der Kern – ist der blinde Fleck.
 - **Selbst entschiedene technische Details** mit ADR: häufig, billig umkehrbar, keine Vorlage.
-
-Offen, nicht gelöst: Vorlagen außerhalb eines Skills (Konzeptarbeit, Ad-hoc-Analysen) haben keinen
-festen Aufrufpunkt.
+- **Vorlagen außerhalb eines Skills** (Konzeptarbeit, Ad-hoc-Analysen, Sichtungen in Gruppen), sofern
+  die Tabelle oben sie nicht erfasst: Ein automatischer Auslöser kostet mehr, als er bringt; ein
+  Fehler fällt dort manchmal erst eine Runde später auf (Zahlen: CM-S163-1).
 
 <a id="GGL-leistung"></a>
 ### Was er leistet
