@@ -103,3 +103,17 @@ Kombinationen, Anker und CM-Bezug.
   Warum: Die Regel ‚Ausgabe exakt vergleichen oder Text als Konstante' war geladen, beim Schreiben der Tests aber nicht auf jede Ausgabezeile angewendet – die Frage ‚würde der Test bei falschem Text rot?' blieb aus.
   Behandelt: Behoben S170: Texte als Modulkonstanten, exakte Vergleiche (zwei Gründe, zwei Maßnahmen), ROOT- und Inhaltsprüfung, Abschnitt über doc.abschnitt, zwei äquivalente Mutanten per Pragma mit Grund; Sperrklinke gehalten; Rückfall an CM-S116-1 vermerkt (Muster des Test-Review-Pilots aus D3)
   CM-Bezug: CM-S116-1
+
+## Session 171 – 2026-12-22
+
+- **LL-S171-1 – Aussagen über den Story-Bestand ungeprüft in Sichtungs-Vorlagen**
+  Quelle: Orchestrator
+  Stufe: DURCHGERUTSCHT seit S171 (an den User)
+  Gefunden durch: USER; durchgelassen von: Vorlage je Gruppe (Story-Sichtung CM-S164-1), ohne Gegenleser
+  Tätigkeit: AUSSAGE
+  Fehlgriff: UNGEPRÜFT
+  Ursache: IM KONTEXT, NICHT ANGEWENDET – KPI-kommunikation (geprüft: Session-Log: Prinzipien-Block 3 (Kommunikation & Argumentation) beim Session-Start und nach jedem Compact injiziert; die Aussagen stehen ohne vorherigen Lese- oder grep-Aufruf auf die genannten Stellen)
+  Was: Fünf Aussagen über Stories und Entscheidungen gingen ungeprüft an den User und waren falsch: C1 und C2 „verweisen schon aufeinander“ (US-904/602/908 bzw. US-902/905 nannten einander nicht), C5 „Lücke, keine Konfliktregel“ (ADR-S000-13 und ADR-S164-1 legen Last-Write-Wins fest; der User fragte nach), C6 „die Einkaufsliste muss mit Link-Vormerkungen umgehen“ (der User widerlegte es), „das Skript hätte den S164-Fall verfehlt“ (die Archivstelle nennt US-303 selbst). Folge: zusätzliche Runden; C1 und C2 wären sonst als gezogene Grenze in den Index gegangen.
+  Warum: Die Aussagen stützten sich auf die Erinnerung an die frühere Sichtung bzw. auf eine Schlussfolgerung aus Story-Texten, nicht auf einen Lese-Aufruf in dieser Session; die Gruppen-Vorlagen liefen bewusst ohne Gegenleser.
+  Behandelt: Alle fünf berichtigt und in den Story-Dateien umgesetzt (Verweise C1/C2, Konfliktregel an US-306, C6 als Grabstein US-621); Rückfall an CM-S163-1 vermerkt (Pilot Prämissenliste steht aus).
+  CM-Bezug: CM-S163-1

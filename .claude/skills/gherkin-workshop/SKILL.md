@@ -71,6 +71,13 @@ den Dateinamen – mehrere Stories teilen sich eine Entität (`grep -l '@US-NNN'
   - Offensichtliche Lücken
 - **NEIN:** Notiere „neu anlegen". [Scenario-Entdeckung](#GHW-scenario-entdeckung) startet mit leerem Pool.
 
+<a id="GHW-verwandte-stories"></a>
+**Verwandte Stories:** `python3 -m prozesscode.verwandte-stories US-NNN` ausführen. Es nennt aus dem [fachlichen Index](../../../docs/stories/user-stories.md#UST-index) die Stories mit derselben oder der umgekehrten Operation auf derselben Entität, jeweils mit Stufe, und die Abschnitte in `adr.md` und im Entscheidungsarchiv, die die Story nennen. Anlass: Ein Workshop übernahm still das Kriterium einer anderen Story und hob einen Aufschub im Archiv auf (CM-S164-1).
+- Die Ausgabe dem User vorlegen, **bevor** die [Regelentdeckung](#GHW-regelentdeckung) beginnt. Je verwandter Story entscheidet er: gemeinsamer Workshop oder ausdrücklich gezogene Grenze – die Grenze als Verweis in beide Story-Texte schreiben.
+- Eine Operation, die laut Ausgabe einer anderen Story gehört, und ein Aufschub aus dem Archiv kommen erst nach diesem Entscheid in die Szenarien.
+- Ändert der Workshop den Schnitt (neue Operation, Stories zusammengelegt), die Zeilen im Index mitziehen.
+- Meldet das Werkzeug eine fehlende Index-Zeile: zuerst ergänzen (Entität aus dem Glossar, Operation aus der Liste im Index), dann erneut aufrufen.
+
 <a id="GHW-adr-constraints"></a>
 **Constraints aus adr.md:**
 Welche Entscheidungen betreffen diese US?

@@ -27,14 +27,15 @@
         *   **Antippen fügt hinzu:** Antippen einer Kachel fügt den Artikel zur Einkaufsliste hinzu, setzt das Eingabefeld zurück und setzt den Fokus darauf, damit direkt der nächste Artikel eingegeben werden kann.
         *   **Mengen-Parsing:** Enthält die Eingabe eine Menge und Einheit (z.B. "300g Tomaten"), wird die Menge beim Hinzufügen automatisch übernommen.
         *   **Neuen Artikel anlegen:** Die letzte Kachel in der Vorschlagsliste ist immer "Neu anlegen: [Eingabe]" – für Artikel die noch nicht in den Stammdaten existieren.
-        *   **Menge anpassen (langer Druck):** Langer Druck auf einen Listeneintrag öffnet eine Detail-Ansicht mit editierbarer Menge und der Liste der zugehörigen Rezepte mit Teilmengen (Kontext für Substitutionsentscheidungen).
-    *   **Für den Workshop (mit US-307):** Übernehmen auf der Vorgemerkt-Seite (US-201) ersetzt im SKELETON die ganze Einkaufsliste – sobald eigene Artikel darauf stehen, darf es sie nicht löschen. Die offenen Punkte dazu stehen im Kopf von `features/shopping-lists.feature`.
+        *   **Menge anpassen (langer Druck):** Langer Druck auf einen Listeneintrag öffnet eine Detail-Ansicht mit editierbarer Menge und der Liste der zugehörigen Rezepte mit Teilmengen (Kontext für Substitutionsentscheidungen). Was gespeichert wird und wie die Menge den Vormerkungen folgt: US-202.
+    *   **Für den Workshop (mit US-307, US-202 und der MVP-Stufe von US-201):** Übernehmen auf der Vorgemerkt-Seite (US-201) ersetzt im SKELETON die ganze Einkaufsliste – sobald eigene Artikel darauf stehen, darf es sie nicht löschen. Ab MVP folgt die Liste den Vormerkungen (US-201). Die offenen Punkte dazu stehen im Kopf von `features/shopping-lists.feature`.
 
-*   **US-302 (Laufweg-Sortierung) [V1]:** Als *eiliger Einkäufer* möchte ich, dass die Liste nach Tags sortiert ist, die meinem Weg durch den Laden entsprechen (Gemüse -> Milch -> TK), damit ich nicht zurücklaufen muss.
+*   **US-302 (Laufweg-Sortierung) [V1]:** Als *eiliger Einkäufer* möchte ich, dass die Liste nach Gruppen sortiert ist, die meinem Weg durch den Laden entsprechen (Gemüse -> Milch -> TK), damit ich nicht zurücklaufen muss.
     *   **Akzeptanzkriterien:**
-        *   Items werden nach ihren *Tags* gruppiert.
-        *   Reihenfolge der Tags ist global konfigurierbar (siehe US-907).
-        *   Items ohne passenden Tag landen im Bereich "Nicht zugeordnet" am Ende der Liste.
+        *   In den Einstellungen werden Zutaten-Tags (US-904) als Laufweg-Gruppen ausgewählt und in die Reihenfolge des Ladens gebracht.
+        *   Jeder Eintrag landet in der ersten Gruppe der Reihenfolge, zu der einer seiner Zutaten-Tags passt (Mehl mit „Backzutaten" und „Trockensortiment" steht in der früheren der beiden).
+        *   Einträge ohne passenden Tag landen im Bereich "Nicht zugeordnet" am Ende der Liste; die Einstellungen zeigen, welche Zutaten und Nicht-Zutaten noch in keine Gruppe fallen.
+        *   Nicht-Zutaten (US-307) tragen dafür ebenfalls Zutaten-Tags (z.B. Toilettenpapier: „Drogerie"). Passt eine Warengruppe nicht zum Laden, ergänzt ein eigener Tag (z.B. „Kühlregal") die Zuordnung.
 
 *   **US-303 (Artikel abhaken) [SKELETON]:** Als *eiliger Einkäufer* möchte ich Artikel, die ich in den Wagen gelegt habe, abhaken, damit die Liste übersichtlich bleibt.
     *   **Akzeptanzkriterien:**
@@ -53,11 +54,13 @@
 *   **US-305 (Ersatz-Vorschläge) [PARKING]:** Als *eiliger Einkäufer* möchte ich bei fehlenden Artikeln (kein Schmelzkäse) sehen, welche Alternativen möglich wären, damit ich das Rezept retten kann.
     *   **Akzeptanzkriterien:**
         *   Anzeige von Zutaten mit expliziten Alternativen oder ähnlichen Tags.
+    *   **Vor dem Hervorholen zu klären:** Ein Ersatz hängt vom Verwendungskontext ab, nicht von der Zutat allein (Mascarpone im Tiramisu vs. in einer Soße) – Vorschläge über ähnliche Tags kennen diesen Kontext nicht. Kontextgebunden sind nur Alternativen je Rezept-Zutat (US-619, ebenfalls geparkt).
 
 *   **US-306 (Offline-Verfügbarkeit) [MVP]:** Als *eiliger Einkäufer* möchte ich meine Einkaufsliste auch im Supermarkt ohne Internetempfang vollständig nutzen und abhaken können, damit ich nicht blockiert bin.
     *   **Akzeptanzkriterien:**
         *   App lädt auch im Flugmodus.
         *   Alle Lese- und Schreiboperationen funktionieren offline (Sync bei Wiederverbindung).
+    *   **Konfliktregel:** Last-Write-Wins (ADR-S000-13), für das Abhaken konkretisiert in ADR-S164-1 (Tipp-Zeitpunkt des Geräts). Live-Anzeige der Änderungen anderer Geräte: US-402 (PARKING).
 
 *   **US-307 (Nicht-Zutaten) [MVP]:** Als *eiliger Einkäufer* möchte ich schnell freie Artikel (z.B. Toilettenpapier) auf die Einkaufsliste setzen, ohne ein Rezept oder eine Zutat anlegen zu müssen.
     *   **Akzeptanzkriterien:**

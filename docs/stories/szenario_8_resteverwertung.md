@@ -5,8 +5,8 @@
 ## Inhalt
 
 - Szenario-Narrativ (Rezept-Liste, Suche, Plan-Anpassung)
-- US-801 (Rezept-Liste) [MVP]
-- US-802 (Rezept-Suche & Filter) [V1]
+- US-801 (Rezept-Liste) [OBSOLET]
+- US-802 (Rezept-Suche & Filter) [MVP]
 - US-803 (Manuelle Plan-Anpassung) [SKELETON]
 - US-804 (Kategorisierte Übersicht) [V2]
 
@@ -17,16 +17,16 @@
 
 **Abgeleitete User Stories:**
 
-*   **US-801 (Rezept-Liste) [MVP]:** Als *Feierabend-Planer* möchte ich eine Liste aller meiner Rezepte sehen, um den Überblick zu behalten.
-    *   **Akzeptanzkriterien:**
-        *   Liste aller Rezepte.
-        *   Klick auf ein Rezept öffnet die Detailansicht (bereichsweise bearbeitbar, siehe US-614).
+*   **US-801 (Rezept-Liste) [OBSOLET]:** Aufgelöst in US-602 und US-614. Ursprünglich: Als *Feierabend-Planer* möchte ich eine Liste aller meiner Rezepte sehen, um den Überblick zu behalten – Akzeptanzkriterien „Liste aller Rezepte" und „Klick auf ein Rezept öffnet die Detailansicht (bereichsweise bearbeitbar)".
+    *   **Verbleib:** Rezept-Liste (alphabetisch) und Öffnen der Detailansicht sind Akzeptanzkriterium von US-602 (SKELETON), spezifiziert in `features/recipes.feature`. Bearbeiten in der Detailansicht ist US-614 (MVP).
 
-*   **US-802 (Rezept-Suche & Filter) [V1]:** Als *Feierabend-Planer* möchte ich die Rezept-Liste nach Titel, Zutaten oder Tags filtern, um bestimmte Gerichte zu finden.
-    *   **Akzeptanzkriterien:**
+*   **US-802 (Rezept-Suche & Filter) [MVP]:** Als *Feierabend-Planer* möchte ich die Rezept-Liste nach Titel, Zutaten oder Tags filtern, um bestimmte Gerichte zu finden.
+    *   **Akzeptanzkriterien (MVP – Titelsuche und Tag-Filter):**
         *   Suchfeld (Titel). Die Suche findet Wortteile an beliebiger Stelle des Titels, z.B. findet „Spinat" auch „Nudeln mit Spinat-Mandel-Joghurt" – alphabetisch sortiert findet man ein Rezept sonst nur über sein erstes Wort.
+        *   Filter nach Art des Gerichts: Rezept-Tags (US-609), Mehrfachauswahl möglich.
+        *   Filter nach Inhalt: „enthält" oder „ohne" je Zutaten-Tag (US-904) – ein Rezept enthält einen Tag, wenn eine seiner Zutaten ihn trägt. „Vegetarisch" ist „ohne Fleisch, ohne Fisch".
+    *   **Akzeptanzkriterien (V1 – Zutaten-Filter):**
         *   Zutaten-Filter.
-        *   Tag-Filter (Mehrfachauswahl möglich).
 
 *   **US-803 (Manuelle Plan-Anpassung) [SKELETON]:** Als *Feierabend-Planer* möchte ich Rezepte vormerken, um daraus meine Einkaufsliste zu erstellen.
     *   **Akzeptanzkriterien (SKELETON-Version - vereinfacht):**
@@ -42,4 +42,4 @@
     *   **Akzeptanzkriterien:**
         *   Anzeige der Rezepte in definierten Sektionen (Reihenfolge konfigurierbar oder fest definiert: Hauptgericht Veggie/Fleisch, Salat, Suppe, etc.).
         *   Sektionen basieren auf Tag-Kombinationen.
-        *   Diese Ansicht dient als Standard-Dashboard für die Rezept-Auswahl.
+        *   Diese Ansicht ersetzt die alphabetische Liste als Standardansicht der Rezept-Liste (die Startseite der Anwendung regelt US-001).

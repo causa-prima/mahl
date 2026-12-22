@@ -70,7 +70,7 @@ Feature: Navigation zwischen Seiten
       | die Detailansicht des Rezepts "Pfannkuchen" |
       | das Formular "Rezept anlegen"               |
 
-  # Übergangsregel: Ziel ist laut User die Startseite nach US-001 „Geräte-Kontext“ – das Rezept für
+  # Übergangsregel: Ziel ist laut User die Startseite nach US-001 „Geräte-Kontext“ (MVP-Stufe) – das Rezept für
   # heute, sonst die Vorgemerkt-Seite (US-803). Bis zu US-001 bleibt es die Rezept-Liste, auch
   # wenn die Vorgemerkt-Seite schon existiert (User-Entscheid im Workshop von US-803).
   # @run-3 · Einstieg · Frontend-only

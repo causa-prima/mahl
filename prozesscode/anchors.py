@@ -88,6 +88,7 @@ PRAEFIXE = {
     "docs/reference/architecture.md": "ARC",
     "docs/reference/glossary.md": "GLO",
     "docs/reference/skeleton-spec.md": "SKE",
+    "docs/stories/user-stories.md": "UST",
     "docs/kaizen/process.md": "KPR",
     "docs/kaizen/principles.md": "KPI",
     "AGENTS.md": "CLA",

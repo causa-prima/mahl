@@ -17,7 +17,7 @@ Feature: Rezepte erfassen
   # Scope SKELETON: Rezept anlegen (Titel, Zutaten als Freitext, Schritte), Rezept-Liste,
   # Detailansicht, Direktlink. MVP-Stufe dieser Story (Abschnitt unten): Verlassen mit
   # Eingaben, Browserverlauf, Löschsperre für verwendete Zutaten, lange Texte bei Handybreite;
-  # Foto und Basis-Portion ohne Szenarien hier. Bearbeiten: US-614 (MVP). Löschen: US-616 (V1).
+  # Basis-Portion ohne Szenarien hier. Quelle samt Foto: US-510 (MVP). Bearbeiten: US-614 (MVP). Löschen: US-616 (V1).
   # Schritte umsortieren: US-606 (geparkt).
   #
   # Übergangsregel (gherkin-workshop, „Tiefe je Regel"): Das Zutatenfeld samt Zerlegen der

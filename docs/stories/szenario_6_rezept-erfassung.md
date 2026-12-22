@@ -9,7 +9,7 @@
 - US-602 (Manuelle Erfassung & Anhänge) [SKELETON]
 - US-603 (Sub-Rezepte) [V2]
 - US-604 (Zutaten-Mapping) [V2]
-- US-605 (Schritte anlegen) [MVP]
+- US-605 (Schritte anlegen) [OBSOLET]
 - US-606 (Erweiterter Schritt-Editor) [PARKING]
 - US-607 (Zutaten-Zuordnung) [MVP]
 - US-608 (Auto-Tagging) [PARKING]
@@ -23,9 +23,9 @@
 - US-616 (Rezept-Löschen) [V1]
 - US-617 (Schritt-Typisierung) [V2]
 - US-618 (Schritt-Abschnitte) [V1]
-- US-619 (Alternative Zutaten) [V1]
+- US-619 (Alternative Zutaten) [PARKING]
 - US-620 (Optionale Zutaten) [PARKING]
-- US-621 (Rezept zum Ausprobieren) [V1]
+- US-621 (Rezept zum Ausprobieren) [OBSOLET]
 - US-622 (Agenten-Schnittstelle) [V1]
 
 ---
@@ -44,6 +44,7 @@
         *   Eingabe einer URL.
         *   Scraper extrahiert Titel, Zutatenliste und Zubereitungstext.
         *   Eingegebene URL wird als Rezept-Quelle gesetzt.
+    *   **Abhängig:** An dieser Story hängen US-604, US-613 und die V2-Stufe von US-607. Ob ein Agenten-Import über US-622 (V1) sie ersetzt, klärt der Workshop von US-622.
 
 *   **US-602 (Manuelle Erfassung & Anhänge) [SKELETON]:** Als *Rezept-Sammler* möchte ich Rezepte manuell anlegen und Fotos (z.B. aus Büchern) als Quelle anhängen können, um auch analoge Rezepte zu digitalisieren.
     *   **Akzeptanzkriterien (SKELETON):**
@@ -52,11 +53,10 @@
         *   Pflicht: Titel, mindestens eine Zutat, mindestens ein Schritt. Titel eindeutig (Leerraum zusammengefasst und getrimmt, ohne Unterschied der Groß-/Kleinschreibung); jede Zutat höchstens einmal je Rezept.
         *   Detailansicht zeigt die Schritte nummeriert und voneinander abgesetzt – sie dient bis zum Kochmodus (US-508, V1) auch zum Kochen, am Tablet oder Handy.
         *   Rezept-Liste und Detailansicht; Rezepte sind per Link direkt aufrufbar.
-    *   **Akzeptanzkriterien (MVP – Bild-Upload, Basis-Portion, Löschsperre, Titel-Hinweis):**
-        *   Upload/Kamera-Funktion für Bilder.
-        *   Hochgeladenes Bild wird als Rezept-Quelle gesetzt.
+    *   **Akzeptanzkriterien (MVP – Basis-Portion, Löschsperre, Titel-Hinweis):**
+        *   Die Quelle (Freitext, URLs, Bilder per Upload oder Kamera) wird im Formular erfasst – spezifiziert in US-510 (MVP).
         *   Das Rezept trägt eine *Basis-Portion* als Menge plus Einheit (z.B. „2 Personen", „12 Stück", „1 Blech"); keine Spannen wie „2-3 Personen". Sie ist der Ausgangswert der *Planungs-Portion* (US-803, US-101) und der Skalierung (US-511).
-        *   Eine Zutat, die in einem Rezept verwendet wird, lässt sich nicht löschen.
+        *   Eine Zutat, die in einem Rezept verwendet wird, lässt sich nicht löschen. Ausnahme archivierte Rezepte: US-616; Duplikate bereinigen: US-908.
         *   Existiert der Titel bereits, weist das Formular schon beim Verlassen des Titelfelds darauf hin – nicht erst beim Speichern.
 
 *   **US-603 (Sub-Rezepte) [V2]:** Als *Rezept-Sammler* möchte ich andere Rezepte als Zutat verwenden (z.B. Saucen), damit die Einkaufsliste automatisch alle Unter-Zutaten enthält.
@@ -65,16 +65,18 @@
         *   Hinzufügen eines Rezepts als Zutat möglich.
         *   Menge des *Sub-Rezepts* kann angegeben werden (z.B. "2 Portionen").
         *   Zutaten des *Sub-Rezepts* werden entsprechend der angegebenen Menge skaliert in die Einkaufsliste übernommen.
+        *   Die Schritte des *Sub-Rezepts* lassen sich im Kochmodus wahlweise als Teil des aktuellen Rezepts anzeigen (vormals US-514).
+    *   **Abgrenzung:** Ein Abschnitt (US-618, z.B. „Teig") gehört nur zu seinem Rezept; ein *Sub-Rezept* ist ein eigenes Rezept, das mehrere Rezepte verwenden (z.B. Béchamelsauce in Lasagne und Moussaka).
 
 *   **US-604 (Zutaten-Mapping) [V2]:** Als *Rezept-Sammler* möchte ich importierte Zutaten meinen bekannten Datenbank-Zutaten zuordnen (Synonyme) und ggf. Modifizierer (z.B. "stückig") wählen, damit die Einkaufsliste sauber und präzise bleibt.
     *   **Akzeptanzkriterien:**
         *   UI zeigt importierten Text vs. Datenbank-Zutat.
         *   Auswahl von *Zutaten-Modifizierern* möglich.
         *   Erstellung neuer *Zutaten-Aliase* direkt im Workflow.
+    *   **Abhängig:** Hängt am URL-Import (US-601).
 
-*   **US-605 (Schritte anlegen) [MVP]:** Als *Rezept-Sammler* möchte ich Rezept-Schritte manuell anlegen und bearbeiten, damit ich eine Anleitung habe.
-    *   **Akzeptanzkriterien:**
-        *   Erstellen, Bearbeiten und Löschen von einzelnen Schritten.
+*   **US-605 (Schritte anlegen) [OBSOLET]:** Aufgelöst in US-602 und US-614. Ursprünglich: Als *Rezept-Sammler* möchte ich Rezept-Schritte manuell anlegen und bearbeiten, damit ich eine Anleitung habe – Akzeptanzkriterium „Erstellen, Bearbeiten und Löschen von einzelnen Schritten".
+    *   **Verbleib:** Schritte beim Anlegen eines Rezepts erfassen ist US-602 (SKELETON). Schritte eines bestehenden Rezepts hinzufügen, ändern und entfernen ist Akzeptanzkriterium von US-614 (MVP).
 
 *   **US-606 (Erweiterter Schritt-Editor) [PARKING]:** Als *Rezept-Sammler* möchte ich Schritte komfortabel verwalten (Sortieren, Splitten, Zusammenführen), um Texte schnell zu strukturieren (z. B. beim Import).
     *   **Akzeptanzkriterien:**
@@ -101,12 +103,17 @@
 
 *   **US-608 (Auto-Tagging) [PARKING]:** Als *Rezept-Sammler* möchte ich, dass Tags wie "Vegetarisch" automatisch anhand der Zutaten-Tags erkannt werden, um Pflegeaufwand zu sparen.
     *   **Akzeptanzkriterien:**
-        *   System prüft Tags aller Zutaten.
-        *   Wenn alle Zutaten Tag X haben (oder kein Ausschluss-Tag Y), wird Rezept-Tag gesetzt.
+        *   Ein abgeleiteter Rezept-Tag trägt eine Regel über die Zutaten-Tags (z.B. „Vegetarisch" = keine Zutat mit „Fleisch" oder „Fisch").
+        *   Das Rezept trägt den Tag, solange die Regel zutrifft – er wird nicht von Hand gesetzt.
+    *   **Bis dahin:** „Vegetarisch" über den Filter „ohne Fleisch, ohne Fisch" (US-802) oder als Rezept-Tag von Hand. Kommt diese Story, lösen abgeleitete Tags die von Hand gesetzten gleichen Namens ab – sonst laufen beide doppelt weiter.
 
 *   **US-609 (Manuelles Tagging) [MVP]:** Als *Rezept-Sammler* möchte ich manuelle Tags (z.B. "Hauptgericht") vergeben, um Rezepte besser zu strukturieren.
     *   **Akzeptanzkriterien:**
-        *   Tag-Auswahlfeld im Rezept-Editor.
+        *   *Rezept-Tags* beschreiben, was für ein Gericht es ist (z.B. „Hauptgericht", „Salat", „Suppe", „Kuchen"). Sie bilden eine eigene Liste, getrennt von den Zutaten-Tags (US-904); was ein Rezept enthält, ergibt sich aus den Zutaten-Tags seiner Zutaten.
+        *   Tag-Auswahlfeld im Rezept-Editor (beim Anlegen und beim Bearbeiten, US-614).
+        *   Ein neuer Rezept-Tag lässt sich beim Taggen direkt anlegen (Eingabe mit Vorschlägen aus den vorhandenen Rezept-Tags).
+        *   Rezept-Tags lassen sich umbenennen und löschen (Tag-Verwaltung); im Workshop zu klären, was Löschen mit getaggten Rezepten macht.
+        *   Wirkung im MVP: Filter nach Art des Gerichts in der Rezept-Liste (US-802).
 
 *   **US-610 (Gesamtzeit) [MVP]:** Als *Rezept-Sammler* möchte ich die ungefähre Gesamtdauer eines Rezepts erfassen, um danach filtern zu können.
     *   **Akzeptanzkriterien:**
@@ -126,10 +133,12 @@
     *   **Akzeptanzkriterien:**
         *   Warnmeldung bei nicht zugeordneten Zutaten.
         *   Speichern ist trotzdem möglich (Warnung, kein Blocker).
+    *   **Abhängig:** Hängt am URL-Import (US-601).
 
 *   **US-614 (Rezept-Korrektur) [MVP]:** Als *Rezept-Sammler* möchte ich bestehende Rezepte jederzeit bearbeiten können (Mengen, Texte, Zuordnungen), um Fehler zu korrigieren oder Verbesserungen einzutragen.
     *   **Akzeptanzkriterien:**
         *   Alle Felder editierbar.
+        *   Schritte lassen sich hinzufügen, ändern und entfernen.
         *   Bearbeitet wird direkt in der Detailansicht, bereichsweise (z.B. ein Schritt, eine Menge) – ohne Wechsel auf eine eigene Bearbeiten-Seite. Anlass: Korrekturen fallen oft beim oder nach dem Kochen auf und sollen dann reibungslos gehen.
         *   Jeder bearbeitbare Bereich zeigt sichtbar, dass er bearbeitbar ist (z.B. Bearbeiten-Symbol); langer Druck ist höchstens eine zusätzliche Abkürzung, nie der einzige Weg.
 
@@ -158,30 +167,32 @@
         *   Die Zutatenliste der Detailansicht ist nach denselben Abschnitten gruppiert – sie entsteht aus den Zutaten der Schritte (US-607), die Gruppierung folgt daraus.
         *   Dieselbe Zutat darf in mehreren Abschnitten vorkommen (z.B. Butter in Teig und Streusel).
     *   **Anlass:** 21 von 114 Rezepten der bisherigen Sammlung gliedern ihre Zutaten in Abschnitte, überwiegend Backrezepte.
+    *   **Abgrenzung:** Wiederverwendbare Teile (z.B. eine Sauce für mehrere Rezepte) sind *Sub-Rezepte* (US-603).
 
-*   **US-619 (Alternative Zutaten) [V1]:** Als *Rezept-Sammler* möchte ich für eine Rezept-Zutat mehrere gleichwertige Zutaten angeben (z.B. „200 g Butter oder Margarine"), damit das Rezept zeigt, dass beide gehen.
+*   **US-619 (Alternative Zutaten) [PARKING]:** Als *Rezept-Sammler* möchte ich für eine Rezept-Zutat mehrere gleichwertige Zutaten angeben (z.B. „200 g Butter oder Margarine"), damit das Rezept zeigt, dass beide gehen.
     *   **Akzeptanzkriterien:**
         *   Eine Rezept-Zutat kann mehrere Zutaten als Alternativen tragen; Menge und Einheit gelten für alle gemeinsam.
         *   Die Anzeige nennt alle Alternativen („200 g Butter oder Margarine").
         *   Bewusst nicht vorgesehen: eine eigene Menge je Alternative (z.B. frische Hefe oder Trockenhefe) – eine der Varianten genügt; Umrechnungswissen zwischen Produkten gehört nicht in die Anwendung.
-        *   Im Workshop zu klären: was die Einkaufsliste mit einer Alternative macht.
+        *   Im Workshop zu klären: was die Einkaufsliste mit einer Alternative macht. Ersatz-Vorschläge im Laden (US-305) leben von diesen Alternativen – sie sind die einzige Quelle, die den Verwendungskontext kennt.
 
 *   **US-620 (Optionale Zutaten) [PARKING]:** Als *Rezept-Sammler* möchte ich eine Rezept-Zutat als optional markieren (z.B. Garnitur, Topping), damit sie nicht ungefragt auf die Einkaufsliste kommt.
     *   **Akzeptanzkriterien:**
         *   Markierung „optional" je Rezept-Zutat; die Anzeige macht sie kenntlich.
         *   Bis dahin genügen die Rezept-Notizen (US-612).
 
-*   **US-621 (Rezept zum Ausprobieren) [V1]:** Als *Feierabend-Planer* möchte ich ein neues Rezept erst ausprobieren, bevor es in die Sammlung kommt, und es dabei trotzdem einplanen und einkaufen können.
+*   **US-621 (Rezept zum Ausprobieren) [OBSOLET]:** Aufgelöst in vorhandene Stories, kein Sonderweg. Ursprünglich: Als *Feierabend-Planer* möchte ich ein neues Rezept erst ausprobieren, bevor es in die Sammlung kommt, und es dabei trotzdem einplanen und einkaufen können.
+    *   **Verbleib:** Ein Ausprobier-Rezept ist ein normales Rezept mit dem Rezept-Tag „Ausprobieren" (US-609): importiert über die Agenten-Schnittstelle (US-622), in der Rezept-Liste ausblendbar über den Filter „ohne" (US-802), vom Planer ferngehalten über eine harte Regel auf den Rezept-Tag (US-701, wie „Kein Schwein"); gefällt es nicht, wird es gelöscht oder archiviert (US-616). Das Urteil fällt nach dem Essen, oft erst nach zwei, drei Mal – der Tag bleibt, bis entschieden ist. Bis zum Agenten-Import wie bisher: Rezept auf der Original-Seite, Zutaten von Hand auf die Liste (US-307).
     *   **Anlässe:** Zutaten von der SoLaWi, für die es kein Rezept gibt; eine große Menge einer Zutat bei nur wenigen passenden Rezepten; mehr Rezepte für eine beliebte Zutat („zu wenig Gnocchi-Rezepte"); einfach mal etwas Neues.
-    *   **Akzeptanzkriterien:**
+    *   **Ursprüngliche Akzeptanzkriterien:**
         *   Ein Rezept kann als „zum Ausprobieren" angelegt werden; es lässt sich vormerken, und seine Zutaten kommen auf die Einkaufsliste wie bei jedem anderen Rezept.
         *   In der Rezept-Liste ist es als solches erkennbar oder getrennt von der Sammlung.
         *   Nach dem Kochen: Entscheidung „in die Sammlung aufnehmen" oder „verwerfen".
-    *   **Im Workshop zu klären:** Der Komfort steht und fällt mit dem Erfassen. Erwogen vom User: (1) nur ein Link im Plan, Einkaufsliste von Hand, im Kochmodus öffnet sich die Seite – trivial, aber die Zutaten müssen abgetippt werden; (2) das Rezept importieren (US-601, US-622) – am bequemsten, wenn der Import für die meisten Rezepte einfach funktioniert.
+    *   **Ursprünglich im Workshop zu klären (entschieden: Import, siehe Verbleib):** Der Komfort steht und fällt mit dem Erfassen. Erwogen vom User: (1) nur ein Link im Plan, Einkaufsliste von Hand, im Kochmodus öffnet sich die Seite – trivial, aber die Zutaten müssen abgetippt werden; (2) das Rezept importieren (US-601, US-622) – am bequemsten, wenn der Import für die meisten Rezepte einfach funktioniert.
 
 *   **US-622 (Agenten-Schnittstelle) [V1]:** Als *Rezept-Sammler* möchte ich Rezepte von einem (beliebigen, externen) Agenten importieren und bearbeiten lassen, damit auch unstrukturierte oder uneinheitliche Vorlagen ohne Abtippen in die Sammlung kommen.
     *   **Anlässe:** Vorlagen sind sehr unterschiedlich – ausführlich, knapp oder ungenau, mit eigenen Begriffen; ein Agent bringt sie in eine einheitliche Form und deckt Probleme beim Import auf. Viele Rezepte stecken mitten in langen Texten (Blogs), an denen ein Parser scheitert. Bestehende Rezepte soll ein Agent lesen („wie wurde das bisher erfasst?") und ändern können („Pass Rezept X an: 200 ml Milch statt 300 ml").
     *   **Akzeptanzkriterien:**
         *   Eine dokumentierte Schnittstelle bietet alles, was man auch selbst in der Anwendung tun kann – Rezepte und Zutaten lesen, anlegen, ändern, eine neue Zutat anlegen, eine Zutatenzeile zerlegen lassen.
         *   Der Zugriff von außen ist geschützt.
-    *   **Im Workshop zu klären:** Form der Schnittstelle (dokumentierte HTTP-API, MCP-Server oder beides); Verhältnis zu US-601 (URL-Import über einen Parser, V2) – ein Agenten-Import könnte ihn ersetzen; ob Änderungen des Agenten vor dem Speichern bestätigt werden.
+    *   **Im Workshop zu klären:** Form der Schnittstelle (dokumentierte HTTP-API, MCP-Server oder beides); Verhältnis zu US-601 (URL-Import über einen Parser, V2) – ein Agenten-Import könnte ihn ersetzen und mit ihm die daran hängenden US-604, US-613 und die V2-Stufe von US-607; ob Änderungen des Agenten vor dem Speichern bestätigt werden.

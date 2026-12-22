@@ -13,11 +13,12 @@ kritische-regeln:
 | Abschnitt | Domäne | Enthaltene Begriffe |
 |-----------|--------|---------------------|
 | [Zutaten & Einheiten](#GLO-zutaten-einheiten) | Stammdaten | Zutat, Zutaten-Modifizierer, Zutaten-Alias, Basiseinheit, Umrechnungsfaktor, Non-Food-Item |
-| [Rezepte](#GLO-domaene-rezepte) | Rezeptverwaltung | Rezept, Rezept-Variante, Zubereitungszeit, Rezept-Zutat, Zutatenzeile, Sub-Rezept, Schritt (Anweisung), Basis-Portion, Planungs-Portion, Import-Pool, Koch-Historie, Kochmodus |
+| [Rezepte](#GLO-domaene-rezepte) | Rezeptverwaltung | Rezept, Rezept-Variante, Zubereitungszeit, Rezept-Zutat, Zutatenzeile, Sub-Rezept, Schritt (Anweisung), Basis-Portion, Planungs-Portion, Import-Pool, Koch-Historie, Kochmodus, Quelle, Bewertung |
 | [Planung](#GLO-domaene-planung) | Wochenplanung | Planungs-Entwurf, Vormerkung, Harte Regel, Sortier-Regel, Fallback-Strategie, Esser-Profil, Slot, Globale/Tages-/Session-Regel |
-| [Einkauf](#GLO-domaene-einkauf) | Einkaufsliste | Einkaufsliste, Einkaufslisten-Eintrag, Delta-Menge, Fix-Eintrag, Shop-Kategorie |
-| [Klassifizierung](#GLO-domaene-klassifizierung) | Taxonomie | Tag (DAG-Struktur) |
-| [Oberfläche](#GLO-oberflaeche) | Seiten & Bedienelemente | Zutaten-/Rezepte-/Vorgemerkt-Seite, Zutaten-/Rezept-Liste, Detailansicht, Direktlink, Navigationsleiste, Leerzustand, Zutatenfeld, Schrittfeld, Pflichtangabe, Nachfrage, Sperrmeldung |
+| [Einkauf](#GLO-domaene-einkauf) | Einkaufsliste | Einkaufsliste, Einkaufslisten-Eintrag, Fix-Eintrag, Laufweg-Gruppe |
+| [Klassifizierung](#GLO-domaene-klassifizierung) | Taxonomie | Tag (Rezept-Tag, Zutaten-Tag; DAG-Struktur ab US-901) |
+| [Betrieb](#GLO-betrieb) | Datensicherung | Backup |
+| [Oberfläche](#GLO-oberflaeche) | Seiten & Bedienelemente | Zutaten-/Rezepte-/Vorgemerkt-Seite, Zutaten-/Rezept-Liste, Detailansicht, Direktlink, Navigationsleiste, Startseite, Leerzustand, Zutatenfeld, Schrittfeld, Pflichtangabe, Nachfrage, Sperrmeldung |
 
 Dieses Dokument definiert die **Ubiquitäre Sprache** (Ubiquitous Language) für das Projekt "Mahl". Diese Begriffe sind in allen Anforderungen, User Stories und im Code bindend zu verwenden.
 
@@ -142,6 +143,16 @@ Ein unveränderliches Protokoll aller gekochten Gerichte.
 Eine dedizierte Ansicht zur schrittweisen Führung durch die Zubereitung.
 *   **Funktion:** Zeigt *Schritte* einzeln an, filtert *Rezept-Zutaten* pro Schritt, verhindert Standby des Geräts.
 
+<a id="GLO-quelle"></a>
+### Quelle (Source)
+Woher ein *Rezept* stammt – zum Nachlesen im Original (US-510).
+*   **Bestandteile:** Freitext (z.B. „Blitzrezepte, S. 106", „Rezept von Marc"), keine, eine oder mehrere URLs, angehängte Bilder. Jeder Teil ist optional.
+
+<a id="GLO-bewertung"></a>
+### Bewertung (Rating)
+Wie ein *Rezept* einem *Esser-Profil* geschmeckt hat (US-513).
+*   **Stufen:** drei – „schmeckt nicht", „schmeckt", „schmeckt sehr" (wie bei Netflix), keine Sterne.
+
 ---
 
 <a id="GLO-domaene-planung"></a>
@@ -179,7 +190,7 @@ Eine definierte *Sortier-Regel*, die angewendet wird, wenn eine *Harte Regel* zu
 <a id="GLO-esser-profil"></a>
 ### Esser-Profil (Eater Profile)
 Ein virtueller Benutzer zur Erfassung von Geschmacksvorlieben.
-*   **Daten:** Name, Bewertungen (Sterne) pro Rezept, Ausschlusskriterien (Tags).
+*   **Daten:** Name, *Bewertungen* pro Rezept, Ausschlusskriterien (Tags).
 
 <a id="GLO-slot"></a>
 ### Slot (Time Slot)
@@ -216,20 +227,15 @@ Eine Position auf der Einkaufsliste.
 *   **Zustand:** Offen / Abgehakt. Neutral „abgehakt", nicht „gekauft": Beim Vorrats-Check zuhause hakt man auch ab, was noch vorrätig ist (US-201, US-303).
 *   **Abhaken / Zurückholen:** Ein Tipp auf den Eintrag wechselt zwischen Offen und Abgehakt; abgehakte Einträge stehen im Bereich „Abgehakt" unter den offenen.
 
-<a id="GLO-delta-menge"></a>
-### Delta-Menge (Delta Quantity)
-Eine manuelle Korrektur der Menge eines *Einkaufslisten-Eintrags*, die nicht aus dem Rezept resultiert (z.B. "Habe noch die Hälfte da").
-*   **Berechnung:** Angezeigte Menge = (Rezept-Bedarf + Delta-Menge).
-
 <a id="GLO-fix-eintrag"></a>
 ### Fix-Eintrag (Pinned Item)
 Ein *Einkaufslisten-Eintrag*, der als "permanent" markiert ist.
-*   **Verhalten:** Erscheint nach dem Abhaken beim nächsten Einkaufs-Zyklus (Reset) automatisch wieder als "Offen".
+*   **Verhalten:** Kommt nach dem Abhaken über einen Hinweis beim Öffnen der Einkaufsliste wieder auf die Liste (US-203). Einen festen Einkaufs-Zyklus gibt es nicht.
 
-<a id="GLO-shop-kategorie"></a>
-### Shop-Kategorie (Shop Category)
-Eine logische Gruppierung zur Sortierung der *Einkaufsliste* (entspricht dem Laufweg im Laden).
-*   **Mapping:** *Tags* werden auf *Shop-Kategorien* abgebildet (z.B. Tag "Apfel" -> Kategorie "Obst & Gemüse").
+<a id="GLO-laufweg-gruppe"></a>
+### Laufweg-Gruppe (Aisle Group)
+Ein *Zutaten-Tag*, der in den Einstellungen für die Sortierung der *Einkaufsliste* ausgewählt ist; die Reihenfolge der Gruppen entspricht dem Weg durch den Laden (US-302).
+*   **Zuordnung:** Ein Eintrag steht in der ersten Gruppe der Reihenfolge, zu der einer seiner *Zutaten-Tags* passt; ohne passenden Tag unter „Nicht zugeordnet".
 
 ---
 
@@ -238,9 +244,21 @@ Eine logische Gruppierung zur Sortierung der *Einkaufsliste* (entspricht dem Lau
 
 <a id="GLO-tag"></a>
 ### Tag
-Ein hierarchisches Schlagwort.
-*   **Struktur:** Gerichteter azyklischer Graph (DAG). Ein Tag kann mehrere Eltern haben.
-*   **Beispiel:** "Kartoffel" ist Kind von "Gemüse" UND "Sättigungsbeilage".
+Ein Schlagwort in einer von zwei getrennten Listen:
+*   **Rezept-Tag:** was für ein Gericht ein *Rezept* ist (z.B. „Hauptgericht", „Salat"); von Hand am Rezept vergeben (US-609).
+*   **Zutaten-Tag:** was für eine Ware eine *Zutat* oder ein *Non-Food-Item* ist (z.B. „Gemüse", „Fleisch", „Drogerie"; US-904). Ein Rezept *enthält* einen Zutaten-Tag, wenn eine seiner Zutaten ihn trägt – darüber wirken Filter (US-802) und Regeln (US-701).
+*   **Struktur (ab US-901):** Zutaten-Tags bilden einen gerichteten azyklischen Graphen (DAG); ein Tag kann mehrere Eltern haben (z.B. „Rind" ist Kind von „Fleisch").
+
+---
+
+<a id="GLO-betrieb"></a>
+## Betrieb
+
+<a id="GLO-backup"></a>
+### Backup
+Eine vollständige Sicherung aller Anwendungsdaten – Rezepte, Zutaten, Bilder, Einstellungen –, die sich auf demselben oder einem neuen Server wiederherstellen lässt (US-909, US-910).
+
+---
 
 <a id="GLO-oberflaeche"></a>
 ## Oberfläche: Seiten & Bedienelemente
@@ -253,6 +271,7 @@ Begriffe, mit denen Gherkin-Szenarien die Oberfläche beschreiben. Sie benennen,
 *   **Detailansicht:** Die Ansicht eines einzelnen Rezepts mit Zutaten und nummerierten Schritten.
 *   **Direktlink:** Die eigene Adresse einer Ansicht, die sich direkt aufrufen lässt (Lesezeichen, neues Fenster). Nur Rezepte haben einen (ADR-S135-5).
 *   **Navigationsleiste:** Die immer sichtbare Leiste mit den Hauptseiten.
+*   **Startseite:** Was die Anwendung beim Öffnen ohne Adresse zeigt. Heute die Rezepte-Seite; ab MVP das für heute vorgemerkte Rezept, sonst die Vorgemerkt-Seite (US-001).
 *   **Leerzustand:** Was eine Liste ohne Einträge zeigt – Erklärung und nächste Aktion (UX-Guideline „Leerer Zustand").
 
 <a id="GLO-formular"></a>

@@ -110,11 +110,11 @@ Feature: Einkaufsliste aus den Vormerkungen
   #   - Name des Buttons überprüfen.
   #   - Kachel-Raster responsive: auf größeren Bildschirmen mehr Kacheln je Zeile als drei, aber
   #     begrenzt, damit die Liste bedienbar bleibt (Wunsch des Users; im MVP oder V1).
-  #   - Akzeptanzkriterium „außer Zutaten mit Flag ‚Immer vorrätig'" (US-906): Das
-  #     Ausschluss-Szenario hier oder in US-906 entscheiden.
+  #   - Ausschluss von „Immer vorrätig": spezifiziert US-906, nicht diese Datei.
   #   - Abgehakte Einträge (US-303) beim ergänzenden Übernehmen: Öffnet es eine abgehakte Zutat
-  #     wieder, mit welcher Menge – oder bleibt sie abgehakt? Dazu gehört der „Einkaufs-Zyklus"
-  #     aus den verworfenen Optionen von ADR-S154-2.
+  #     wieder, mit welcher Menge – oder bleibt sie abgehakt? Einen festen Einkaufs-Zyklus (verworfene
+  #     Option von ADR-S154-2) gibt es nicht; wann Abgehaktes verschwindet, klärt der Workshop der
+  #     MVP-Stufe von US-201.
   #
   # Hinweise für die Step-Implementierung (kein Verhalten): „Given das Rezept X mit den Zutaten
   # … ist vorgemerkt" legt Zutaten und Rezept bei Bedarf an; keine dieser Zutaten ist „Immer

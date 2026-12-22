@@ -78,7 +78,7 @@ Grammatik und Auflösung kanonisch in `prozesscode/td_anchors.py`):
 -->
 
 ## TD-S044-1 — STJ/Deserialisierung
-**Fällig:** Phase:V1 – URI-Felder. US-602 trägt keine (die Quell-URL gehört nicht zum Scope seiner Szenarien).
+**Fällig:** US-510 Phase:MVP – URI-Felder kommen mit US-510 (Quelle erfassen, Freitext und URLs); US-602 trägt keine.
 **Problem:** 400 vs. 500 bei ungültigem URI; STJ via `OriginalString` unverifiziert.
 **Behebung:** STJ-Pfad verifizieren und 400 statt 500 erzwingen.
 
