@@ -8,6 +8,7 @@ from importlib import import_module
 
 import pytest
 
+from conftest import cli_aufruf
 from prozesscode import obs_entry as oe
 
 capture = import_module("prozesscode.hooks.check-obs-capture")
@@ -569,3 +570,30 @@ def test_set_ersetzt_einen_vorhandenen_aufschubgrund():
 def test_set_prueft_den_aufschubgrund_wie_die_erfassung():
     with pytest.raises(ValueError):
         oe.set_fields(BESTAND, "OBS-S110-1", aufschubgrund="später")
+
+
+# --- Abruf aus dem Archiv ---------------------------------------------------------------
+
+def test_get_findet_einen_archivierten_eintrag(monkeypatch, capsys):
+    """Entschiedene Beobachtungen werden weiter genannt, also muss `get` sie auch finden."""
+    obs = import_module("prozesscode.obs")
+    assert cli_aufruf(monkeypatch, obs, "get", "OBS-S160-1") == 0
+    aus = capsys.readouterr().out
+    assert aus.startswith("## OBS-S160-1 – ") and "- Status: UMGESETZT" in aus
+
+
+def test_get_meldet_was_weder_offen_noch_archiviert_ist(monkeypatch, capsys):
+    obs = import_module("prozesscode.obs")
+    assert cli_aufruf(monkeypatch, obs, "get", "OBS-S999-1") == 1
+    assert "Archiv): OBS-S999-1" in capsys.readouterr().err
+
+
+def test_get_nimmt_den_offenen_vor_dem_archivierten(monkeypatch, capsys, tmp_path):
+    obs = import_module("prozesscode.obs")
+    offen, archiv = tmp_path / "o.md", tmp_path / "a.md"
+    offen.write_text("## OBS-S001-1 – Offen\n- Status: NEU\n", encoding="utf-8")
+    archiv.write_text("## OBS-S001-1 – Alt\n- Status: VERWORFEN\n", encoding="utf-8")
+    monkeypatch.setattr(obs, "obs_path", lambda: offen)
+    monkeypatch.setattr(obs, "archiv_path", lambda: archiv)
+    assert cli_aufruf(monkeypatch, obs, "get", "OBS-S001-1") == 0
+    assert capsys.readouterr().out.startswith("## OBS-S001-1 – Offen")

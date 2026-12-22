@@ -25,9 +25,10 @@ from pathlib import Path
 from . import lessons_entry
 from ._cli import Parser
 from ._util import REPO_ROOT
+from .obs_parse import ARCHIVE_FILE, OBS_FILE
 
 CM_FILE = "docs/kaizen/countermeasures.md"
-OBS_DATEIEN = ("docs/kaizen/observations.md", "docs/kaizen/archive/observations_archive.md")
+OBS_DATEIEN = (OBS_FILE, ARCHIVE_FILE)
 RUECKFAELLE_KOPF = "\n\nRückfälle im Einzelnen:\n"
 
 # Das Feld nennt Rückfälle als IDs; ein selbst gefangener ohne Eintrag steht als Kurzsatz daneben

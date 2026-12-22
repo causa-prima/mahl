@@ -12,10 +12,8 @@ import sys
 from pathlib import Path
 
 from ._cli import Parser
-from .obs_parse import OBS_FILE, parse_entries, is_resolved  # noqa: E402
+from .obs_parse import ARCHIVE_FILE, OBS_FILE, parse_entries, is_resolved  # noqa: E402
 from .repo_kontext import repo_root  # noqa: E402
-
-ARCHIVE_FILE = "docs/kaizen/archive/observations_archive.md"
 
 
 def split_blocks(text: str):

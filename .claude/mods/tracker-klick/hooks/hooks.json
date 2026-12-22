@@ -1,0 +1,4 @@
+{
+  "description": "tracker-klick hooks module",
+  "modules": ["./register.tsx"]
+}

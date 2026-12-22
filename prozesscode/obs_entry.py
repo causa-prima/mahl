@@ -21,7 +21,7 @@ from pathlib import Path
 
 from . import eintrag_felder
 from .eintrag_felder import AUFSCHUB_FELD
-from .obs_parse import OBS_FILE
+from .obs_parse import ARCHIVE_FILE, OBS_FILE
 from .repo_kontext import current_session, repo_root
 
 IMPACT_WERTE = ("KRITISCH", "HOCH", "MITTEL", "GERING")
@@ -35,6 +35,10 @@ _HEADING = re.compile(r"^## (OBS-S\d+-\d+)", re.M)
 
 def obs_path(root: Path | None = None) -> Path:
     return (root or repo_root()) / OBS_FILE
+
+
+def archiv_path(root: Path | None = None) -> Path:
+    return (root or repo_root()) / ARCHIVE_FILE
 
 
 def entry_spans(text: str) -> dict[str, tuple[int, int]]:

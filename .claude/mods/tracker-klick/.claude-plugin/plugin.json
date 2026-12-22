@@ -1,0 +1,6 @@
+{
+  "name": "tracker-klick",
+  "version": "0.1.0",
+  "description": "Klick auf eine Tracker-ID, eine Story oder einen Doku-Verweis zeigt den ganzen Text im Pane",
+  "types": "./types/index.d.ts"
+}

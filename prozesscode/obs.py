@@ -27,6 +27,7 @@ from .obs_entry import (  # noqa: E402
     IMPACT_WERTE,
     add,
     append_beobachtung,
+    archiv_path,
     get,
     laufende_session,
     obs_path,
@@ -35,12 +36,15 @@ from .obs_entry import (  # noqa: E402
 from .eintrag_felder import AUFSCHUB_HILFE, AUFSCHUB_HILFE_SET  # noqa: E402
 from .tracker_entry import kuerzungen
 
+NICHT_GEFUNDEN = "Nicht gefunden (observations.md und Archiv): {ids}"
+
 
 def cmd_get(args) -> int:
-    text = obs_path().read_text(encoding="utf-8")
+    texte = [p.read_text(encoding="utf-8") for p in (obs_path(), archiv_path())]
     fehlend = []
     for i, oid in enumerate(args.ids):
-        eintrag = get(text, oid, mit_vorpraegung=args.vorpraegung)
+        eintrag = next((e for text in texte
+                        if (e := get(text, oid, mit_vorpraegung=args.vorpraegung))), None)
         if eintrag is None:
             fehlend.append(oid)
             continue
@@ -48,7 +52,7 @@ def cmd_get(args) -> int:
             print()
         print(eintrag)
     if fehlend:
-        print(f"Nicht gefunden: {', '.join(fehlend)}", file=sys.stderr)
+        print(NICHT_GEFUNDEN.format(ids=", ".join(fehlend)), file=sys.stderr)
         return 1
     return 0
 

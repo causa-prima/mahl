@@ -156,6 +156,7 @@
   },
   "enabledPlugins": {
     "tracker-diff@mahl-mods": false,
-    "naechste-aufgabe@mahl-mods": true
+    "naechste-aufgabe@mahl-mods": true,
+    "tracker-klick@mahl-mods": true
   }
 }

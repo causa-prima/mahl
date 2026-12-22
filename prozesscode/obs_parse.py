@@ -14,6 +14,7 @@ import re
 import sys
 
 OBS_FILE = "docs/kaizen/observations.md"
+ARCHIVE_FILE = "docs/kaizen/archive/observations_archive.md"
 
 # Score = Impact × Häufigkeit (Gesamtschaden = Schaden je Vorfall × Vorfälle). GERING = 0, weil
 # die Rubrik es als "keine Prozessfolge" definiert – folgenlos bleibt folgenlos, auch gehäuft und

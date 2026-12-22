@@ -11,6 +11,11 @@
       "name": "naechste-aufgabe",
       "source": "./naechste-aufgabe",
       "description": "Zeigt beim Session-Start über dem Prompt, was als Nächstes ansteht (aus der Session-Agenda)"
+    },
+    {
+      "name": "tracker-klick",
+      "source": "./tracker-klick",
+      "description": "Klick auf eine Tracker-ID, eine Story oder einen Doku-Verweis zeigt den ganzen Text im Pane"
     }
   ]
 }
